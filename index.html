@@ -43,7 +43,7 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <div class="sep"></div>
 <span>Budget:</span><span class="money" id="shop-money">$500</span>
 <span class="dim" id="shop-cart-info">0 bugs selected</span>
-<button class="nav-box bt" id="bt-buy" style="margin-left:auto;" title="BugBox">📦</button>
+<div class="nav"><button class="nav-shop bt" disabled title="Shop">🛒</button><button class="nav-lab bt" disabled title="Lab">🧬</button><button class="nav-box bt" id="bt-buy" title="BugBox">📦</button><button class="warn bt" disabled title="Booker">⚔</button><button class="warn bt" disabled title="Leave">🏳️</button></div>
 </div>
 <div class="scroll">
 <p style="font-size:9px;color:#555566;margin-bottom:10px;">
@@ -58,7 +58,7 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <span class="title" style="color:#4cf;">LEGACY</span>
 <div class="sep"></div>
 <span>DNA:</span><span class="money" id="leg-dna"></span>
-<button class="nav-shop bt" id="bt-leg" style="margin-left:auto;" title="Shop">🛒</button>
+<div class="nav"><button class="nav-shop bt" id="bt-leg" title="Shop">🛒</button><button class="nav-lab bt" disabled title="Lab">🧬</button><button class="nav-box bt" disabled title="BugBox">📦</button><button class="warn bt" disabled title="Booker">⚔</button><button class="warn bt" disabled title="Leave">🏳️</button></div>
 </div>
 <div class="scroll" id="leg-body"></div>
 </div>
@@ -68,10 +68,7 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <span class="title" id="box-title" style="color:#4f8;">BUGBOX</span>
 <div class="sep"></div>
 <span class="money" id="box-money">$0</span>
-<button class="nav-shop bt bt-shop" id="bt-box-shop" style="margin-left:auto;" title="Shop">🛒</button>
-<button class="nav-lab bt bt-lab" id="bt-lab" title="Lab">🧬</button>
-<button class="warn bt bt-boo" id="bt-boo" title="Booker">⚔</button>
-<button class="warn bt" id="bt-leave" style="display:none;margin-left:auto;" title="Leave">🏳️</button>
+<div class="nav"><button class="nav-shop bt bt-shop" id="bt-box-shop" title="Shop">🛒</button><button class="nav-lab bt bt-lab" id="bt-lab" title="Lab">🧬</button><button class="nav-box bt" disabled title="BugBox">📦</button><button class="warn bt bt-boo" id="bt-boo" title="Booker">⚔</button><button class="warn bt" id="bt-leave" disabled title="Leave">🏳️</button></div>
 </div>
 <canvas id="box-canvas"></canvas>
 <div id="box-bar" style="position:relative;">
@@ -103,9 +100,7 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <span class="title" style="color:#a4f;">BREEDING LAB</span>
 <div class="sep"></div>
 <span class="money" id="lab-money"></span>
-<button class="nav-shop bt bt-shop" style="margin-left:auto;" title="Shop">🛒</button>
-<button class="nav-box bt bt-box" title="BugBox">📦</button>
-<button class="warn bt bt-boo" title="Booker">⚔</button>
+<div class="nav"><button class="nav-shop bt bt-shop" title="Shop">🛒</button><button class="nav-lab bt" disabled title="Lab">🧬</button><button class="nav-box bt bt-box" title="BugBox">📦</button><button class="warn bt bt-boo" title="Booker">⚔</button><button class="warn bt" disabled title="Leave">🏳️</button></div>
 </div>
 <div style="text-align:right;padding:4px 12px 0;"><button class="bt" id="bt-unmate">Unmate</button></div>
 <div class="lab-layout" id="lab-layout">
@@ -116,11 +111,7 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <span class="title" style="color:#fa4;">BOOKER</span>
 <div class="sep"></div>
 <span class="money" id="boo-money">$0</span>
-<span style="margin-left:auto;"></span>
-<button id="bt-boo-shop" class="nav-shop bt bt-shop" style="display:none;" title="Shop">🛒</button>
-<button class="nav-lab bt bt-lab" title="Lab">🧬</button>
-<button class="nav-box bt bt-box" title="BugBox">📦</button>
-<button class="warn bt" id="bt-combat" disabled title="Fight">⚔</button>
+<div class="nav"><button id="bt-boo-shop" class="nav-shop bt bt-shop" disabled title="Shop">🛒</button><button class="nav-lab bt bt-lab" title="Lab">🧬</button><button class="nav-box bt bt-box" title="BugBox">📦</button><button class="warn bt" id="bt-combat" disabled title="Fight">⚔</button><button class="warn bt" disabled title="Leave">🏳️</button></div>
 </div>
 <div style="display:flex;align-items:center;padding:3px 12px 0;"><button class="bt bt-inv">🎒 Items</button><div id="boo-fee" style="margin-left:auto;color:#888;font-size:10px;"></div></div>
 <div class="boo-layout">

@@ -67,7 +67,7 @@ tm = C.team.get(e),
 cb = C.combat.get(e),
 t = C.walk.get(e);
 const sk = cb.scutT > 0 ? 2 : 1, bodyL = bugLen(b), engageDist = engageDistOf(b), spd = spdOf(b) * sk, turn = turningOf(b) * dtS * sk * (cb.clampT > 0 ? .5 : 1), tier = huntTierOf(b), go = a => (turnToward(e, a, turn), cb.mvA = p.dir, cb.mvSpd = spd);
-if (cb.decoy) return void tickTimers(cb, p, dt);
+if (cb.decoy || fightMs < cb.legT) return void tickTimers(cb, p, dt);
 // hidden from this bug: Fake Death, or a decoy it has bitten enough
 const fake = ocb => ocb.fakeT > 0 || ocb.bit?.[e] >= ocb.decoy;
 if (cb.dead && !(cb.phoenixT > 0)) { cb.alarmT > 0 && (cb.alarmT -= dt), clearActionState(cb); return }

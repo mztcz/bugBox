@@ -14,7 +14,7 @@ enemyTier = n, fightTeam = fightTeam.filter(bossFit), updateBooUI(), renderBooGr
 }
 function updateBooUI() {
 const empty = !bugsOwned.length;
-$("bt-boo-shop").style.display = empty ? "" : "none";
+$("bt-boo-shop").disabled = !empty;
 document.querySelectorAll("#s-boo .bt-mode").forEach((el, i) => el.className = "bt-mode" + (!empty && fightMode === MODES[i] ? " prim" : ""));
 $("tier-row").innerHTML = Array.from({ length: 6 }, (_, i) => `<button class="bt-tier${!empty && i === enemyTier ? " prim" : ""}"${lockAttr(i, !empty && i === enemyTier)} onclick="setTier(${i})">T${i}</button>`).join("");
 // CHAOS: ranges over enemy count (±33%) and enemy tier (T±1)

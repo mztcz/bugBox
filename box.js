@@ -53,14 +53,14 @@ el.innerHTML = sciBtn(null, "ALL", "turn every toggle below on or off", allSci()
 sciShown().map(([k, lbl, tip]) => sciBtn(k, lbl, tip, sciCur()[k])).join("")
 }
 let hudWas = null;
-const HUD_FIGHT_ONLY = ["bt-leave", "bt-pause", "bt-bg"],
-HUD_BOX_ONLY = ["bt-lab", "bt-boo", "bt-box-shop", "bt-inv"];
+const HUD_FIGHT_ONLY = ["bt-pause", "bt-bg"];
 function syncHud(force) {
 const c = combatState;
 if (c === hudWas && !force) return;
 hudWas = c;
 HUD_FIGHT_ONLY.forEach(id => $(id).style.display = c && (dev || "bt-bg" !== id) ? "" : "none");
-HUD_BOX_ONLY.forEach(id => $(id).style.display = c ? "none" : "");
+// top bar slots stay, in a fight only Leave works; Items hidden
+$("bt-inv").style.display = c ? "none" : "", ["bt-lab", "bt-boo", "bt-box-shop", "bt-leave"].forEach(id => $(id).disabled = !c === ("bt-leave" === id));
 $("box-title").style.color = c ? "#fa4" : "#4f8", $("box-title").textContent = c && { mc: "MORTAL COMBAT T", boss: "BOSS FIGHT T", rb: "RAID BOSS T", wb: "WORLD BOSS T" }[fightMode] + enemyTier || "BUGBOX", $("bt-next").style.display = $("bt-res").style.display = "none";
 boxCv.style.borderColor = boxK() < 1 ? "transparent" : c ? "#fa4" : "#4cf";
 syncSciHud()
@@ -211,8 +211,9 @@ bugsOwned.includes(b) && !b.away ? have.set(b, e) : ecsKill(e)
 });
 awayStep(0), bugsHome().forEach(b => {
 if (have.has(b)) return;
-const dir = random() * TAU;
-think(ecsSpawn(bugEntity(b, 30 + random() * (boxLW - 60), 30 + random() * (boxLH - 60), dir, -1)))
+// each bug starts thinking or walking at a random point of that act, so they do not all start or stop together
+const e = ecsSpawn(bugEntity(b, 30 + random() * (boxLW - 60), 30 + random() * (boxLH - 60), random() * TAU, -1));
+random() < .5 ? think(e) : walkGo(e), C.walk.get(e).actT *= random()
 });
 return void syncHud(!0)
 }
@@ -224,7 +225,7 @@ const c = bugEntity(b, abs(tm - (enemyTier < 3 ? .3 : .18)) * boxLW + rf(-.04, .
 const mhp = maxHpOf(b);
 c.combat = newCombat(b, max(1, min(b.curHp, mhp)), mhp), b.decoy && (c.combat.decoy = b.decoy, c.combat.bit = {});
 const e = ecsSpawn(c);
-b.decoy ? setAct(e, "fighting") : think(e), q[tm].push(e)
+b.decoy && setAct(e, "fighting"), q[tm].push(e)
 })
 };
 side(fightTeam.concat(decoys), 0), side(enemies, 1);
@@ -232,5 +233,6 @@ side(fightTeam.concat(decoys), 0), side(enemies, 1);
 const ts = q[0].concat(q[1]).map(() => rf(1e3 + dropMs(), 3e3)).sort((a, b) => a - b), ord = [];
 q.forEach(shuf);
 for (let k = ri(2); q[0].length || q[1].length; k ^= 1) q[k].length || (k ^= 1), ord.push(q[k].shift());
-fightMs = -ts.at(-1), ord.forEach((e, i) => C.combat.get(e).dropT = ts[i] + fightMs), syncHud(!0)
+// after landing: legs in (DROP_LEG[0] ms), one thinking pause (intMs), legs out (DROP_LEG[1] ms), then AI and walking (legT)
+fightMs = -ts.at(-1), ord.forEach((e, i) => { const c = C.combat.get(e); c.dropT = ts[i] + fightMs, c.legT = c.dropT + DROP_LEG[0] + intMs(e) + DROP_LEG[1], c.decoy || setAct(e, "thinking", max(1, c.legT)) }), syncHud(!0)
 }
