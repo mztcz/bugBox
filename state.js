@@ -17,10 +17,10 @@ const RULES = {
 V1: { hp: [12, 120], dmg: [1, 10], armMax: .75, arm: [0, 5], armK: null, crit: null, critK: 1, dodge: null, dodgePer: null, dodgeSee: 0, dodgeAgi: [.12, .02, .25], dodgeMax: .5,
 prep: [2000, 1000], fov: [90, 94.5], walkK: 0, turnK: 0, smart: null, smartInt: 5, hunt: [3, 6, 8], kickArm: 0, honey: 5, shelter: 1 },
 V2: {
-hp: [75, 156.4], dmg: [10.27, 21.1], armMax: .75, arm: null, armK: [1.587, 10, .738], // DOČASNÉ (temporary)
-crit: [.104, .562], critK: 1.5, // DOČASNÉ (temporary); crit ignores armor: PLATÍ (final)
-dodge: [.05, .456], dodgePer: [.033, .717], dodgeSee: 1, dodgeAgi: null, dodgeMax: .5, // DOČASNÉ (temporary)
-prep: [1620, 735], fov: [76, 190], walkK: .245, turnK: .198, smart: [.149, 1], smartInt: 5, hunt: [3, 6, 8], // DOČASNÉ (temporary)
+hp: [75, 156.4], dmg: [10.27, 21.1], armMax: .75, arm: null, armK: [2.045, 10, 0.738], // DOČASNÉ (temporary)
+crit: [0.1367, 0.5293], critK: 1.5, // DOČASNÉ (temporary); crit ignores armor: PLATÍ (final)
+dodge: [0.02919, 0.4768], dodgePer: [0.08178, 0.6682], dodgeSee: 1, dodgeAgi: null, dodgeMax: .5, // DOČASNÉ (temporary)
+prep: [1520, 835.1], fov: [76, 190], walkK: .245, turnK: .198, smart: [0, 1], smartInt: 5, hunt: [3, 6, 8], // DOČASNÉ (temporary)
 kickArm: 1, // PLATÍ (final)
 honey: 13, shelter: 2.5 } // DOČASNÉ (temporary)
 };
