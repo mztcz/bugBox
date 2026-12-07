@@ -134,7 +134,7 @@ const MAKERS = {
   }), null]
 };
 function runJob(ctx, j) {
-  ctx.vm(`rules = RULES.${j.rules || "V1"}`), gen = j.seed != null ? seeded(j.seed * 1e5 + j.c) : Math.random;
+  ctx.vm(`rules = RULES.${j.rules || "V1"}`), gen = j.seed != null ? seeded(j.seed * 1e5 + j.h) : Math.random;
   return j.camp ? camp(ctx, j) : cell(ctx, { n: j.n, mode: j.mode, tier: j.tier, swap: j.swap, a: j.a, b: j.b, raw: j.raw, make: j.maker && (c => MAKERS[j.maker](c, j)) })
 }
 
@@ -167,10 +167,12 @@ if (set === "custom") { const o = JSON.parse(process.argv[3]); jobs.push({ row: 
 const GOALS = { mB: { con: [40, 60], str: [40, 60], arm: [40, 60], agi: [40, 60], int: [35, 60], per: [35, 60] }, dur: { 1: [10, 20], 6: [0, 60] },
   sum: [20, 35], draws: 0, dodge: 50, crit: 50, arch: 60 };
 const ARCH = JSON.parse(fs.readFileSync(path.join(__dirname, "tool-fight-sim-archetypes.json"), "utf8"));
-// stats of a tier from % shares (order SK): full tier sum S, share × S, each stat 1..tier limit, rest by largest remainder; 0 % = stat 1
+// stats of a tier from % shares (order SK): full tier sum S, share × S, each stat 1..tier limit, rest by largest remainder; 0 % = stat 1;
+// points still left (stats at the tier limit) go to the first stat below the limit in the order CON STR ARM AGI INT PER, filled up to the limit
 function fromShares(pc, T) {
   const S = v(`bossSum(${T})`), L = v(`tierLim(${T})`), t = pc.reduce((a, b) => a + b, 0), x = pc.map(q => q / t * S), o = x.map(q => q ? Math.min(L, Math.max(1, Math.floor(q))) : 1);
   for (let left = S - o.reduce((a, b) => a + b, 0), ks = SK.map((_, i) => i).filter(i => pc[i] && o[i] < L).sort((a, b) => x[b] % 1 - x[a] % 1); left > 0 && ks.length; left--) { const i = ks.shift(); o[i]++ }
+  for (let i = 0, left = S - o.reduce((a, b) => a + b, 0); left > 0 && i < o.length; i++) { const d = Math.min(left, L - o[i]); o[i] += d, left -= d }
   return Object.fromEntries(SK.map((k, i) => [k, o[i]]))
 }
 const even = T => fromShares(SK.map(() => 1), T), team = (o, n) => Array.from({ length: n }, () => ({ ...o }));
@@ -184,12 +186,14 @@ if (BAL) for (const r of RS) for (const st of SETS) for (const size of SIZES) fo
   if (st === "mix") { const [A, B] = flag("mix").split("/").map(l => l.split(",")); jobs.push({ rules: r, set: st, row: flag("mix"), col: `${A.length}v${B.length} T${T}`, tier: T, mode: "chaos", a: A.map(x => fromShares(ARCH[x], T)), b: B.map(x => fromShares(ARCH[x], T)), n: N, raw: 1, seed: SEED }) }
 }
 const W = os.cpus().length, CH = 50, chunks = [];
-jobs.forEach((j, k) => { for (let d = 0; d < j.n; d += CH) chunks.push({ ...j, k, c: chunks.length, n: Math.min(CH, j.n - d) }) });
-// progress file: finished chunks survive a restart; a run with the same arguments continues from it
-const key = require("crypto").createHash("md5").update(JSON.stringify(jobs)).digest("hex").slice(0, 8);
-const prog = path.join(os.tmpdir(), `bugbox-fight-sim-${set}-${N}-v${v("GAME_VERSION")}${set === "a" ? "-" + ONLY.length + ONLY[0] + TIERS.join("") : ""}${BAL ? "-" + key : ""}.jsonl`), acc = jobs.map(() => ({ n: 0, win: 0, draw: 0, ms: 0, hp: 0, f: [] })), t0 = Date.now();
+// chunk id h = hash of its content (teams, rules, size, tier, offset d): seed of a seeded chunk, and its key in the balance progress file
+const hash = x => parseInt(require("crypto").createHash("md5").update(JSON.stringify(x)).digest("hex").slice(0, 8), 16);
+jobs.forEach((j, k) => { for (let d = 0; d < j.n; d += CH) { const c = { ...j, d, n: Math.min(CH, j.n - d) }; chunks.push({ ...c, k, c: chunks.length, h: hash(c) }) } });
+// progress file: finished chunks survive a restart; balance sets keep one file per game version and match chunks by h, so a changed cell reruns only itself
+const prog = path.join(os.tmpdir(), `bugbox-fight-sim-${BAL ? "bal" : set + "-" + N}-v${v("GAME_VERSION")}${set === "a" ? "-" + ONLY.length + ONLY[0] + TIERS.join("") : ""}.jsonl`), acc = jobs.map(() => ({ n: 0, win: 0, draw: 0, ms: 0, hp: 0, f: [] })), t0 = Date.now();
 const add = (c, r) => { const a = acc[chunks[c].k], n = chunks[c].n; if (BAL) return void a.f.push(...r); a.n += n, a.win += r.win * n, a.draw += r.draw * n, a.ms += r.ms * n, a.hp += r.hp * n };
-const have = new Set(set === "custom" || set === "mix" || !fs.existsSync(prog) ? [] : fs.readFileSync(prog, "utf8").split("\n").filter(Boolean).map(l => { const { c, r } = JSON.parse(l); return add(c, r), c }));
+const byH = new Map(chunks.map((x, i) => [x.h, i]));
+const have = new Set(set === "custom" || set === "mix" || !fs.existsSync(prog) ? [] : fs.readFileSync(prog, "utf8").split("\n").filter(Boolean).flatMap(l => { const { c, h, r } = JSON.parse(l), i = BAL ? byH.get(h) : c; return i == null ? [] : (add(i, r), [i]) }));
 const queue = chunks.map((_, c) => c).filter(c => !have.has(c));
 let done = have.size;
 const fin = () => BAL ? balReport() : report();
@@ -198,7 +202,7 @@ const pool = Array.from({ length: Math.min(W, queue.length) }, () => new Worker(
 pool.forEach(w => {
   const send = () => queue.length ? (w.cur = queue.shift(), w.postMessage(chunks[w.cur])) : w.terminate();
   w.on("message", ({ r }) => {
-    add(w.cur, r), set === "custom" || set === "mix" || fs.appendFileSync(prog, JSON.stringify({ c: w.cur, r }) + "\n");
+    add(w.cur, r), set === "custom" || set === "mix" || fs.appendFileSync(prog, JSON.stringify(BAL ? { h: chunks[w.cur].h, r } : { c: w.cur, r }) + "\n");
     ++done % 20 || process.stderr.write(`\r${done}/${chunks.length} chunks, ${Math.round((Date.now() - t0) / 1e3)} s`);
     done === chunks.length && fin(), send();
   });
