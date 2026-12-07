@@ -24,7 +24,7 @@ prep: [1620, 735], fov: [76, 190], walkK: .245, turnK: .198, smart: [.149, 1], s
 kickArm: 1, // PLATÍ (final)
 honey: 13, shelter: 2.5 } // DOČASNÉ (temporary)
 };
-let rules = RULES.V1;
+let rules = RULES.V2;
 const SN = ["CON", "STR", "ARM", "AGI", "INT", "PER"];
 let dzAnim = 0,
 money = 500,
