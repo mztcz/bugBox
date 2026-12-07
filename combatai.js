@@ -155,7 +155,7 @@ if (!(target != null && dOf(target) <= engageDist)) target = cb.avengeE;
 if (target === cb.avengeE && dOf(cb.avengeE) <= engageDist) cb.avengeE = -1
 }
 }
-if (b.int >= 5) {
+if (rules.smart || b.int >= rules.smartInt) {
 if ((cb.swT -= dt) <= 0) {
 cb.swT = 3000;
 let pick = -1, pickHp = 1 / 0, n = 0;
@@ -166,7 +166,7 @@ if (ocb.dead || ocb.curTarget !== e || C.team.get(oe).team === tm.team) return;
 const os = snap.get(oe);
 hypot(os.x - myS.x, os.y - myS.y) < near && (n++, ocb.curHp < pickHp && (pickHp = ocb.curHp, pick = oe))
 });
-cb.pickE = n > 1 ? pick : -1
+cb.pickE = n > 1 && (!rules.smart || random() < statLin(b, "int", ...rules.smart)) ? pick : -1
 }
 if (cb.pickE >= 0) {
 liveE(cb.pickE) ? target = cb.pickE : cb.pickE = -1
@@ -278,7 +278,7 @@ let strongMult = 1;
 if (cb.strongPend) { strongMult = 2; cb.strongPend = 0 }
 applyBite(cb, b, p, target, tb, tp, strongMult, tm.team, e), biteNoticed(target);
 const braced = hasAbil(tb, "braced");
-if (abilReady(e, "kickback")) { const d = max(.25, 1.5 + .14 * (b.str - tb.con)) * (braced ? .5 : 1), kbDist = bugLen(tb) * d * (1 - KB_DAMP); tcb.kbX += cos(toT) * kbDist, tcb.kbY += sin(toT) * kbDist; if (!braced) { tcb.stunT = max(tcb.stunT, ABILITIES.kickback.dur); const sa = (min(PI, d * PI / 3) + (floor(random() * 5) - 2) * PI / 18) * rsign(); tcb.spinRemain = abs(sa); tcb.spinDir = sign(sa); tcb.regather = 1 } abilFire(e, "kickback") }
+if (abilReady(e, "kickback")) { const d = max(.25, 1.5 + .14 * (b.str - (tb.con + rules.kickArm * tb.arm) / (1 + rules.kickArm))) * (braced ? .5 : 1), kbDist = bugLen(tb) * d * (1 - KB_DAMP); tcb.kbX += cos(toT) * kbDist, tcb.kbY += sin(toT) * kbDist; if (!braced) { tcb.stunT = max(tcb.stunT, ABILITIES.kickback.dur); const sa = (min(PI, d * PI / 3) + (floor(random() * 5) - 2) * PI / 18) * rsign(); tcb.spinRemain = abs(sa); tcb.spinDir = sign(sa); tcb.regather = 1 } abilFire(e, "kickback") }
 if (abilReady(e, "knockout")) {
 if (!braced) { tcb.stunT = max(200, ABILITIES.knockout.dur + 100 * (b.str - tb.con)); tcb.regather = 1 }
 abilFire(e, "knockout");

@@ -38,7 +38,7 @@ const i = itemSel, no = [hpFrac(b) >= 1 && "Full HP", b.fx?.str && "Already fed"
 itemSel = null;
 if (no) return toast(no);
 inv[i]--;
-0 === i ? b.curHp = min(maxHpOf(b), b.curHp + 5) : 1 === i ? (b.fx ||= {}).str = 1 : 3 === i ? (b.fx ||= {}).pol = 1 : 13 === i ? b.hue = (b.hue + 20 * (1 + ri(17))) % 360 : 41 === i ? b.mated = 0 : (b.away = 3, fightTeam = fightTeam.filter(x => x !== b), inspected === b && (inspected = null));
+0 === i ? b.curHp = min(maxHpOf(b), b.curHp + rules.honey) : 1 === i ? (b.fx ||= {}).str = 1 : 3 === i ? (b.fx ||= {}).pol = 1 : 13 === i ? b.hue = (b.hue + 20 * (1 + ri(17))) % 360 : 41 === i ? b.mated = 0 : (b.away = 3, fightTeam = fightTeam.filter(x => x !== b), inspected === b && (inspected = null));
 toast(`${SHOP_ITEMS[i][1]}: ${b.name}`), saveGame()
 }
 // Expedition Map: n finished fights pass; a returning bug brings 2 random items; with no bug at home all return at once without loot

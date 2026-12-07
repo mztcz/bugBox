@@ -7,6 +7,24 @@ const intMs = e => statLin(C.bug.get(e), "int", 5e3, 500);
 const think = (e, k = 1) => setAct(e, "thinking", k * intMs(e) + rf(-250, 250));
 const aiAct = t => "fighting" === t.act || "fleeing" === t.act;
 const newDir = (e, a = TAU / 3) => C.vel.get(e).wanderAngle = C.pos.get(e).dir + rsign() * rf(0, a);
+// Fight rules: V1 = the game now, V2 = proposal (tool-fight-sim only, the game stays on V1). [a, z] = value at stat 1 → stat 20 (statLin).
+// hp CON max HP; dmg STR bite damage; armMax max armor cut; arm V1 flat cut ARM; armK V2 armor A = k0 · ARM, cut = A / (A + k1 + k2 · damage);
+// crit PER chance per bite, critK damage ×, a crit ignores armor; dodge (INT + AGI) / 2 chance, dodgePer attacker PER cuts it relatively, dodgeSee only
+// when the victim sees the biter; dodgeAgi V1 [base, × AGI difference, max]; dodgeMax with Learn; prep AGI bite delay ms; fov PER full view angle °;
+// walkK / turnK speed × (1 − k · (CON + ARM − 2) / 38); smart INT chance: revenge turn 1 − smart, weakest-attacker switch smart; smartInt V1 INT gate
+// (revenge below, switch from); hunt INT hunt tier limits; kickArm Kick Back uses (CON + ARM) / 2 instead of CON; honey Honey Drop HP; shelter Bark Shelter HP/s
+const RULES = {
+V1: { hp: [12, 120], dmg: [1, 10], armMax: .75, arm: [0, 5], armK: null, crit: null, critK: 1, dodge: null, dodgePer: null, dodgeSee: 0, dodgeAgi: [.12, .02, .25], dodgeMax: .5,
+prep: [2000, 1000], fov: [90, 94.5], walkK: 0, turnK: 0, smart: null, smartInt: 5, hunt: [3, 6, 8], kickArm: 0, honey: 5, shelter: 1 },
+V2: {
+hp: [75, 156.4], dmg: [10.27, 21.1], armMax: .75, arm: null, armK: [1.587, 10, .738], // DOČASNÉ (temporary)
+crit: [.104, .562], critK: 1.5, // DOČASNÉ (temporary); crit ignores armor: PLATÍ (final)
+dodge: [.05, .456], dodgePer: [.033, .717], dodgeSee: 1, dodgeAgi: null, dodgeMax: .5, // DOČASNÉ (temporary)
+prep: [1620, 735], fov: [76, 190], walkK: .245, turnK: .198, smart: [.149, 1], smartInt: 5, hunt: [3, 6, 8], // DOČASNÉ (temporary)
+kickArm: 1, // PLATÍ (final)
+honey: 13, shelter: 2.5 } // DOČASNÉ (temporary)
+};
+let rules = RULES.V1;
 const SN = ["CON", "STR", "ARM", "AGI", "INT", "PER"];
 let dzAnim = 0,
 money = 500,

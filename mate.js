@@ -8,7 +8,7 @@ const mateOdds = () => bugsOwned.length <= 3 ? 1 : bugsOwned.length <= 10 ? .5 :
 // love bite, never below 1 HP; Spikes hurt the biter by what the armor took off
 const hpNow = b => b.curHp == null ? maxHpOf(b) : b.curHp;
 function nibble(x, y) {
-const a = C.bug.get(x), t = C.bug.get(y), raw = statLin(a, "str", 1, 10) * rollVar(), cut = armorCut(t, raw);
+const a = C.bug.get(x), t = C.bug.get(y), raw = statLin(a, "str", ...rules.dmg) * rollVar(), cut = armorCut(t, raw);
 C.walk.get(y).hitT = 1, t.curHp = max(1, hpNow(t) - cut);
 hasAbil(t, "spikes") && raw > cut && (C.walk.get(x).hitT = 1, a.curHp = max(1, hpNow(a) - raw + cut))
 }

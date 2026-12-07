@@ -1,7 +1,9 @@
 const BASE_WALK = 20, RUSH = 1.25;
 const zf        = b => hasAbil(b, "zoom") ? 2 : 1;
-const spdOf     = b => statLin(b, "agi", BASE_WALK, 10 * BASE_WALK) * zf(b);
-const turningOf = b => TAU / statLin(b, "agi", 5.99, .5) * zf(b);
+// heavy bugs (CON + ARM) walk and turn slower by k (rules.walkK / turnK, 0 in V1); 1 for a bug without CON / ARM (Info texts)
+const heavyK    = (b, k) => 1 - k * (b.con + b.arm - 2) / 38 || 1;
+const spdOf     = b => statLin(b, "agi", BASE_WALK, 10 * BASE_WALK) * zf(b) * heavyK(b, rules.walkK);
+const turningOf = b => TAU / statLin(b, "agi", 5.99, .5) * zf(b) * heavyK(b, rules.turnK);
 // Turn in place by style (gene morph.turnStyle, turnStyleOf). TURN_STYLES row: [name, smooth up to °, step at AGI 1 °, at AGI 20 °,
 // pause between steps at AGI 1 ms, at AGI 20 ms, max step speed °/s, pivot % of the length from the head, inner legs (− back, + forward, |x| = swing),
 // body shift × length (+ forward, − back, 0 none), shift only over this turn angle °, step ease E]. Smooth turns run at the caller's speed,
@@ -149,10 +151,10 @@ break
 }
 })
 }
-// Bark Shelter (obstacle.sh): a resting bug touching it heals 1 HP/s in the peaceful box
+// Bark Shelter (obstacle.sh): a resting bug touching it heals rules.shelter HP/s in the peaceful box
 const sysShelter = (dtS, bugs) => eachObstacle((o, _, oe) => o.sh && bugs.forEach(be => {
 const b = C.bug.get(be), p = C.pos.get(be), c = obstCap(oe, p.x, p.y);
-["thinking", "waiting", "observing"].includes(C.walk.get(be).act) && c[0] < c[3] + bugLen(b) / 2 && (b.curHp = min(maxHpOf(b), b.curHp + dtS))
+["thinking", "waiting", "observing"].includes(C.walk.get(be).act) && c[0] < c[3] + bugLen(b) / 2 && (b.curHp = min(maxHpOf(b), b.curHp + dtS * rules.shelter))
 }));
 const ROCK_PAD = 20, ROCK_FORCE = 2.5;
 // Point vs obstacle capsule (OBST_CAP turned by rot): [distance to the core segment, unit direction x, y, capsule radius]

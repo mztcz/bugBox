@@ -1,7 +1,6 @@
 const bugLen = b => b ? ensureMorph(b).bodyLength : 22;
 const callRadius = b => bugLen(b) * 7, loudRadius = b => bugLen(b) * 3, dashRange = b => bugLen(b) * 7, flankRange = b => bugLen(b) * 2, flankEnd = cb => { cb.flankA = 0, cb.cd.flanking = ABILITIES.flanking.cd };
 const GRAB_HOLD_MS = 2500, FRONT_CONE = 20 * PI / 180, KB_DAMP = .72;
-const BITE_PREP_MAX = 2000, BITE_PREP_MIN = 1000;
 const ABILITIES = {};
 [
 ["dash", "Dash", "agi", 5e3, 2000, `Leaps at 8x walking speed for up to {d}s at a target between biting reach and 7 body lengths away, and bites the instant it arrives, skipping the wind-up.`],
@@ -10,7 +9,7 @@ const ABILITIES = {};
 ["kickback", "Kick Back", "str", 5e3, 350, `On a bite, shoves the target 1.5 of its body lengths, plus 0.14 for every point your STR beats its CON (minus 0.14 per point short, min 0.25), stuns it {d}s and, while sliding, spins it 60 degrees per body length shoved (max 180), plus a random -20 to +20 in steps of 10. Braced bugs go half as far, no stun, no spin.`],
 ["flanking", "Flanking", "int", 6e3, 0, `Once within 2 own body lengths of the target, even in biting reach, sidesteps around it to reach its rear, then bites. Gives up when bitten, when muted by Loud, when the target gets 3 body lengths away, or after circling 270 degrees. The cooldown starts when the flank ends.`],
 ["strongbite", "Strong Bite", "str", 7e3, 0, `Charges after a bite: the next bite deals double damage.`],
-["swiftbite", "Swift Bite", "agi", 7e3, 0, `Charges after a bite: the next bite needs half the usual wind-up (${BITE_PREP_MAX} ms at AGI 1 to ${BITE_PREP_MIN} ms at AGI 20).`],
+["swiftbite", "Swift Bite", "agi", 7e3, 0, `Charges after a bite: the next bite needs half the usual wind-up (${rules.prep[0]} ms at AGI 1 to ${rules.prep[1]} ms at AGI 20).`],
 ["backflip", "Backflip", "agi", 6e3, 1000, `After its 3rd bite on the same target, if the target is not stunned, leaps backward and keeps backing off on foot, {d}s in total; the first half is airborne. Slides along any wall it backs into.`],
 ["grab", "Grab", "str", 9e3, 0, `Seizes an enemy from behind its flanks and drags it 1 body length backward at half walking speed (max ${GRAB_HOLD_MS / 1e3}s). The victim cannot act.`],
 ["mark", "Mark", "int", 6e3, 3e3, `While it has a target, marks the target's spot with a green X for {d}s. Every ally within 7 body lengths that cannot see an enemy heads there; on arrival with nothing in sight it turns 270 degrees, then resumes its search.`],
@@ -46,15 +45,14 @@ const ABIL_ROLL_CHANCE = [.25, .2, .1, .05, 0];
 const ABIL_BY_STAT = {};
 SK.forEach(k => ABIL_BY_STAT[k] = ABIL_IDS.filter(id => ABILITIES[id].stat === k));
 const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
-const bitePrepOf = (b, k = 1) => statLin(b, "agi", BITE_PREP_MAX, BITE_PREP_MIN) * k + rf(-125, 125),
+const bitePrepOf = (b, k = 1) => statLin(b, "agi", ...rules.prep) * k + rf(-125, 125),
 biteDone = (e, b, t, k = 1, cb = C.combat.get(e)) => (SFX.bite(t), C.walk.get(e).biteT = 500, cb.bitePrep = cb.bitePrepMax = bitePrepOf(b, k * cb.prepK), cb.prepK = 1);
-const FOV_MIN_DEG = 90, FOV_MAX_DEG = 94.5;
 // bite reach: half body + 2 × head + half of the mandible length outside the head (all types reach as far as Sickle)
 function engageDistOf(b) { const m = ensureMorph(b), hs = m.headSize; return m.bodyLength / 2 + 1.5 * hs + mandR("sickle", m.mand || b.str || 1, hs) / 2 }
 function bugRadius(b) { const m = ensureMorph(b); return m.bodyLength / 2 + m.headSize }
 const statLin = (b, k, a, z) => a + (z - a) * (b[k] - 1) / 19;
 const visRangeOf = b => statLin(b, "per", 75, 300) * (hasAbil(b, "antennae") ? 1.5 : 1);
-const fovHalfOf = b => statLin(b, "per", FOV_MIN_DEG, FOV_MAX_DEG) * PI / 360;
+const fovHalfOf = b => statLin(b, "per", ...rules.fov) * PI / 360;
 function seesPoint(b, p, x, y) {
 const dx = x - p.x, dy = y - p.y, d2 = dx * dx + dy * dy, vr = visRangeOf(b);
 if (d2 >= vr * vr) return !1;
@@ -63,12 +61,16 @@ return abs(norm(atan2(dy, dx) - p.dir)) <= fovHalfOf(b)
 }
 const liveE = x => { const c = C.combat.get(x); return c && !c.dead && c.curHp > 0 };
 const memMsOf = b => statLin(b, "int", 3e3, 12e3), scanOf = b => statLin(b, "int", 0, PI);
-const huntTierOf = b => { const i = b.int; return i <= 3 ? 1 : i <= 6 ? 2 : i <= 8 ? 3 : 4 };
-const rollVar = () => .8 + .4 * random(), armorCut = (b, d) => max(d * .25, d - statLin(b, "arm", 0, 5));
+const huntTierOf = b => { const i = b.int, h = rules.hunt; return i <= h[0] ? 1 : i <= h[1] ? 2 : i <= h[2] ? 3 : 4 };
+const rollVar = () => .8 + .4 * random(), armorCut = (b, d) => { const k = rules.armK, a = k && k[0] * b.arm; return max(d * (1 - rules.armMax), k ? d * (1 - a / (a + k[1] + k[2] * d)) : d - statLin(b, "arm", ...rules.arm)) };
+// crit (V2): PER chance per bite; a crit ignores the victim's armor
+function critRoll(b) { return rules.crit && random() < statLin(b, "per", ...rules.crit) }
 const abilShow = (cb, id) => (cb.abTxt = ABILITIES[id].name, cb.abT = 2e3);
 function biteDodged(atkB, p, tb, tp, atkTeam, tcb, atkE) {
-const base = clamp(.12 + .02 * (tb.agi - atkB.agi), 0, .25), r = random() - base;
-if (r >= (hasAbil(tb, "learn") ? min(.25, .05 * (tcb.learn[atkE] || 0)) : 0)) return !1;
+const d = rules.dodgeAgi;
+if (rules.dodgeSee && !seesPoint(tb, tp, p.x, p.y)) return !1;
+const base = d ? clamp(d[0] + d[1] * (tb.agi - atkB.agi), 0, d[2]) : statLin({ s: (tb.int + tb.agi) / 2 }, "s", ...rules.dodge) * (1 - statLin(atkB, "per", ...rules.dodgePer)), r = random() - base;
+if (r >= (hasAbil(tb, "learn") ? min(.25, .05 * (tcb.learn[atkE] || 0), rules.dodgeMax - base) : 0)) return !1;
 return r >= 0 && abilShow(tcb, "learn"), spawnDmgPop(tp, 0, atkTeam, atan2(tp.y - p.y, tp.x - p.x), tb), !0
 }
 function wakeToFight(e) {
@@ -97,12 +99,12 @@ seesPoint(C.bug.get(oe), C.pos.get(oe), tp.x, tp.y) && wakeToFight(oe)
 function applyBite(cb, ab, p, te, tb, tp, mult, atkTeam, atkE) {
 const tcb = C.combat.get(te), fd = abs(norm(atan2(p.y - tp.y, p.x - tp.x) - tp.dir)),
 hb = fd >= PI / 3 && hasAbil(tb, "hardback"), flankMult = (fd < PI / 3 ? 1 : fd < TAU / 3 ? 1.5 : 2) - .5 * hb;
-if (atkE != null && (tcb.flankA > 0 || fd >= PI / 3 && tb.int < 5)) { tcb.avengeE = atkE, tcb.avengeA = atan2(p.y - tp.y, p.x - tp.x), tcb.flankA > 0 && flankEnd(tcb) }
+if (atkE != null && (tcb.flankA > 0 || fd >= PI / 3 && (rules.smart ? random() >= statLin(tb, "int", ...rules.smart) : tb.int < rules.smartInt))) { tcb.avengeE = atkE, tcb.avengeA = atan2(p.y - tp.y, p.x - tp.x), tcb.flankA > 0 && flankEnd(tcb) }
 // decoy: no damage, counts the bites of each attacker
 if (tcb.decoy) return tcb.bit[atkE] = (tcb.bit[atkE] || 0) + 1, void(C.walk.get(te).hitT = 1);
 hb && abilShow(tcb, "hardback");
-const raw = statLin(ab, "str", 1, 10) * rollVar() * flankMult * mult, ha = atan2(tp.y - p.y, tp.x - p.x);
-let dmg = armorCut(tb, raw);
+const crit = critRoll(ab), raw = statLin(ab, "str", ...rules.dmg) * rollVar() * flankMult * mult * (crit ? rules.critK : 1), ha = atan2(tp.y - p.y, tp.x - p.x);
+let dmg = crit ? raw : armorCut(tb, raw);
 // Spikes: the biter loses what the victim's armor took off, its own armor ignored
 const sp = hasAbil(tb, "spikes") && raw - dmg;
 if (hasAbil(tb, "chitin")) dmg *= .5;
