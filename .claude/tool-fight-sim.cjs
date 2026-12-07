@@ -13,7 +13,7 @@
 //        node .claude/tool-fight-sim.cjs --rules V1|V2|both --set mA|mB|arch|sum|mix|all [--size 1v1,2v2,3v3,6v6] [--tier T1,..,T5] [--n 300] [--seed s] [--mix "Tank,Brute/Scout,Fencer"]
 //        mA: base bug vs the same bug +1/+3/+5/+10 in one stat (max 20); mB: +5 in one stat, -1 in each other (same sum); sum: team with 10 % less
 //        stat sum (taken evenly) vs full sum; arch: archetype teams each vs each (pair once, mirror = 100 - x); mix: one lineup pair from --mix.
-//        Base bug = even split of the full tier sum (10T+9, T5 60), each stat max the tier limit; all bugs of team A are changed; no abilities.
+//        Base bug = even split of the full tier sum (10T+9, T5 60), tier limit ignored; all bugs of team A are changed; no abilities.
 //        Archetypes: .claude/tool-fight-sim-archetypes.json, name: % of the stat sum in the order CON STR ARM AGI INT PER (0 % = stat 1).
 //        Per cell: % wins of A, median fight length from the first bite, draws, % bites dodged, % bites with a crit; goals in GOALS: ANO / NE.
 //        --rules both runs the same cells for V1 and V2 and prints V1 -> V2. --seed makes a run repeatable (seeded Math.random per chunk).
@@ -167,12 +167,11 @@ if (set === "custom") { const o = JSON.parse(process.argv[3]); jobs.push({ row: 
 const GOALS = { mB: { con: [40, 60], str: [40, 60], arm: [40, 60], agi: [40, 60], int: [35, 60], per: [35, 60] }, dur: { 1: [10, 20], 6: [0, 60] },
   sum: [20, 35], draws: 0, dodge: 50, crit: 50, arch: 60 };
 const ARCH = JSON.parse(fs.readFileSync(path.join(__dirname, "tool-fight-sim-archetypes.json"), "utf8"));
-// stats of a tier from % shares (order SK): full tier sum S, share × S, each stat 1..tier limit, rest by largest remainder; 0 % = stat 1;
-// points still left (stats at the tier limit) go to the first stat below the limit in the order CON STR ARM AGI INT PER, filled up to the limit
+// stats of a tier from % shares (order SK): 0 % = stat 1, the rest of the full tier sum S is split by the shares (each stat at least 1,
+// rest by largest remainder); the tier limit is ignored (a share of S never passes 20)
 function fromShares(pc, T) {
-  const S = v(`bossSum(${T})`), L = v(`tierLim(${T})`), t = pc.reduce((a, b) => a + b, 0), x = pc.map(q => q / t * S), o = x.map(q => q ? Math.min(L, Math.max(1, Math.floor(q))) : 1);
-  for (let left = S - o.reduce((a, b) => a + b, 0), ks = SK.map((_, i) => i).filter(i => pc[i] && o[i] < L).sort((a, b) => x[b] % 1 - x[a] % 1); left > 0 && ks.length; left--) { const i = ks.shift(); o[i]++ }
-  for (let i = 0, left = S - o.reduce((a, b) => a + b, 0); left > 0 && i < o.length; i++) { const d = Math.min(left, L - o[i]); o[i] += d, left -= d }
+  const S = v(`bossSum(${T})`), t = pc.reduce((a, b) => a + b, 0), B = S - pc.filter(q => !q).length, x = pc.map(q => q / t * B), o = x.map(q => q ? Math.max(1, Math.floor(q)) : 1);
+  for (let left = S - o.reduce((a, b) => a + b, 0), ks = SK.map((_, i) => i).filter(i => pc[i]).sort((a, b) => x[b] % 1 - x[a] % 1); left > 0; left--) o[ks.shift()]++;
   return Object.fromEntries(SK.map((k, i) => [k, o[i]]))
 }
 const even = T => fromShares(SK.map(() => 1), T), team = (o, n) => Array.from({ length: n }, () => ({ ...o }));
