@@ -48,7 +48,7 @@ boxCx.fillText(`${ABILITIES[id].name}${has?" "+(cd<=0?"\u2713":(cd/1000).toFixed
 // red hit flash; tutorial: blue tint with blue glow fading in 0.35 s
 const tint = (b, col, a, x, y, dir) => a > 0 && a <= 1 && drawMorphBug(boxCx, ensureMorph(b), col, x, y, dir + HALF_PI, { alpha: a, shadow: !1, glow: "#4cf" === col ? col : null }),
 lungeOf = t => 14 / 3 * max(0, (t.biteT || 0) - 300) / 200, // mandible state [wind-up progress 0–1, biteT ms]: fight wind-up cb.bitePrep, love-bite wind-up t.prepT
-jawOf = (t, cb) => [cb ? max(0, 1 - cb.bitePrep / cb.bitePrepMax) : t.prepT > 0 ? 1 - t.prepT / t.prepMax : 0, t.biteT || 0],
+jawOf = (t, cb) => [cb ? 1 - cb.bitePrep / cb.bitePrepMax : t.prepT > 0 ? 1 - t.prepT / t.prepMax : 0, t.biteT || 0],
 drawHit = (b, t, x, y, dir) => (tint(b, "#ff2828", t.hitT, x, y, dir), tutTint?.b === b && tint(b, "#4cf", 1 - (performance.now() - tutTint.at) / 350, x, y, dir));
 const drawFood = (p, c1, c2) => {
 boxCx.fillStyle = c1, boxCx.beginPath(), boxCx.arc(p.x, p.y, 4, 0, 7), boxCx.fill();

@@ -271,7 +271,8 @@ cb.flyT = 1, cb.flyDx = tp.x + cos(toT) * L - p.x, cb.flyDy = tp.y + sin(toT) * 
 abilFire(e, "jump");
 }
 const bite = (target, tb, tp, tcb, toT) => {
-if (!biteDodged(b, p, tb, tp, tm.team, tcb, e)) {
+// shoved by an enemy Tank in the last 100 ms: 15 % of its bites miss
+if (!(fightMs - cb.shoveMs < 100 && random() < .15) && !biteDodged(b, p, tb, tp, tm.team, tcb, e)) {
 let strongMult = 1;
 if (cb.strongPend) { strongMult = 2; cb.strongPend = 0 }
 applyBite(cb, b, p, target, tb, tp, strongMult, tm.team, e), biteNoticed(target);
@@ -301,8 +302,6 @@ if (cb.bitePrep > 0) cb.bitePrep -= dt / (ents.some(oe => { const ocb = C.combat
 } else if (!inRange && !opp) {
 cb.bitePrep = max(cb.bitePrep, 0);
 }
-// shoved by an enemy Tank: every second wind-up is cut off just before the bite and starts again 0.5 s later
-canBite && cb.bitePrep <= 0 && !airT && cb.tankOk && fightMs - cb.shoveMs < 100 && (cb.bitePrep = cb.bitePrepMax + 500, cb.tankOk = 0);
 canBite && cb.bitePrep <= 0 && !airT && (opp ? bite(opp, C.bug.get(opp), C.pos.get(opp), C.combat.get(opp), atan2(C.pos.get(opp).y - p.y, C.pos.get(opp).x - p.x)) : bite(target, tb, tp, tcb, toT));
 } else {
 cb.aimLock = 0, cb.aimTarget = -1;
