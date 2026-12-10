@@ -77,7 +77,7 @@ if (cb.curHp <= 0 && !cb.dead) { cb.phoenixUsed = 1; cb.phoenixT = ABILITIES.pho
 if (cb.dead && cb.phoenixT > 0) {
 cb.phoenixT -= dt;
 if (cb.phoenixT > 0) return;
-cb.phoenixT = 0, cb.dead = false, cb.curHp = cb.maxHp * 0.1, abilFire(e, "phoenix");
+cb.phoenixT = 0, cb.dead = false, cb.curHp = cb.maxHp * .05, abilFire(e, "phoenix");
 }
 if (cb.fakeT > 0 && (cb.fakeT = max(0, cb.fakeT - dt))) return;
 if (abilReady(e, "fake") && cb.fakeUsed < 2 && !cb.fakeT && cb.curHp < cb.maxHp * (cb.fakeUsed ? .25 : .5)) {
@@ -128,7 +128,9 @@ visR2 = visR * visR,
 fovHalf = fovHalfOf(b);
 const myS = snap.get(e);
 const wary = hasAbil(b, "wary");
-let scary = 1, skip = 0;
+let scary = 1, skip = 0, seen = 0;
+// a bug running away by Flee is a target only when no other enemy is seen
+const fled = [];
 const consider = (oe, d2) => {
 const sc = wary && C.bug.get(oe).str - b.con >= 5 ? 1 : 0;
 if (sc > scary) return void(skip = 1);
@@ -144,8 +146,10 @@ dx = os.x - myS.x,
 dy = os.y - myS.y,
 d2 = dx * dx + dy * dy;
 if (d2 >= visR2 || abs(norm(atan2(dy, dx) - myS.dir)) > fovHalf) return;
-oe === cb.lockE && (lockOk = 1), consider(oe, d2);
+if (ocb.fleeAb && "fleeing" === C.walk.get(oe).act) return void fled.push([oe, d2]);
+seen = 1, oe === cb.lockE && (lockOk = 1), consider(oe, d2);
 });
+seen || fled.forEach(([oe, d2]) => (oe === cb.lockE && (lockOk = 1), consider(oe, d2)));
 skip && target !== cb.curTarget && abilShow(cb, "wary");
 if (cb.avengeE >= 0) {
 if (!liveE(cb.avengeE)) cb.avengeE = -1;
@@ -177,14 +181,7 @@ cb.flyE >= 0 && (liveE(cb.flyE) ? target = cb.flyE : cb.flyE = -1);
 let minD = 1 / 0;
 cb.curTarget = target == null ? -1 : target;
 if (target) { const ts = snap.get(target); minD = hypot(ts.x - myS.x, ts.y - myS.y) }
-if (abilReady(e, "flee") && "fleeing" !== t.act) {
-const frac = cb.curHp / (cb.maxHp || 1),
-lvl = frac < .25 ? 2 : frac < .5 ? 1 : 0;
-if (lvl && !(cb.fledLvl >= lvl)) {
-cb.fledLvl = cb.fledLvl + 1;
-flee(e, p.dir + rf(45, 110) * PI / 180 * rsign()), cb.aimLock = 0, cb.aimTarget = -1, abilFire(e, "flee")
-}
-}
+if (abilReady(e, "flee") && "fleeing" !== t.act && !cb.fled && cb.curHp < .25 * (cb.maxHp || 1)) cb.fled = 1, flee(e, p.dir + rf(45, 110) * PI / 180 * rsign()), cb.aimLock = 0, cb.aimTarget = -1, abilFire(e, "flee");
 if ("fleeing" === t.act) {
 if (cb.fleeT != null) return void(turnToward(e, cb.fleeT, turn, 1) && (cb.fleeT = null));
 const fc = cb.fleeC, v = C.vel.get(e);
@@ -265,6 +262,8 @@ let dx = op.x - p.x, dy = op.y - p.y, d = hypot(dx, dy);
 if (d >= bodyL) return;
 if (d < 0.001) { dx = cos(p.dir); dy = sin(p.dir); d = 1 }
 ocb.imX += dx / d * stepT, ocb.imY += dy / d * stepT;
+// an enemy it shoves starts its bite wind-up again
+C.team.get(oe).team !== tm.team && (ocb.bitePrep = ocb.bitePrepMax);
 });
 }
 if (minD <= attackReach && facingOK && abilReady(e, "jump") && !airT) {

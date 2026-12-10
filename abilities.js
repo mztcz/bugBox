@@ -4,32 +4,32 @@ const GRAB_HOLD_MS = 2500, FRONT_CONE = 20 * PI / 180, KB_DAMP = .72;
 const ABILITIES = {};
 [
 ["dash", "Dash", "agi", 5e3, 2000, `Leaps at 8x walking speed for up to {d}s at a target between biting reach and 7 body lengths away, and bites the instant it arrives, skipping the wind-up.`],
-["jump", "Jump", "agi", 9e3, 600, `As soon as it reaches biting range with the target within 20 degrees of its nose, leaps over the target in {d}s, turning 150-210 degrees in mid-air, and lands at its rear, then turns straight back to it. The target must turn on its own to bite back.`],
-["knockout", "Knock Out", "str", 8e3, 2400, `On a bite, stuns the target for {d}s + 0.1s per point your STR beats its CON (min 0.2s). Braced bugs are immune.`],
+["jump", "Jump", "agi", 15e3, 600, `As soon as it reaches biting range with the target within 20 degrees of its nose, leaps over the target in {d}s, turning 150-210 degrees in mid-air, and lands at its rear, then turns straight back to it. The target must turn on its own to bite back.`],
+["knockout", "Knock Out", "str", 12e3, 2000, `On a bite, stuns the target for {d}s + 0.1s per point your STR beats its CON (min 0.2s). Braced bugs are immune.`],
 ["kickback", "Kick Back", "str", 5e3, 350, `On a bite, shoves the target 1.5 of its body lengths, plus 0.14 for every point your STR beats its CON (minus 0.14 per point short, min 0.25), stuns it {d}s and, while sliding, spins it 60 degrees per body length shoved (max 180), plus a random -20 to +20 in steps of 10. Braced bugs go half as far, no stun, no spin.`],
 ["flanking", "Flanking", "int", 6e3, 0, `Once within 2 own body lengths of the target, even in biting reach, sidesteps around it to reach its rear, then bites. Gives up when bitten, when muted by Loud, when the target gets 3 body lengths away, or after circling 270 degrees. The cooldown starts when the flank ends.`],
-["strongbite", "Strong Bite", "str", 7e3, 0, `Charges after a bite: the next bite deals double damage.`],
+["strongbite", "Strong Bite", "str", 9e3, 0, `Charges after a bite: the next bite deals double damage.`],
 ["swiftbite", "Swift Bite", "agi", 7e3, 0, `Charges after a bite: the next bite needs half the usual wind-up (${rules.prep[0]} ms at AGI 1 to ${rules.prep[1]} ms at AGI 20).`],
-["backflip", "Backflip", "agi", 6e3, 1000, `After its 3rd bite on the same target, if the target is not stunned, leaps backward and keeps backing off on foot, {d}s in total; the first half is airborne. Slides along any wall it backs into.`],
-["grab", "Grab", "str", 9e3, 0, `Seizes an enemy from behind its flanks and drags it 1 body length backward at half walking speed (max ${GRAB_HOLD_MS / 1e3}s). The victim cannot act.`],
+["backflip", "Backflip", "agi", 12e3, 600, `After its 3rd bite on the same target, if the target is not stunned, leaps backward and keeps backing off on foot, {d}s in total; the first half is airborne. Slides along any wall it backs into.`],
+["grab", "Grab", "str", 6e3, 0, `Seizes an enemy from behind its flanks and drags it 1 body length backward at half walking speed (max ${GRAB_HOLD_MS / 1e3}s). The victim cannot act.`],
 ["mark", "Mark", "int", 6e3, 3e3, `While it has a target, marks the target's spot with a green X for {d}s. Every ally within 7 body lengths that cannot see an enemy heads there; on arrival with nothing in sight it turns 270 degrees, then resumes its search.`],
-["phoenix", "Phoenix", "con", 0, 5000, `Once per fight: on death, lies still for {d}s, then rises again at 10% HP.`],
+["phoenix", "Phoenix", "con", 0, 5000, `Once per fight: on death, lies still for {d}s, then rises again at 5% HP.`],
 ["fake", "Fake Death", "int", 0, 3000, `Plays dead for {d}s, twice per fight: below 50% HP, then below 25% HP. Enemies stop targeting it.`],
 ["loud", "Loud", "per", 10e3, 4800, `After a bite attempt, screams for {d}s: every enemy within 3 body lengths cannot use any ability.`],
 ["cry", "Cry", "per", 0, 7e3, `Passive. When bitten, cries for {d}s: every ally within 7 body lengths that cannot see an enemy comes to its aid and follows it while it moves.`],
 ["v360", "360", "per", 0, 0, `Passive. Notices anything beside or behind it within a quarter of its sight range.`],
 ["braced", "Braced", "arm", 0, 0, `Passive. Immune to Knock Out and Kick Back stun; Kick Back shoves it half as far and never spins it.`],
 ["focus", "Focus", "int", 0, 0, `Passive. Targets the weakest visible enemy by current HP instead of the closest one.`],
-["tank", "Tank", "str", 0, 0, `Passive. Keeps walking at full speed even while biting and shoves any bug without Tank out of its path. Only the glass stops it.`],
-["zoom", "Zoom", "agi", 0, 0, `Passive. Walks and turns at double speed, Dash included.`],
-["flee", "Flee", "int", 0, 0, `Twice per fight, below 50% HP and below 25% HP, turns away and runs for 2.5-7s (shorter with higher INT) before hunting again. Bitten while stuck, it fights back instead. Plays dead first if it can.`],
-["resilient", "Resilient", "con", 0, 0, `Passive. 50% more max HP than its CON alone gives.`],
-["chitin", "Chitin", "arm", 0, 0, `Passive. Every bite it takes does half damage.`],
-["thickshell", "Thick Shell", "arm", 0, 0, `Passive. A bite from within 20 degrees of its nose does 30% less damage.`],
+["tank", "Tank", "str", 0, 0, `Passive. Keeps walking at full speed even while biting and shoves any bug without Tank out of its path. Only the glass stops it. Every enemy it shoves has to start its bite wind-up again.`],
+["zoom", "Zoom", "agi", 0, 0, `Passive. Walks and turns 1.6x as fast, Dash included.`],
+["flee", "Flee", "int", 0, 0, `Once per fight, below 25% HP, turns away and runs for 2.5-7s (shorter with higher INT) before hunting again. While it runs, enemies target it only when they see no other enemy. Bitten while stuck, it fights back instead. Plays dead first if it can.`],
+["resilient", "Resilient", "con", 0, 0, `Passive. 20% more max HP than its CON alone gives.`],
+["chitin", "Chitin", "arm", 0, 0, `Passive. Every bite it takes does 15% less damage.`],
+["thickshell", "Thick Shell", "arm", 0, 0, `Passive. A bite from within 20 degrees of its nose does 20% less damage.`],
 ["badtaste", "Bad Taste", "con", 6e3, 0, `Whoever bites it needs twice the usual wind-up for its next bite.`],
 ["laststand", "Last Stand", "arm", 0, 0, `Passive. Below 25% HP every bite it takes does 40% less damage.`],
-["hardback", "Hard Back", "arm", 0, 0, `Passive. A bite in the side does x1 damage instead of x1.5, a bite in the back x1.5 instead of x2.`],
-["spikes", "Spikes", "arm", 0, 0, `Passive. Whoever bites it loses as much HP as its armor took off that bite. The biter's own armor does not reduce it. In a fight it can kill; a love bite leaves at least 1 HP.`],
+["hardback", "Hard Back", "arm", 0, 0, `Passive. A bite in the side or the back does x1 damage, like a bite from the front, instead of x1.5 / x2.`],
+["spikes", "Spikes", "arm", 0, 0, `Passive. Whoever bites it loses 40% of the HP its armor took off that bite. The biter's own armor does not reduce it. In a fight it can kill; a love bite leaves at least 1 HP.`],
 ["glutton", "Glutton", "con", 0, 0, `Passive. Food heals it twice as much.`],
 ["antennae", "Antennae", "per", 0, 0, `Passive. Sees 50% farther.`],
 ["scent", "Scent Trail", "per", 0, 4e3, `Passive. When it loses its target, follows the target's scent for {d}s instead of looking around.`],
@@ -51,7 +51,7 @@ biteDone = (e, b, t, k = 1, cb = C.combat.get(e)) => (SFX.bite(t), C.walk.get(e)
 function engageDistOf(b) { const m = ensureMorph(b), hs = m.headSize; return m.bodyLength / 2 + 1.5 * hs + mandR("sickle", m.mand || b.str || 1, hs) / 2 }
 function bugRadius(b) { const m = ensureMorph(b); return m.bodyLength / 2 + m.headSize }
 const statLin = (b, k, a, z) => a + (z - a) * (b[k] - 1) / 19;
-const visRangeOf = b => statLin(b, "per", 75, 300) * (hasAbil(b, "antennae") ? 1.5 : 1);
+const visRangeOf = b => statLin(b, "per", ...rules.sight) * (hasAbil(b, "antennae") ? 1.5 : 1);
 const fovHalfOf = b => statLin(b, "per", ...rules.fov) * PI / 360;
 function seesPoint(b, p, x, y) {
 const dx = x - p.x, dy = y - p.y, d2 = dx * dx + dy * dy, vr = visRangeOf(b);
@@ -69,7 +69,7 @@ const abilShow = (cb, id) => (cb.abTxt = ABILITIES[id].name, cb.abT = 2e3);
 function biteDodged(atkB, p, tb, tp, atkTeam, tcb, atkE) {
 const d = rules.dodgeAgi;
 if (rules.dodgeSee && !seesPoint(tb, tp, p.x, p.y)) return !1;
-const base = d ? clamp(d[0] + d[1] * (tb.agi - atkB.agi), 0, d[2]) : statLin({ s: (tb.int + tb.agi) / 2 }, "s", ...rules.dodge) * (1 - statLin(atkB, "per", ...rules.dodgePer)), r = random() - base;
+const base = d ? clamp(d[0] + d[1] * (tb.agi - atkB.agi), 0, d[2]) : statLin({ s: tb.int * rules.dodgeW + tb.agi * (1 - rules.dodgeW) }, "s", ...rules.dodge) * (1 - statLin(atkB, "per", ...rules.dodgePer)), r = random() - base;
 if (r >= (hasAbil(tb, "learn") ? min(.25, .05 * (tcb.learn[atkE] || 0), rules.dodgeMax - base) : 0)) return !1;
 return r >= 0 && abilShow(tcb, "learn"), spawnDmgPop(tp, 0, atkTeam, atan2(tp.y - p.y, tp.x - p.x), tb), !0
 }
@@ -82,7 +82,7 @@ const t = C.walk.get(e), cb = C.combat.get(e), p = C.pos.get(e), ms = 2e3 + intM
 if ("fleeing" !== t.act) wakeToFight(e), setAct(e, "fleeing", ms);
 else if (panic) t.actT += ms;
 else return;
-cb.fleeA = a, cb.fleeC = corner, cb.fleeX = p.x, cb.fleeY = p.y, cb.fleeT = panic ? p.dir + norm(a - p.dir) / 2 : null
+cb.fleeAb = !panic, cb.fleeA = a, cb.fleeC = corner, cb.fleeX = p.x, cb.fleeY = p.y, cb.fleeT = panic ? p.dir + norm(a - p.dir) / 2 : null
 }
 function biteNoticed(te) {
 wakeToFight(te);
@@ -98,17 +98,17 @@ seesPoint(C.bug.get(oe), C.pos.get(oe), tp.x, tp.y) && wakeToFight(oe)
 }
 function applyBite(cb, ab, p, te, tb, tp, mult, atkTeam, atkE) {
 const tcb = C.combat.get(te), fd = abs(norm(atan2(p.y - tp.y, p.x - tp.x) - tp.dir)),
-hb = fd >= PI / 3 && hasAbil(tb, "hardback"), flankMult = (fd < PI / 3 ? 1 : fd < TAU / 3 ? 1.5 : 2) - .5 * hb;
+hb = fd >= PI / 3 && hasAbil(tb, "hardback"), flankMult = fd < PI / 3 || hb ? 1 : fd < TAU / 3 ? 1.5 : 2;
 if (atkE != null && (tcb.flankA > 0 || fd >= PI / 3 && (rules.smart ? random() >= statLin(tb, "int", ...rules.smart) : tb.int < rules.smartInt))) { tcb.avengeE = atkE, tcb.avengeA = atan2(p.y - tp.y, p.x - tp.x), tcb.flankA > 0 && flankEnd(tcb) }
 // decoy: no damage, counts the bites of each attacker
 if (tcb.decoy) return tcb.bit[atkE] = (tcb.bit[atkE] || 0) + 1, void(C.walk.get(te).hitT = 1);
 hb && abilShow(tcb, "hardback");
 const crit = critRoll(ab), raw = statLin(ab, "str", ...rules.dmg) * rollVar() * flankMult * mult * (crit ? rules.critK : 1), ha = atan2(tp.y - p.y, tp.x - p.x);
 let dmg = crit ? raw : armorCut(tb, raw);
-// Spikes: the biter loses what the victim's armor took off, its own armor ignored
-const sp = hasAbil(tb, "spikes") && raw - dmg;
-if (hasAbil(tb, "chitin")) dmg *= .5;
-if (hasAbil(tb, "thickshell") && fd < FRONT_CONE) dmg *= .7, abilShow(tcb, "thickshell");
+// Spikes: the biter loses 40 % of what the victim's armor took off, its own armor ignored
+const sp = hasAbil(tb, "spikes") && .4 * (raw - dmg);
+if (hasAbil(tb, "chitin")) dmg *= .85;
+if (hasAbil(tb, "thickshell") && fd < FRONT_CONE) dmg *= .8, abilShow(tcb, "thickshell");
 if (hasAbil(tb, "laststand") && tcb.curHp < tcb.maxHp * .25) dmg *= .6, abilShow(tcb, "laststand");
 hasAbil(tb, "learn") && (tcb.learn[atkE] = (tcb.learn[atkE] || 0) + 1);
 abilReady(te, "badtaste") && (cb.prepK = 2, abilFire(te, "badtaste"));
@@ -140,7 +140,7 @@ flankA: 0,
 callT: 0, callR: 0, callTeam: -1, callX: 0, callY: 0, callCry: 0, callDoneX: 0, callDoneY: 0, goOn: 0, goX: 0, goY: 0, loudT: 0, curTarget: -1,
 aimTarget: -1, aimLock: 0, avengeE: -1, avengeA: 0, lostSide: 1, wasInRange: 0, regather: 0,
 pickE: -1, swT: 0, biteE: -1, biteN: 0,
-memT: 0, memX: 0, memY: 0, memA: 0, searchPhase: 0, fleeA: 0, fleeX: 0, fleeY: 0, fleeT: null, fledLvl: 0,
+memT: 0, memX: 0, memY: 0, memA: 0, searchPhase: 0, fleeA: 0, fleeX: 0, fleeY: 0, fleeT: null, fled: 0, fleeAb: 0,
 mvA: 0, mvSpd: 0,
 imX: 0, imY: 0,
 prepK: 1, scutT: 0, clampT: 0, alarmT: 0, trailE: -1, trailT: 0,

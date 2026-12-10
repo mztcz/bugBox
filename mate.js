@@ -5,12 +5,12 @@ boxFull = () => bugsOwned.length + youngAll().length >= 25 * (boxLv + 1);
 const MATE_HOLD_MIN = 3000, MATE_HOLD_MAX = 7000, MATE_TURN_MAX = 8000;
 const LOVE_BITE_REACH = 2.5, LOVE_BITE_CONE = 1;
 const mateOdds = () => bugsOwned.length <= 3 ? 1 : bugsOwned.length <= 10 ? .5 : .25;
-// love bite, never below 1 HP; Spikes hurt the biter by what the armor took off
+// love bite, never below 1 HP; Spikes hurt the biter by 40 % of what the armor took off
 const hpNow = b => b.curHp == null ? maxHpOf(b) : b.curHp;
 function nibble(x, y) {
 const a = C.bug.get(x), t = C.bug.get(y), raw = statLin(a, "str", ...rules.dmg) * rollVar(), cut = armorCut(t, raw);
 C.walk.get(y).hitT = 1, t.curHp = max(1, hpNow(t) - cut);
-hasAbil(t, "spikes") && raw > cut && (C.walk.get(x).hitT = 1, a.curHp = max(1, hpNow(a) - raw + cut))
+hasAbil(t, "spikes") && raw > cut && (C.walk.get(x).hitT = 1, a.curHp = max(1, hpNow(a) - .4 * (raw - cut)))
 }
 const canParent = b => hpFrac(b) >= 1 && !b.mated && !b.away;
 function interactEligible(e) {
