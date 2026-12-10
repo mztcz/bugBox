@@ -20,7 +20,7 @@ const ABILITIES = {};
 ["v360", "360", "per", 0, 0, `Passive. Notices anything beside or behind it within a quarter of its sight range.`],
 ["braced", "Braced", "arm", 0, 0, `Passive. Immune to Knock Out and Kick Back stun; Kick Back shoves it half as far and never spins it.`],
 ["focus", "Focus", "int", 0, 0, `Passive. Targets the weakest visible enemy by current HP instead of the closest one.`],
-["tank", "Tank", "str", 0, 0, `Passive. Keeps walking at full speed even while biting and shoves any bug without Tank out of its path. Only the glass stops it. Every enemy it shoves has to start its bite wind-up again.`],
+["tank", "Tank", "str", 0, 0, `Passive. Keeps walking at full speed even while biting and shoves any bug without Tank that touches it out of its path. Only the glass stops it. An enemy it shoves loses every second bite: the wind-up is cut off just before the bite and starts again 0.5s later.`],
 ["zoom", "Zoom", "agi", 0, 0, `Passive. Walks and turns 1.6x as fast, Dash included.`],
 ["flee", "Flee", "int", 0, 0, `Once per fight, below 25% HP, turns away and runs for 2.5-7s (shorter with higher INT) before hunting again. While it runs, enemies target it only when they see no other enemy. Bitten while stuck, it fights back instead. Plays dead first if it can.`],
 ["resilient", "Resilient", "con", 0, 0, `Passive. 20% more max HP than its CON alone gives.`],
@@ -46,7 +46,7 @@ const ABIL_BY_STAT = {};
 SK.forEach(k => ABIL_BY_STAT[k] = ABIL_IDS.filter(id => ABILITIES[id].stat === k));
 const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
 const bitePrepOf = (b, k = 1) => statLin(b, "agi", ...rules.prep) * k + rf(-125, 125),
-biteDone = (e, b, t, k = 1, cb = C.combat.get(e)) => (SFX.bite(t), C.walk.get(e).biteT = 500, cb.bitePrep = cb.bitePrepMax = bitePrepOf(b, k * cb.prepK), cb.prepK = 1);
+biteDone = (e, b, t, k = 1, cb = C.combat.get(e)) => (SFX.bite(t), C.walk.get(e).biteT = 500, cb.bitePrep = cb.bitePrepMax = bitePrepOf(b, k * cb.prepK), cb.prepK = 1, cb.tankOk = 1);
 // bite reach: half body + 2 × head + half of the mandible length outside the head (all types reach as far as Sickle)
 function engageDistOf(b) { const m = ensureMorph(b), hs = m.headSize; return m.bodyLength / 2 + 1.5 * hs + mandR("sickle", m.mand || b.str || 1, hs) / 2 }
 function bugRadius(b) { const m = ensureMorph(b); return m.bodyLength / 2 + m.headSize }
@@ -140,7 +140,7 @@ flankA: 0,
 callT: 0, callR: 0, callTeam: -1, callX: 0, callY: 0, callCry: 0, callDoneX: 0, callDoneY: 0, goOn: 0, goX: 0, goY: 0, loudT: 0, curTarget: -1,
 aimTarget: -1, aimLock: 0, avengeE: -1, avengeA: 0, lostSide: 1, wasInRange: 0, regather: 0,
 pickE: -1, swT: 0, biteE: -1, biteN: 0,
-memT: 0, memX: 0, memY: 0, memA: 0, searchPhase: 0, fleeA: 0, fleeX: 0, fleeY: 0, fleeT: null, fled: 0, fleeAb: 0,
+memT: 0, memX: 0, memY: 0, memA: 0, searchPhase: 0, fleeA: 0, fleeX: 0, fleeY: 0, fleeT: null, fled: 0, fleeAb: 0, tankOk: 1, shoveMs: -1e9,
 mvA: 0, mvSpd: 0,
 imX: 0, imY: 0,
 prepK: 1, scutT: 0, clampT: 0, alarmT: 0, trailE: -1, trailT: 0,

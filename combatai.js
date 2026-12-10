@@ -259,11 +259,10 @@ const ocb = C.combat.get(oe); if (ocb.dead) return;
 const ob = C.bug.get(oe); if (hasAbil(ob, "tank")) return;
 const op = C.pos.get(oe);
 let dx = op.x - p.x, dy = op.y - p.y, d = hypot(dx, dy);
-if (d >= bodyL) return;
+if (d >= bugRadius(b) + bugRadius(ob) + 2) return;
 if (d < 0.001) { dx = cos(p.dir); dy = sin(p.dir); d = 1 }
 ocb.imX += dx / d * stepT, ocb.imY += dy / d * stepT;
-// an enemy it shoves starts its bite wind-up again
-C.team.get(oe).team !== tm.team && (ocb.bitePrep = ocb.bitePrepMax);
+C.team.get(oe).team !== tm.team && (ocb.shoveMs = fightMs);
 });
 }
 if (minD <= attackReach && facingOK && abilReady(e, "jump") && !airT) {
@@ -302,6 +301,8 @@ if (cb.bitePrep > 0) cb.bitePrep -= dt / (ents.some(oe => { const ocb = C.combat
 } else if (!inRange && !opp) {
 cb.bitePrep = max(cb.bitePrep, 0);
 }
+// shoved by an enemy Tank: every second wind-up is cut off just before the bite and starts again 0.5 s later
+canBite && cb.bitePrep <= 0 && !airT && cb.tankOk && fightMs - cb.shoveMs < 100 && (cb.bitePrep = cb.bitePrepMax + 500, cb.tankOk = 0);
 canBite && cb.bitePrep <= 0 && !airT && (opp ? bite(opp, C.bug.get(opp), C.pos.get(opp), C.combat.get(opp), atan2(C.pos.get(opp).y - p.y, C.pos.get(opp).x - p.x)) : bite(target, tb, tp, tcb, toT));
 } else {
 cb.aimLock = 0, cb.aimTarget = -1;

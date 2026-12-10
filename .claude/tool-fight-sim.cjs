@@ -16,7 +16,7 @@
 //        Base bug = even split of the full tier sum (10T+9, T5 60), tier limit ignored; all bugs of team A are changed; no abilities.
 //        Archetypes: .claude/tool-fight-sim-archetypes.json, name: % of the stat sum in the order CON STR ARM AGI INT PER (0 % = stat 1).
 //        Per cell: % wins of A, median fight length from the first bite, draws, % bites dodged, % bites with a crit; goals in GOALS: ANO / NE.
-//        --rules both runs the same cells for trilobit1 and trilobit2 and prints trilobit1 -> trilobit2. --seed makes a run repeatable (seeded Math.random per chunk).
+//        --rules both runs the same cells for trilobit2 and trilobit3 and prints trilobit2 -> trilobit3. --seed makes a run repeatable (seeded Math.random per chunk).
 // Output: % wins of team A, % draws (no end within CAP_MS game time), median fight length, median HP % left in the winning team.
 // Glass taps: STALL_MS game time with no HP change = the game's triple-tap panic (panicAll), as a player does. After a panic the bugs get
 // PANIC_WAIT_MS to stop fleeing, walk, see an enemy and bite (measured: next bite after a panic in 1v1 median 12-27 s, 90 % within 58-84 s);
@@ -149,7 +149,7 @@ if (require.main !== module) return void (module.exports = { load, seed: s => ge
 // balance sets (flags) keep every fight's [win, length from the first bite, bites, dodges, crits] and take exact medians
 const flag = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d }, BAL = process.argv.some(a => a.startsWith("--"));
 const set = BAL ? flag("set", "all") : process.argv[2] || "a", N = BAL ? +flag("n", 300) : set === "custom" ? JSON.parse(process.argv[3]).n || 500 : +process.argv[3] || (set === "c" ? 200 : 250);
-const RS = BAL ? (flag("rules", "trilobit3") === "both" ? ["trilobit1", "trilobit2"] : [flag("rules", "trilobit3")]) : ["trilobit3"], SEED = flag("seed") == null ? null : +flag("seed");
+const RS = BAL ? (flag("rules", "trilobit3") === "both" ? ["trilobit2", "trilobit3"] : [flag("rules", "trilobit3")]) : ["trilobit3"], SEED = flag("seed") == null ? null : +flag("seed");
 const probe = load(), v = e => vm.runInContext(e, probe), IDS = v("ABIL_IDS"), SK = v("SK"), NAMES = v("Object.fromEntries(ABIL_IDS.map(i => [i, ABILITIES[i].name]))");
 const jobs = [];
 const ONLY = process.argv[4] && process.argv[4] !== "all" ? process.argv[4].split(",") : IDS, TIERS = process.argv[5] ? process.argv[5].split(",").map(Number) : [1, 2, 5];
