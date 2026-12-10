@@ -96,7 +96,7 @@ $("gset-sci").checked = scienceOn;
 $("gset-bg").checked = !!bgOn;
 $("gset-thm").value = bugTheme;
 $("gset-gait").value = gait, $("gset-turn").value = turnMode, $("gset-wst").value = walkMode, $("gset-turn").parentNode.style.display = $("gset-wst").parentNode.style.display = dev ? "" : "none";
-$("gset-pal").value = palette;
+$("gset-pal").value = palette, $("gset-fs").value = rulesKey(), $("gset-fs").disabled = combatState;
 impRow(0), ov("ov-set", 1)
 };
 $("gset-mus").oninput = e => (sound.mus = e.target.value / 100, mus.side = -1);

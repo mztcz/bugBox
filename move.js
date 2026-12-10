@@ -1,6 +1,6 @@
 const BASE_WALK = 20, RUSH = 1.25;
 const zf        = b => hasAbil(b, "zoom") ? 2 : 1;
-// heavy bugs (CON + ARM) walk and turn slower by k (rules.walkK / turnK, 0 in V1); 1 for a bug without CON / ARM (Info texts)
+// heavy bugs (CON + ARM) walk and turn slower by k (rules.walkK / turnK, 0 in trilobit1); 1 for a bug without CON / ARM (Info texts)
 const heavyK    = (b, k) => 1 - k * (b.con + b.arm - 2) / 38 || 1;
 const spdOf     = b => statLin(b, "agi", BASE_WALK, 10 * BASE_WALK) * zf(b) * heavyK(b, rules.walkK);
 const turningOf = b => TAU / statLin(b, "agi", 5.99, .5) * zf(b) * heavyK(b, rules.turnK);

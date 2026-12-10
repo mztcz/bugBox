@@ -9,14 +9,14 @@
 //                                                wbKeep) over fights of a fresh team of 3/5/10 bugs until it dies: median fights to kill (max 10) (default n 200, WB n/10)
 //        node .claude/tool-fight-sim.cjs custom '{"a":[{"con":5,"str":5,"arm":5,"agi":5,"int":5,"per":5,"abilities":["dash"]}],"b":[...],"mode":1,"tier":3,"n":500}'
 //        a/b team entries without stats get genStats(tier); "b" omitted = the game's buildEnemies (bosses for boss modes)
-// Balance sets (fight rules V1 = the game now, V2 = proposal, RULES in state.js; flags in any order):
-//        node .claude/tool-fight-sim.cjs --rules V1|V2|both --set mA|mB|arch|sum|mix|all [--size 1v1,2v2,3v3,6v6] [--tier T1,..,T5] [--n 300] [--seed s] [--mix "Tank,Brute/Scout,Fencer"]
+// Balance sets (fight rules trilobit1 = the first fight rules, trilobit2 = game default, RULES in state.js; flags in any order):
+//        node .claude/tool-fight-sim.cjs --rules trilobit1|trilobit2|both --set mA|mB|arch|sum|mix|all [--size 1v1,2v2,3v3,6v6] [--tier T1,..,T5] [--n 300] [--seed s] [--mix "Tank,Brute/Scout,Fencer"]
 //        mA: base bug vs the same bug +1/+3/+5/+10 in one stat (max 20); mB: +5 in one stat, -1 in each other (same sum); sum: team with 10 % less
 //        stat sum (taken evenly) vs full sum; arch: archetype teams each vs each (pair once, mirror = 100 - x); mix: one lineup pair from --mix.
 //        Base bug = even split of the full tier sum (10T+9, T5 60), tier limit ignored; all bugs of team A are changed; no abilities.
 //        Archetypes: .claude/tool-fight-sim-archetypes.json, name: % of the stat sum in the order CON STR ARM AGI INT PER (0 % = stat 1).
 //        Per cell: % wins of A, median fight length from the first bite, draws, % bites dodged, % bites with a crit; goals in GOALS: ANO / NE.
-//        --rules both runs the same cells for V1 and V2 and prints V1 -> V2. --seed makes a run repeatable (seeded Math.random per chunk).
+//        --rules both runs the same cells for trilobit1 and trilobit2 and prints trilobit1 -> trilobit2. --seed makes a run repeatable (seeded Math.random per chunk).
 // Output: % wins of team A, % draws (no end within CAP_MS game time), median fight length, median HP % left in the winning team.
 // Glass taps: STALL_MS game time with no HP change = the game's triple-tap panic (panicAll), as a player does. After a panic the bugs get
 // PANIC_WAIT_MS to stop fleeing, walk, see an enemy and bite (measured: next bite after a panic in 1v1 median 12-27 s, 90 % within 58-84 s);
@@ -134,7 +134,7 @@ const MAKERS = {
   }), null]
 };
 function runJob(ctx, j) {
-  ctx.vm(`rules = RULES.${j.rules || "V1"}`), gen = j.seed != null ? seeded(j.seed * 1e5 + j.h) : Math.random;
+  ctx.vm(`rules = RULES.${j.rules || "trilobit2"}`), gen = j.seed != null ? seeded(j.seed * 1e5 + j.h) : Math.random;
   return j.camp ? camp(ctx, j) : cell(ctx, { n: j.n, mode: j.mode, tier: j.tier, swap: j.swap, a: j.a, b: j.b, raw: j.raw, make: j.maker && (c => MAKERS[j.maker](c, j)) })
 }
 
@@ -149,7 +149,7 @@ if (require.main !== module) return void (module.exports = { load, seed: s => ge
 // balance sets (flags) keep every fight's [win, length from the first bite, bites, dodges, crits] and take exact medians
 const flag = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d }, BAL = process.argv.some(a => a.startsWith("--"));
 const set = BAL ? flag("set", "all") : process.argv[2] || "a", N = BAL ? +flag("n", 300) : set === "custom" ? JSON.parse(process.argv[3]).n || 500 : +process.argv[3] || (set === "c" ? 200 : 250);
-const RS = BAL ? (flag("rules", "V1") === "both" ? ["V1", "V2"] : [flag("rules", "V1")]) : ["V1"], SEED = flag("seed") == null ? null : +flag("seed");
+const RS = BAL ? (flag("rules", "trilobit2") === "both" ? ["trilobit1", "trilobit2"] : [flag("rules", "trilobit2")]) : ["trilobit2"], SEED = flag("seed") == null ? null : +flag("seed");
 const probe = load(), v = e => vm.runInContext(e, probe), IDS = v("ABIL_IDS"), SK = v("SK"), NAMES = v("Object.fromEntries(ABIL_IDS.map(i => [i, ABILITIES[i].name]))");
 const jobs = [];
 const ONLY = process.argv[4] && process.argv[4] !== "all" ? process.argv[4].split(",") : IDS, TIERS = process.argv[5] ? process.argv[5].split(",").map(Number) : [1, 2, 5];

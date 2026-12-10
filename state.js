@@ -7,24 +7,27 @@ const intMs = e => statLin(C.bug.get(e), "int", 5e3, 500);
 const think = (e, k = 1) => setAct(e, "thinking", k * intMs(e) + rf(-250, 250));
 const aiAct = t => "fighting" === t.act || "fleeing" === t.act;
 const newDir = (e, a = TAU / 3) => C.vel.get(e).wanderAngle = C.pos.get(e).dir + rsign() * rf(0, a);
-// Fight rules: V1 = the game now, V2 = proposal (tool-fight-sim only, the game stays on V1). [a, z] = value at stat 1 → stat 20 (statLin).
-// hp CON max HP; dmg STR bite damage; armMax max armor cut; arm V1 flat cut ARM; armK V2 armor A = k0 · ARM, cut = A / (A + k1 + k2 · damage);
+// Fight rules (Settings Fight system): trilobit1 = the first fight rules of the game, trilobit2 = default. [a, z] = value at stat 1 → stat 20 (statLin).
+// hp CON max HP; dmg STR bite damage; armMax max armor cut; arm trilobit1 flat cut ARM; armK trilobit2 armor A = k0 · ARM, cut = A / (A + k1 + k2 · damage);
 // crit PER chance per bite, critK damage ×, a crit ignores armor; dodge (INT + AGI) / 2 chance, dodgePer attacker PER cuts it relatively, dodgeSee only
-// when the victim sees the biter; dodgeAgi V1 [base, × AGI difference, max]; dodgeMax with Learn; prep AGI bite delay ms; fov PER full view angle °;
-// walkK / turnK speed × (1 − k · (CON + ARM − 2) / 38); smart INT chance: revenge turn 1 − smart, weakest-attacker switch smart; smartInt V1 INT gate
+// when the victim sees the biter; dodgeAgi trilobit1 [base, × AGI difference, max]; dodgeMax with Learn; prep AGI bite delay ms; fov PER full view angle °;
+// walkK / turnK speed × (1 − k · (CON + ARM − 2) / 38); smart INT chance: revenge turn 1 − smart, weakest-attacker switch smart; smartInt trilobit1 INT gate
 // (revenge below, switch from); hunt INT hunt tier limits; kickArm Kick Back uses (CON + ARM) / 2 instead of CON; honey Honey Drop HP; shelter Bark Shelter HP/s
 const RULES = {
-V1: { hp: [12, 120], dmg: [1, 10], armMax: .75, arm: [0, 5], armK: null, crit: null, critK: 1, dodge: null, dodgePer: null, dodgeSee: 0, dodgeAgi: [.12, .02, .25], dodgeMax: .5,
+trilobit1: { hp: [12, 120], dmg: [1, 10], armMax: .75, arm: [0, 5], armK: null, crit: null, critK: 1, dodge: null, dodgePer: null, dodgeSee: 0, dodgeAgi: [.12, .02, .25], dodgeMax: .5,
 prep: [2000, 1000], fov: [90, 94.5], walkK: 0, turnK: 0, smart: null, smartInt: 5, hunt: [3, 6, 8], kickArm: 0, honey: 5, shelter: 1 },
-V2: {
-hp: [75, 156.4], dmg: [10.27, 21.1], armMax: .75, arm: null, armK: [2.045, 10, 0.738], // DOČASNÉ (temporary)
-crit: [0.1367, 0.5293], critK: 1.5, // DOČASNÉ (temporary); crit ignores armor: PLATÍ (final)
-dodge: [0.02919, 0.4768], dodgePer: [0.08178, 0.6682], dodgeSee: 1, dodgeAgi: null, dodgeMax: .5, // DOČASNÉ (temporary)
-prep: [1520, 835.1], fov: [76, 190], walkK: .245, turnK: .198, smart: [0, 1], smartInt: 5, hunt: [3, 6, 8], // DOČASNÉ (temporary)
+trilobit2: {
+hp: [71.82, 159.6], dmg: [10.22, 21.15], armMax: .75, arm: null, armK: [2.61, 10, 0.738], // DOČASNÉ (temporary)
+crit: [0.2183, 0.4477], critK: 1.5, // DOČASNÉ (temporary); crit ignores armor: PLATÍ (final)
+dodge: [0, 0.6004], dodgePer: [0.2037, 0.5462], dodgeSee: 1, dodgeAgi: null, dodgeMax: .5, // DOČASNÉ (temporary)
+prep: [1498, 857.4], fov: [76, 190], walkK: .245, turnK: .198, smart: [0, 1], smartInt: 5, hunt: [3, 6, 8], // DOČASNÉ (temporary)
 kickArm: 1, // PLATÍ (final)
 honey: 13, shelter: 2.5 } // DOČASNÉ (temporary)
 };
-let rules = RULES.V2;
+let rules = RULES.trilobit2;
+// switch fight rules (Settings, not in a fight): owned bugs, young and bosses keep their HP share
+const setRules = k => { const all = [...bugsOwned, ...youngAll().map(y => y.bug), ...Object.values(bosses)], f = all.map(hpFrac); rules = RULES[k]; all.forEach((b, i) => b.curHp = max(1, round(f[i] * maxHpOf(b)))) },
+rulesKey = () => Object.keys(RULES).find(k => RULES[k] === rules);
 const SN = ["CON", "STR", "ARM", "AGI", "INT", "PER"];
 let dzAnim = 0,
 money = 500,
@@ -68,7 +71,7 @@ return ctx.setTransform(dpr, 0, 0, dpr, 0, 0), ctx
 // Saved game (one game): key bugbox_save, format SAVE_VER; gameOn = intro left (saving allowed). In a fight the save keeps fight HP and dead, loading applies them like Leave
 const SAVE_KEY = "bugbox_save", SAVE_VER = 4, saveOk = s => s?.v === SAVE_VER && Array.isArray(s.bugs);
 let gameOn = 0;
-const gameSnap = () => ({ v: SAVE_VER, dev, money, bid, fightNum, tierMax, statCap, obstKinds, achSt, run, bugs: bugsOwned, world: savedWorld || worldSnap(), bosses: Object.fromEntries(Object.entries(bosses).filter(([k]) => "w" !== k[0])), sci: [scienceOn, sciSt], set: [[sound.sfx, sound.mus, sound.mv], bgOn, bugTheme, gait, palette], items: [inv, armed, boxLv, trophy],
+const gameSnap = () => ({ v: SAVE_VER, dev, money, bid, fightNum, tierMax, statCap, obstKinds, achSt, run, bugs: bugsOwned, world: savedWorld || worldSnap(), bosses: Object.fromEntries(Object.entries(bosses).filter(([k]) => "w" !== k[0])), sci: [scienceOn, sciSt], set: [[sound.sfx, sound.mus, sound.mv], bgOn, bugTheme, gait, palette, rulesKey()], items: [inv, armed, boxLv, trophy],
 fight: combatState && { T: enemyTier, d: fightDone, f: bugsInBoxView().filter(f => 0 === f.team && !C.combat.get(f.eid).buried).map(f => ({ b: { id: f.b.id }, curHp: f.curHp, killsThis: f.killsThis, dead: f.dead })) } });
 function saveGame() { try { gameOn && (wbKeep(), localStorage.setItem(SAVE_KEY, JSON.stringify(gameSnap()))) } catch (e) {} }
 function dropSave(bad) { try { gameOn = 0, bad && localStorage.setItem(SAVE_KEY + "_bad", bad), localStorage.removeItem(SAVE_KEY) } catch (e) {} }
@@ -76,7 +79,7 @@ const newGame = ask => (!ask || confirm("Restart game?")) && (dropSave(), locati
 function loadGame(s) {
 ({ dev, money, bid, fightNum, tierMax, statCap, obstKinds, achSt, bugs: bugsOwned, world: savedWorld } = s);
 Object.assign(run, s.run), Object.assign(bosses, s.bosses), Object.values(bosses).forEach(b => b.id = bid++), scienceOn = s.sci[0], s.sci[1].forEach((o, i) => Object.keys(sciSt[i]).forEach(k => k in o && (sciSt[i][k] = o[k])));
-s.set && ([sound.sfx, bgOn, bugTheme, gait, palette] = s.set, sound.sfx.length ? [sound.sfx, sound.mus, sound.mv] = sound.sfx : sound.sfx = sound.sfx ? .8 : 0), s.items && ([inv, armed, boxLv, trophy] = s.items);
+s.set && ([sound.sfx, bgOn, bugTheme, gait, palette] = s.set, rules = RULES[s.set[5]] || rules, sound.sfx.length ? [sound.sfx, sound.mus, sound.mv] = sound.sfx : sound.sfx = sound.sfx ? .8 : 0), s.items && ([inv, armed, boxLv, trophy] = s.items);
 const F = s.fight;
 F && (fxEnd(), enemyTier = F.T, F.d || achieve("abandon"), dev && bugsOwned.forEach(b => b.mated = 0), F.f.forEach(f => { const b = ownedById(f.b.id); b && !f.dead && (b.curHp = max(1, round(f.curHp))) }), buryDead(F.f.filter(f => f.dead)))
 }

@@ -63,7 +63,7 @@ const liveE = x => { const c = C.combat.get(x); return c && !c.dead && c.curHp >
 const memMsOf = b => statLin(b, "int", 3e3, 12e3), scanOf = b => statLin(b, "int", 0, PI);
 const huntTierOf = b => { const i = b.int, h = rules.hunt; return i <= h[0] ? 1 : i <= h[1] ? 2 : i <= h[2] ? 3 : 4 };
 const rollVar = () => .8 + .4 * random(), armorCut = (b, d) => { const k = rules.armK, a = k && k[0] * b.arm; return max(d * (1 - rules.armMax), k ? d * (1 - a / (a + k[1] + k[2] * d)) : d - statLin(b, "arm", ...rules.arm)) };
-// crit (V2): PER chance per bite; a crit ignores the victim's armor
+// crit (trilobit2): PER chance per bite; a crit ignores the victim's armor
 function critRoll(b) { return rules.crit && random() < statLin(b, "per", ...rules.crit) }
 const abilShow = (cb, id) => (cb.abTxt = ABILITIES[id].name, cb.abT = 2e3);
 function biteDodged(atkB, p, tb, tp, atkTeam, tcb, atkE) {
