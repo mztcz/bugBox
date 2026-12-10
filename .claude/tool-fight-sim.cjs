@@ -144,7 +144,7 @@ if (!isMainThread && workerData !== "lib") {
   return;
 }
 
-if (require.main !== module) return void (module.exports = { load });
+if (require.main !== module) return void (module.exports = { load, seed: s => gen = s == null ? Math.random : seeded(s) });
 // main: build jobs, split each cell into chunks over the workers; legacy sets merge medians by weighted average of chunk medians,
 // balance sets (flags) keep every fight's [win, length from the first bite, bites, dodges, crits] and take exact medians
 const flag = (k, d) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d }, BAL = process.argv.some(a => a.startsWith("--"));
