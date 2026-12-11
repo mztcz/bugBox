@@ -34,7 +34,7 @@ const m = {};
 for (const k in MORPH_RANGE) { const [lo, hi] = MORPH_RANGE[k]; m[k] = lo + ri(hi - lo + 1) }
 return m.headGear = rnd(GEAR_KEYS), m.mandType = rnd(MAND_KEYS), m.turnStyle = rnd(TURN_KEYS), m.legType = rnd(LEG_KEYS), m
 }
-// turnStyle (move.js TURN_STYLES): an old save without it gets a random one once; legType missing or removed (raptor): Standard
+// turnStyle (move.js TURN_STYLES): an old save without it gets a random one once; legType missing or removed: Standard
 function ensureMorph(b) { const m = b.morph ||= randomMorph(); return m.turnStyle ||= rnd(TURN_KEYS), LEG[m.legType] || (m.legType = "standard"), m }
 function syncMorph(b) { return Object.assign(ensureMorph(b), statMorph(b)) }
 function inheritThird(va, vb, pool, all) {
@@ -110,13 +110,10 @@ for (let q = 1; q <= n; q++) { const f = q / (n + 1), x = A[0] + dx * f, y = A[1
 const LEG = {
 standard: () => ({ p: STD }),
 runner: i => ({ p: i === 1 ? [[0, 0], [.5, -.05], [.85, -.3], [1, -.6]] : i === 2 ? [[0, 0], [.55, 0], [.9, .25], [1.05, .55]] : [[0, 0], [.5, .05], [.85, .4], [1, .8]], w: [.75, .75, .6] }),
-digger: i => i === 1 ? { p: [[0, 0], [.25, -.12], [.42, -.32], [.48, -.5]], w: [1.8, 1.9, 1], x: (t, P, s) => teeth(t, P[1], P[2], s, 3, 1.2, .3) } :
-{ p: sc(STD, .85), w: [1.3, 1.2, .9], x: (t, P, s) => teeth(t, P[1], P[2], s, 2, .8, .4) },
+digger: i => i === 1 ? { p: sc(STD, .85), w: [1.3, 1.2, .9] } : { p: sc(STD, .85), w: [1.3, 1.2, .9], x: (t, P, s) => teeth(t, P[1], P[2], s, 2, .8, .4) },
 swimmer: i => i === 1 ? { p: sc(STD, .8) } : { p: i === 2 ? STD : [[0, 0], [.45, .12], [.85, .45], [1.1, .8]], w: [1.1, 1.1, 1],
 x: (t, P, s, L, nl) => { const n = i === 3 ? 7 : 4; ell(t, P[1], P[3], L * (i === 3 ? .12 : .08), nl), LW(t, .35), teeth(t, P[1], P[3], s, n, L * .12, .6), teeth(t, P[1], P[3], -s, n, L * .12, .6) } },
 jumper: i => i === 3 ? { p: [[0, 0], [.55, .05], [.4, .5], [.62, .85]], w: [1, .8, .7], x: (t, P, s, L, nl) => { ell(t, P[0], P[1], L * .13, nl), teeth(t, P[1], P[2], -s, 2, .7, .5) } } : { p: sc(STD, .8) },
-// removed from the game, kept for later: mantis (raptor) legs, front pair folded with teeth; possible use: a grab / Clamp ability look or a boss-only leg type
-// raptor: i => i === 1 ? { p: [[0, 0], [.3, -.28], [.38, -.78], [.2, -.58]], w: [1.5, 1.2, .9], x: (t, P, s) => { LW(t, .6), teeth(t, P[0], P[1], -s, 3, 1, -.3), teeth(t, P[1], P[2], -s, 3, .9, -.2) } } : { p: STD },
 spiny: () => ({ p: STD, x: (t, P, s, L) => {
 const [x, y] = P[3], dx = x - P[2][0], dy = y - P[2][1], l = hypot(dx, dy) || 1, ux = dx / l * L * .07, uy = dy / l * L * .07, vx = dy / l * L * .06, vy = dx / l * L * .06;
 LW(t, .55), teeth(t, P[1], P[2], s, 3, L * .1, .5), teeth(t, P[0], P[1], -s, 1, L * .08, .5), pl(t, [[x, y], [x + ux + vx, y + uy - vy]], .5), pl(t, [[x, y], [x + ux - vx, y + uy + vy]], .5) } }),
