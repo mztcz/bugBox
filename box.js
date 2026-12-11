@@ -233,6 +233,6 @@ side(fightTeam.concat(decoys), 0), side(enemies, 1);
 const ts = q[0].concat(q[1]).map(() => rf(1e3 + dropMs(), 3e3)).sort((a, b) => a - b), ord = [];
 q.forEach(shuf);
 for (let k = ri(2); q[0].length || q[1].length; k ^= 1) q[k].length || (k ^= 1), ord.push(q[k].shift());
-// after landing: legs in (DROP_LEG[0] ms), half a thinking pause (intMs), legs out (DROP_LEG[1] ms, from legO), the other half, then AI and walking (legT)
-fightMs = -ts.at(-1), ord.forEach((e, i) => { const c = C.combat.get(e); c.dropT = ts[i] + fightMs, c.legO = c.dropT + DROP_LEG[0] + intMs(e) / 2, c.legT = c.legO + DROP_LEG[1] + intMs(e) / 2, c.decoy || setAct(e, "thinking", max(1, c.legT)) }), syncHud(!0)
+// after landing, all inside one thinking pause P (intMs): legs in (legM = min(DROP_LEG, P / 4) ms), wait, legs out (legM ms, from legO), wait, then AI and walking at landing + P (legT)
+fightMs = -ts.at(-1), ord.forEach((e, i) => { const c = C.combat.get(e), P = intMs(e); c.dropT = ts[i] + fightMs, c.legM = min(DROP_LEG, P / 4), c.legO = c.dropT + P / 2, c.legT = c.dropT + P, c.decoy || setAct(e, "thinking", max(1, c.legT)) }), syncHud(!0)
 }
