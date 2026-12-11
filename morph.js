@@ -110,7 +110,8 @@ for (let q = 1; q <= n; q++) { const f = q / (n + 1), x = A[0] + dx * f, y = A[1
 const LEG = {
 standard: () => ({ p: STD }),
 runner: i => ({ p: i === 1 ? [[0, 0], [.5, -.05], [.85, -.3], [1, -.6]] : i === 2 ? [[0, 0], [.55, 0], [.9, .25], [1.05, .55]] : [[0, 0], [.5, .05], [.85, .4], [1, .8]], w: [.75, .75, .6] }),
-digger: i => i === 1 ? { p: sc(STD, .85), w: [1.3, 1.2, .9] } : { p: sc(STD, .85), w: [1.3, 1.2, .9], x: (t, P, s) => teeth(t, P[1], P[2], s, 2, .8, .4) },
+digger: i => i === 1 ? { p: [[0, 0], [.25, -.12], [.42, -.32], [.48, -.5]], w: [1.8, 1.9, 1], x: (t, P, s) => teeth(t, P[1], P[2], s, 3, 1.2, .3) } :
+{ p: sc(STD, .85), w: [1.3, 1.2, .9], x: (t, P, s) => teeth(t, P[1], P[2], s, 2, .8, .4) },
 swimmer: i => i === 1 ? { p: sc(STD, .8) } : { p: i === 2 ? STD : [[0, 0], [.45, .12], [.85, .45], [1.1, .8]], w: [1.1, 1.1, 1],
 x: (t, P, s, L, nl) => { const n = i === 3 ? 7 : 4; ell(t, P[1], P[3], L * (i === 3 ? .12 : .08), nl), LW(t, .35), teeth(t, P[1], P[3], s, n, L * .12, .6), teeth(t, P[1], P[3], -s, n, L * .12, .6) } },
 jumper: i => i === 3 ? { p: [[0, 0], [.55, .05], [.4, .5], [.62, .85]], w: [1, .8, .7], x: (t, P, s, L, nl) => { ell(t, P[0], P[1], L * .13, nl), teeth(t, P[1], P[2], -s, 2, .7, .5) } } : { p: sc(STD, .8) },
@@ -140,7 +141,7 @@ ph = gait ? (i % 2 ? 0 : PI) : i, sw = still ? 0 : min(L * .28 * (m ? 1.35 : .6)
 // by s * fan before adding the swing: dx' = dx * cos(fan) + s * dy * sin(fan), dy' = dy * cos(fan) - s * dx * sin(fan)
 for (const s of [-1, 1]) {
 const j = s > 0 ? 1 : 0, x = (cfg.legW ? cfg.legW[j] : wp) + ph, lf = still ? 0 : max(0, s * cos(x));
-legDraw(t, cfg.legType, i, s, s * hx, ly, c - s * sw * sin(x) * (cfg.legA ? cfg.legA[j] : 1), L, so ? [1, .6 + .4 * lf, .3 + .7 * lf, lf] : null, so, nl)
+legDraw(t, varLegs ? cfg.legType : "standard", i, s, s * hx, ly, c - s * sw * sin(x) * (cfg.legA ? cfg.legA[j] : 1), L, so ? [1, .6 + .4 * lf, .3 + .7 * lf, lf] : null, so, nl)
 }
 }
 so && t.translate(so[0], so[1]);
@@ -189,7 +190,8 @@ shCx.setTransform(z, 0, 0, z, n / 2, n / 2), shCx.rotate(rot), shCx.scale(scale,
 renderMorphParts(shCx, cfg, walk, null, !1, [o * (c + s), o * (c - s)]);
 ctx.save(), ctx.globalAlpha *= .35, ctx.shadowBlur = 0, ctx.drawImage(shCv, 0, 0, n, n, x - R, y - R, n / z, n / z), ctx.restore()
 }
-let palette = 0, gait = 1, bugTheme = 0;
+// varLegs (Settings Various legs, default off): draw each bug's leg type; off = all bugs with the standard legs
+let palette = 0, gait = 1, bugTheme = 0, varLegs = 0;
 function setBugTheme(v) { bugTheme = +v }
 function setPalette(v) { palette = +v }
 function setGait(v) { gait = +v }
@@ -321,7 +323,7 @@ const esK = (gk, f, hs, xm) => memo(`k|${gk}|${f.toFixed(3)}|${hs}|${xm.toFixed(
 // drawn extent [x0, y0, x1, y1] around the body centre (head up, mandibles open and closed, legs still), +1 px for line width
 const BOX_K = ["bodyLength", "bodyWidth", "headSize", "legLen", "headGearSize", "headGear", "mandType", "mand", "legType", "bodySegments", "segmentGradient"];
 function morphBox(m) {
-return memo("b" + BOX_K.map(k => m[k]).join(), () => {
+return memo("b" + varLegs + BOX_K.map(k => m[k]).join(), () => {
 const b = [0, 0, 0, 0], ad = (x, y, r = 0) => { b[0] = min(b[0], x - r), b[1] = min(b[1], y - r), b[2] = max(b[2], x + r), b[3] = max(b[3], y + r) },
 rec = { beginPath() {}, closePath() {}, stroke() {}, fill() {}, moveTo: ad, lineTo: ad, bezierCurveTo: (a, c, d, e, x, y) => (ad(a, c), ad(d, e), ad(x, y)), arc: ad, ellipse: (x, y, rx, ry) => ad(x, y, max(rx, ry)) };
 for (const jaw of [[1, 0], [0, 300]]) renderMorphParts(rec, { ...m, jaw }, null, null, !1);

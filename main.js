@@ -93,7 +93,7 @@ saveOk(s) ? confirm("Load this save? The current game is replaced.") && (gameOn 
 $("bt-set").onclick = () => {
 $("gset-mus").value = sound.mus * 100, $("gset-sfx").value = sound.sfx * 100, $("gset-mv").value = sound.mv;
 $("gset-sci").checked = scienceOn;
-$("gset-bg").checked = !!bgOn;
+$("gset-bg").checked = !!bgOn, $("gset-legs").checked = !!varLegs;
 $("gset-thm").value = bugTheme;
 $("gset-gait").value = gait, $("gset-turn").value = turnMode, $("gset-wst").value = walkMode, $("gset-turn").parentNode.style.display = $("gset-wst").parentNode.style.display = dev ? "" : "none";
 $("gset-pal").value = palette, $("gset-fs").value = rulesKey(), $("gset-fs").disabled = combatState;

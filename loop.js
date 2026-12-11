@@ -1,5 +1,5 @@
 const dropMs = () => ABILITIES.jump.dur;
-const DROP_LEG = [80, 500]; // fight drop-in: legs in / out ms
+const DROP_LEG = [500, 500]; // fight drop-in: legs in / out ms
 let simLastT = 0,
 tickDebt = 0,
 slowT = 0; // real ms left of the last-kill slow motion (0.3×)
