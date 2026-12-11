@@ -251,15 +251,13 @@ tangentA = toT + strafeSign * (HALF_PI - (gap > fr ? .2 : 0));
 cb.aimLock = 0, cb.mvA = tangentA, cb.mvSpd = spd, airT = 1, (cb.flankA -= spd * dtS / minD) > 0 || flankEnd(cb);
 } else if (cb.flankA > 0 && flankEnd(cb), minD > attackReach) cb.mvA = p.dir, cb.mvSpd = moveSpd;
 if (hasAbil(b, "tank")) {
-const stepT = moveSpd * dtS;
 if (minD <= attackReach && !cb.mvSpd) cb.mvA = p.dir, cb.mvSpd = moveSpd * facing(p, toT);
-ents.forEach(oe => {
-if (oe === e) return;
-const ocb = C.combat.get(oe); if (ocb.dead) return;
-const ob = C.bug.get(oe); if (hasAbil(ob, "tank")) return;
-const op = C.pos.get(oe);
+// shoves every bug without Tank that touches it; while shoving it walks (and shoves) at 1/3 speed
+const stepT = moveSpd * dtS / 3, sh = ents.filter(oe => { const ob = C.bug.get(oe), op = C.pos.get(oe); return oe !== e && !C.combat.get(oe).dead && !hasAbil(ob, "tank") && hypot(op.x - p.x, op.y - p.y) < bugRadius(b) + bugRadius(ob) + 2 });
+sh.length && (cb.mvSpd /= 3);
+sh.forEach(oe => {
+const ocb = C.combat.get(oe), op = C.pos.get(oe);
 let dx = op.x - p.x, dy = op.y - p.y, d = hypot(dx, dy);
-if (d >= bugRadius(b) + bugRadius(ob) + 2) return;
 if (d < 0.001) { dx = cos(p.dir); dy = sin(p.dir); d = 1 }
 ocb.imX += dx / d * stepT, ocb.imY += dy / d * stepT;
 C.team.get(oe).team !== tm.team && (ocb.shoveMs = fightMs);
