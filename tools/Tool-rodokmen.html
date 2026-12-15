@@ -147,12 +147,13 @@ g.font = F(7), g.fillStyle = "#c8f", ab.forEach((id, i) => g.fillText(ABILITIES[
 o.out && (g.strokeStyle = "#e33", g.lineWidth = 2, g.beginPath(), g.moveTo(x + 4, y + 4), g.lineTo(x + w - 4, y + h - 4), g.moveTo(x + w - 4, y + 4), g.lineTo(x + 4, y + h - 4), g.stroke())
 }
 // ---- layout per view: items {b, r, x, y, h, out} in world units; kid = round of the first child of each bug ----
-// column c = all bugs of round c (parents from column c − 1 + kids), those that did not advance crossed out; a running round shows only its kids so far
+// column c = all bugs of round c (parents from column c − 1 + kids), those that did not advance crossed out
 function cols() {
 const R = S.rows, cmp = rdCmp(O.t);
 return R.map((row, c) => {
-const bs = (c && !row.adv ? row.all.filter(b => !R[c - 1].all.includes(b)) : row.all).sort(cmp), out = b => !!(c && row.adv && !row.adv.has(b.id));
-return [...bs.filter(b => !out(b)), ...bs.filter(out)].map(b => [b, out(b)])
+// running round: its parents are placeholders (dashed outline) among the kids, so the kids' rank shows
+const bs = [...row.all].sort(cmp), out = b => !!(c && row.adv && !row.adv.has(b.id)), ph = b => !!(c && !row.adv && R[c - 1].all.includes(b));
+return [...bs.filter(b => !out(b)), ...bs.filter(out)].map(b => [b, out(b), ph(b)])
 })
 }
 function layout() {
@@ -163,10 +164,10 @@ let ya = 30;
 S.rows.forEach((R, r) => R.all.forEach(b => b.pa != null && !S.rows[r - 1]?.all.includes(b) && [b.pa, b.pb].forEach(p => kid.has(p) || kid.set(p, r))));
 const add = it => (items.push(it), map.set(it.r + ":" + it.b.id, it));
 if (view < 2) C.forEach((col, r) => {
-const hr = csOf(O.c, abRows(col.map(q => q[0])))[1], a = pos[r] = view ? 30 + r * (w + 40 * d) : ya;
-ya += hr + 40 * d, col.forEach(([b, out], i) => { const c = (view ? 16 : 30) + i * ((view ? hr : w) + 6) + (out ? 14 : 0); add({ b, r, out, h: hr, x: view ? a : c, y: view ? c : a }) })
+const hr = csOf(O.c, abRows(col.filter(q => !q[2]).map(q => q[0])))[1], a = pos[r] = view ? 30 + r * (w + 40 * d) : ya;
+ya += hr + 40 * d, col.forEach(([b, out, ph], i) => { const c = (view ? 16 : 30) + i * ((view ? hr : w) + 6) + (out ? 14 : 0); add({ b, r, out, ph, h: hr, x: view ? a : c, y: view ? c : a }) })
 });
-2 === view && C.forEach((col, r) => col.forEach(([b, out], i) => add({ b, r, out, x: 30 + r * 36 * d, y: 24 + i * 22, full: kid.has(b.id) && kid.get(b.id) <= r + 1 })));
+2 === view && C.forEach((col, r) => col.filter(q => !q[2]).forEach(([b, out], i) => add({ b, r, out, x: 30 + r * 36 * d, y: 24 + i * 22, full: kid.has(b.id) && kid.get(b.id) <= r + 1 })));
 L = { items, map, pos }
 }
 const inst = (r, id) => L.map.get(r - 1 + ":" + id) || L.map.get(r + ":" + id), on = it => !anc || anc.has(it.b.id);
@@ -197,7 +198,7 @@ const [cw, ch] = cs();
 g.font = F(9), g.fillStyle = "#666", g.textAlign = "left";
 L.pos.forEach((a, r) => { const t = "G" + r + (inProg() ? r === S.rows.length - 2 ? " · rodiče: " + (rdPool(S).filter(b => !b.mated).length < 2 ? "hotovo → Další kolo" : sel.length ? "vyber B" : "vyber A") : r === S.rows.length - 1 ? " · děti" : "" : ""); g.fillStyle = "#666", view ? g.fillText(t, a, 10) : g.fillText(t, 2, a + 12) });
 tree(g, cw, ch);
-L.items.forEach(it => vis(it.x, it.y, cw, it.h) && (g.globalAlpha = on(it) ? 1 : .1, card(g, it.b, it.x, it.y, O.c, { h: it.h, out: it.out, lbl: isPool(it) && sel[0] === it.b ? "A" : "" })));
+L.items.forEach(it => vis(it.x, it.y, cw, it.h) && (g.globalAlpha = on(it) ? 1 : .1, it.ph ? (g.strokeStyle = "#444", g.lineWidth = 1, g.setLineDash([4, 3]), g.strokeRect(it.x + .5, it.y + .5, cw - 1, it.h - 1), g.setLineDash([])) : card(g, it.b, it.x, it.y, O.c, { h: it.h, out: it.out, lbl: isPool(it) && sel[0] === it.b ? "A" : "" })));
 g.globalAlpha = 1
 }
 2 === view && lines(g, vis);
