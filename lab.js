@@ -148,6 +148,8 @@ bar.querySelector("button").onclick = e => { e.stopPropagation(), breedNow() }
 bar.innerHTML = '<button class="prim wide" disabled>Select Parent A and Parent B</button>'
 }
 }
+// Lab Unmate button (Dev): clears mated of all owned bugs
+const unmateAll = () => (bugsOwned.forEach(b => b.mated = 0), renderLab());
 function closeKill() {
 if (!killPh) return;
 killPhClose && killPhClose();
@@ -209,7 +211,9 @@ const hr = random();
 child.hue = hr < 1 / 3 ? a.hue : hr < 2 / 3 ? b.hue : ((random() < .5 ? a.hue : b.hue) + HUE_OFF[ri(4)] + 360) % 360, child.morph = mixMorph(a, b);
 const avg = {};
 SK.forEach(k => { const s = a[k] + b[k], h = s % 2 && rsign(); child[k] = avg[k] = (s + h) / 2, h && (child.meta[k + "P"] = h > 0 === a[k] > b[k] ? "A" : "B") });
-shuf(SK.slice()).slice(0, 2).forEach(k => child[k] = clamp(child[k] + mutQ4(), 1, 20));
+// meta.mu = mutation actually applied per stat (after the 1–20 clamp, before capSum)
+const mu = child.meta.mu = {};
+shuf(SK.slice()).slice(0, 2).forEach(k => { const v = clamp(child[k] + mutQ4(), 1, 20); mu[k] = v - child[k], child[k] = v });
 capSum(child), SK.forEach(k => (child.meta[k] = child[k] - avg[k], child.meta[k + "P"] &&= [child.meta[k + "P"], child[k] > (a[k] + b[k]) / 2]));
 return inheritAbilities(child, a, b), child
 }

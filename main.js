@@ -51,7 +51,7 @@ speedBeforePause = next, simSpd === 0 || (simSpd = next), tickDebt = 0, syncSpee
 simSpd === 0 ? simSpd = speedBeforePause : (speedBeforePause = simSpd, simSpd = 0);
 tickDebt = 0, syncSpeedLabel()
 }, $("bt-leave").onclick = leaveToBoo, $("bt-res").onclick = () => (renderResult(), ov("ov-res", 1)), $("ov-res").onclick = e => e.target.closest(".res-content") || ov("ov-res", 0), updateMoney();
-$("bt-des").onclick = openDz, $("bt-bg").onclick = bgPick, $("bt-unmate").onclick = () => (bugsOwned.forEach(b => b.mated = 0), renderLab());
+$("bt-des").onclick = openDz, $("bt-bg").onclick = bgPick, $("bt-unmate").onclick = unmateAll;
 // Dev = tap on the body or head of the 3rd intro bug (x 160): fills only, legs and antennae are strokes drawn transparent
 const devHit = e => {
 const r = e.target.getBoundingClientRect(), g = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
