@@ -31,7 +31,7 @@ body{flex:1;display:flex;flex-direction:column;min-height:0;margin:0;overflow:hi
 <body>
 <div id="top">
 <div class="tr"><b style="color:#a4f;font-size:10px">RODOKMEN</b><span id="sum"></span><button class="tb" id="bt-new">Nový start</button><button class="tb" id="bt-set">Nastavení ▾</button></div>
-<div class="tr" style="flex-wrap:wrap"><button class="tb on" data-tab="gen">Generace</button><button class="tb" data-tab="lab">Laboratoř</button><span style="width:6px"></span><span id="views"><button class="tb on" data-v="0">Rodokmen</button><button class="tb" data-v="1">Rodokmen H</button><button class="tb" data-v="2">Linie</button><button class="tb" data-v="3">Graf</button></span></div>
+<div class="tr" style="flex-wrap:wrap"><button class="tb on" data-tab="gen">Generace</button><button class="tb" data-tab="lab">Laboratoř</button><span style="width:6px"></span><span id="views"><button class="tb" data-v="0">Rodokmen</button><button class="tb on" data-v="1">Rodokmen H</button><button class="tb" data-v="2">Linie</button><button class="tb" data-v="3">Graf</button></span></div>
 </div>
 <div id="set">
 <label>Šlechtit na <select id="o-t"><option value="pwr">Pwr</option></select></label>
@@ -89,8 +89,8 @@ Storage.prototype.setItem = Storage.prototype.removeItem = () => {};
 (() => {
 // game environment of the tool: Dev Lab, no saving, no screen switching, room for every bug
 dev = 1, boxLv = 3, saveGame = () => 0, showScreen = () => 0, $("bt-unmate").onclick = unmateAll;
-const O = { t: "pwr", n: 6, g: 30, m: "hra", auto: 1, c: 0, d: 100, agg: 0 }, hide = {}, el = id => $(id);
-let seed = 1 + (Date.now() % 1e9), S = null, view = 0, tab = "gen", sel = [], big = null, anc = null, L = null;
+const O = { t: "pwr", n: 6, g: 30, m: "hra", auto: 0, c: 2, d: 125, agg: 0 }, hide = {}, el = id => $(id);
+let seed = 1 + (Date.now() % 1e9), S = null, view = 1, tab = "gen", sel = [], big = null, anc = null, L = null;
 const V = { s: 1, x: 8, y: 8 }, cv = el("cv"), dpr = () => devicePixelRatio || 1;
 // ---- settings ----
 SK.forEach(k => el("o-t").add(new Option(k.toUpperCase(), k)));
@@ -299,7 +299,10 @@ V.s = clamp(min(w / (x1 - x0 + 20), h / (y1 - y0 + 20)), .05, 6), V.x = (w - (x1
 };
 const P = new Map(); let pan = null, pin = null;
 const loc = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };
-cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId), P.set(e.pointerId, loc(e)); P.size > 1 ? (pan = null, pin = pinch()) : (pan = { p: loc(e), x: V.x, y: V.y, mv: 0 }) };
+// pan inertia: release speed (px/ms) decays with time constant 300 ms
+let fl = null;
+const fling = (t0, v) => { fl = v; requestAnimationFrame(function st(t) { if (fl !== v) return; const dt = min(50, t - t0); t0 = t, V.x += v[0] * dt, V.y += v[1] * dt, v[0] *= Math.exp(-dt / 300), v[1] *= Math.exp(-dt / 300), draw(), hypot(...v) > .02 ? requestAnimationFrame(st) : fl = null }) };
+cv.onpointerdown = e => { fl = null, cv.setPointerCapture(e.pointerId), P.set(e.pointerId, loc(e)); P.size > 1 ? (pan = null, pin = pinch()) : (pan = { p: loc(e), x: V.x, y: V.y, mv: 0, h: [[...loc(e), e.timeStamp]] }) };
 function pinch() { const [a, b] = [...P.values()]; return { d: hypot(a[0] - b[0], a[1] - b[1]), c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s: V.s, x: V.x, y: V.y } }
 cv.onpointermove = e => {
 if (!P.has(e.pointerId)) return;
@@ -307,9 +310,9 @@ P.set(e.pointerId, loc(e));
 if (pin && P.size > 1) { const q = pinch(), s = clamp(pin.s * q.d / pin.d, .05, 6); V.x = q.c[0] - (pin.c[0] - pin.x) * s / pin.s, V.y = q.c[1] - (pin.c[1] - pin.y) * s / pin.s, V.s = s; return draw() }
 if (!pan) return;
 const [x, y] = loc(e), dx = x - pan.p[0], dy = y - pan.p[1];
-(pan.mv || hypot(dx, dy) > 8) && (pan.mv = 1, V.x = pan.x + dx, V.y = pan.y + dy, draw())
+(pan.mv || hypot(dx, dy) > 8) && (pan.mv = 1, V.x = pan.x + dx, V.y = pan.y + dy, draw()), pan.h.push([x, y, e.timeStamp]), pan.h = pan.h.filter(q => e.timeStamp - q[2] < 100)
 };
-cv.onpointerup = cv.onpointercancel = e => { pan && !pan.mv && "pointerup" === e.type && tap(...loc(e)), P.delete(e.pointerId), P.size || (pin = null), pan = null };
+cv.onpointerup = cv.onpointercancel = e => { const h = pan?.mv && pan.h, a = h && h[0], dt = a && e.timeStamp - a[2], [x, y] = loc(e); dt > 5 && e.timeStamp - h[h.length - 1][2] < 60 && fling(performance.now(), [(x - a[0]) / dt, (y - a[1]) / dt]); pan && !pan.mv && "pointerup" === e.type && tap(x, y), P.delete(e.pointerId), P.size || (pin = null), pan = null };
 cv.addEventListener("wheel", e => { e.preventDefault(); const [x, y] = loc(e); e.ctrlKey ? zoomAt(Math.exp(-e.deltaY * .01), x, y) : (V.x -= e.deltaX, V.y -= e.deltaY, draw()) }, { passive: !1 });
 document.addEventListener("gesturestart", e => e.preventDefault());
 new ResizeObserver(draw).observe(el("gen"));

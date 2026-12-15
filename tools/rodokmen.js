@@ -1,7 +1,7 @@
 // Tool-rodokmen model (no DOM): breeding rounds on top of the game's own functions.
 // Needs the game files core.js state.js bug.js abilities.js morph.js mate.js lab.js and a global rdSeed(seed).
 // Methods other than "hra" are proposals of the tool, not game rules:
-// [base: p = average .5 random, n = average .5 up, r = random integer between the parents;
+// [base: p = average .5 random, n = average .5 up, r = random integer between the parents, R = the same from min − 1 to max + 1 (1–20);
 //  mutated stats: 2 = 2 random, 6 = all, xy = x or y + 1 of z, xyz = x, y + 1 of z; % of −1 / 0 / +1 / +2]
 const RD_METHODS = {
 hra: null,
@@ -12,6 +12,7 @@ pn6m: ["n", "6", [46, 27, 17, 10]],
 p6m: ["p", "6", [37, 28, 20, 15]],
 p2mxyz: ["p", "xy", [17, 22, 27, 34]],
 r2mxyz: ["r", "xy", [20, 24, 26, 30]],
+RR2mxyz: ["R", "xy", [40, 28, 18, 14]],
 p3mxyz: ["p", "xyz", [26, 25, 25, 24]],
 r3mxyz: ["r", "xyz", [29, 26, 24, 21]]
 };
@@ -23,7 +24,7 @@ function rdChild(a, b, m) {
 const c = rdGameOff(a, b), M = RD_METHODS[m];
 if (M) {
 const [base, how, q] = M, mu = {}, xyz = shuf(SK.slice()).sort((x, y) => a[y] + b[y] - a[x] - b[x]);
-SK.forEach(k => { const s = a[k] + b[k], lo = min(a[k], b[k]); c[k] = "r" === base ? lo + ri(abs(a[k] - b[k]) + 1) : (s + (s % 2 && ("n" === base ? 1 : rsign()))) / 2 });
+SK.forEach(k => { const s = a[k] + b[k], lo = min(a[k], b[k]); c[k] = "r" === base ? lo + ri(abs(a[k] - b[k]) + 1) : "R" === base ? clamp(lo - 1 + ri(abs(a[k] - b[k]) + 3), 1, 20) : (s + (s % 2 && ("n" === base ? 1 : rsign()))) / 2 });
 ("2" === how ? shuf(SK.slice()).slice(0, 2) : "6" === how ? SK : "xy" === how ? [xyz[ri(2)], rnd(xyz.slice(2))] : [xyz[0], xyz[1], rnd(xyz.slice(2))])
 .forEach(k => { const v = clamp(c[k] + rdMut(q), 1, 20); mu[k] = v - c[k], c[k] = v });
 capSum(c), c.meta = { mu }, inheritAbilities(c, a, b)
