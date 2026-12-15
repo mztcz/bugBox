@@ -39,7 +39,7 @@ body{flex:1;display:flex;flex-direction:column;min-height:0;margin:0;overflow:hi
 <label>Generací <span><input type="range" id="o-g" min="10" max="50" value="30"> <b id="o-gv"></b></span></label>
 <label>Metoda <select id="o-m"></select></label>
 <label>Režim <select id="o-auto"><option value="1">Automaticky</option><option value="0">Po krocích</option></select></label>
-<label>Karta <select id="o-c"><option value="0">Vzhled</option><option value="1">Staty</option></select></label>
+<label>Karta <select id="o-c"><option value="0">Vzhled</option><option value="1">Staty</option><option value="2">Vzhled i staty vedle sebe</option><option value="3">Vzhled i staty pod sebou</option></select></label>
 <label>Hustota <span><input type="range" id="o-d" min="25" max="300" step="25" value="100"> <b id="o-dv"></b></span></label>
 <label>Seed <b id="o-seed"></b></label>
 </div>
@@ -97,7 +97,7 @@ SK.forEach(k => el("o-t").add(new Option(k.toUpperCase(), k)));
 Object.entries(RD_METHODS).forEach(([k, M]) => el("o-m").add(new Option(M ? `${k} ${M[2].join("/")}` : "hra (computeOffspring)", k)));
 const ui = () => { el("o-nv").textContent = O.n, el("o-gv").textContent = O.g, el("o-dv").textContent = O.d + " %", el("o-seed").textContent = seed };
 [["o-t", "t"], ["o-n", "n", 1], ["o-g", "g", 1], ["o-m", "m"], ["o-auto", "auto", 1], ["o-c", "c", 1], ["o-d", "d", 1], ["o-agg", "agg", 1]].forEach(([id, k, num]) => {
-const e = el(id); e.value = O[k], e.oninput = () => { O[k] = num ? +e.value : e.value, ui(), "c" === k || "d" === k || "agg" === k ? (layout(), draw()) : rebuild() }
+const e = el(id); e.value = O[k], e.oninput = () => { O[k] = num ? +e.value : e.value, ui(), "c" === k || "d" === k || "agg" === k ? (big = null, layout(), draw()) : rebuild() }
 });
 el("bt-set").onclick = () => { const s = el("set").style; s.display = "block" === s.display ? "none" : "block", s.top = el("top").offsetHeight + "px" };
 el("bt-new").onclick = () => (seed = 1 + floor(Date.now() * 7 % 1e9), rebuild());
@@ -120,52 +120,59 @@ else { const r = rdLast(S); r.adv || (r.all = bugsOwned), sel = [], layout(), dr
 // the Lab's Breed uses the chosen method; the child joins the running round through bugsOwned
 computeOffspring = (a, b) => rdChild(a, b, S.m);
 // ---- card ----
-const CW = 76, CH = 100, CH2 = 170, IMG = new Map(), MUC = { 1: "#4f8", 2: "#4cf", "-1": "#e44" }, F = px => px + "px 'Share Tech Mono',monospace";
-const tgt = b => rdVal(b, O.t), tLbl = () => "pwr" === O.t ? "Pwr" : O.t.toUpperCase();
+// mode 0 look, 1 stats, 2 look | stats side by side, 3 look over stats (also the big card): [width, height]
+const CW = 76, CS = [[CW, 100], [CW, 100], [150, 100], [CW, 170]], IMG = new Map(), MUC = { 1: "#4f8", 2: "#4cf", "-1": "#e44" }, F = px => px + "px 'Share Tech Mono',monospace";
+const tgt = b => rdVal(b, O.t), tLbl = () => "pwr" === O.t ? "Pwr" : O.t.toUpperCase(), cs = () => CS[O.c];
 function img(b) {
 let c = IMG.get(b.id);
 if (!c) { c = document.createElement("canvas"), c.width = 136, c.height = 92; const g = c.getContext("2d"); g.scale(2, 2), drawMorphCentered(g, b, 68, 46, PI / 4), IMG.set(b.id, c) }
 return c
 }
-// mode 0 look, 1 stats, 2 both (big card); o: out = eliminated, hl = highlighted parent, lbl = A / B
+// o: out = eliminated, hl = highlighted parent, lbl = A / B
 function card(g, b, x, y, mode, o = {}) {
-const h = 2 === mode ? CH2 : CH, pa = byId.get(b.pa), pb = byId.get(b.pb), mu = b.meta?.mu || {}, s = statSum(b);
-g.fillStyle = "#0d0d1a", g.fillRect(x, y, CW, h), g.lineWidth = o.hl ? 2 : 1, g.strokeStyle = o.hl ? "#fd4" : o.lbl ? "#c8f" : b.mated ? "#644" : "#2a2a4a", g.strokeRect(x + .5, y + .5, CW - 1, h - 1);
-g.textBaseline = "alphabetic", g.textAlign = "left", g.font = F(9), g.fillStyle = "#fff", g.fillText(b.name, x + 3, y + 10, o.lbl ? CW - 18 : CW - 6);
-o.lbl && (g.fillStyle = "#c8f", g.fillText(o.lbl, x + CW - 10, y + 10));
-g.font = F(8), g.fillStyle = TIER_COL[tierOf(s)] || "#888", g.fillText("pwr" === O.t ? `Pwr ${s}` : `${tLbl()} ${tgt(b)} · ${s}`, x + 3, y + 20, CW - 26), g.fillStyle = "#666", g.textAlign = "right", g.fillText("G" + b.gen, x + CW - 3, y + 20), g.textAlign = "left";
+const [w, h] = CS[mode], pa = byId.get(b.pa), pb = byId.get(b.pb), mu = b.meta?.mu || {}, s = statSum(b), ab = b.abilities, n = 3 === mode ? 1 : w > 100 ? 4 : 2, rows = ceil(ab.length / n);
+g.fillStyle = "#0d0d1a", g.fillRect(x, y, w, h), g.lineWidth = o.hl ? 2 : 1, g.strokeStyle = o.hl ? "#fd4" : o.lbl ? "#c8f" : b.mated ? "#644" : "#2a2a4a", g.strokeRect(x + .5, y + .5, w - 1, h - 1);
+g.textBaseline = "alphabetic", g.textAlign = "left", g.font = F(9), g.fillStyle = "#fff", g.fillText(b.name, x + 3, y + 10, o.lbl ? w - 18 : w - 6);
+o.lbl && (g.fillStyle = "#c8f", g.fillText(o.lbl, x + w - 10, y + 10));
+g.font = F(8), g.fillStyle = TIER_COL[tierOf(s)] || "#888", g.fillText("pwr" === O.t ? `Pwr ${s}` : `${tLbl()} ${tgt(b)} · ${s}`, x + 3, y + 20, w - 26), g.fillStyle = "#666", g.textAlign = "right", g.fillText("G" + b.gen, x + w - 3, y + 20), g.textAlign = "left";
 1 !== mode && g.drawImage(img(b), x + 4, y + 23, 68, 46);
-if (mode) SK.forEach((k, i) => {
-const yy = y + (2 === mode ? 74 : 26) + 9 * i, v = b[k], hi = pa && v > pa[k] && v > pb[k], lo = pa && v < pa[k] && v < pb[k];
-g.font = F(7), g.fillStyle = MUC[mu[k]] || "#888", g.fillText(SN[i], x + 3, yy + 6), g.fillStyle = "#222", g.fillRect(x + 20, yy, 38, 6), g.fillStyle = "#cc7722", g.fillRect(x + 20, yy, 38 * v / 20, 6);
-g.fillStyle = hi ? "#4f8" : lo ? "#e44" : "#ccc", g.textAlign = "right", g.fillText(v, x + CW - 3, yy + 6), g.textAlign = "left"
+const sx = x + (2 === mode ? 74 : 0), sy = y + (3 === mode ? 74 : 26);
+mode && SK.forEach((k, i) => {
+const yy = sy + 9 * i, v = b[k], hi = pa && v > pa[k] && v > pb[k], lo = pa && v < pa[k] && v < pb[k];
+g.font = F(7), g.fillStyle = MUC[mu[k]] || "#888", g.fillText(SN[i], sx + 3, yy + 6), g.fillStyle = "#222", g.fillRect(sx + 20, yy, 38, 6), g.fillStyle = "#cc7722", g.fillRect(sx + 20, yy, 38 * v / 20, 6);
+g.fillStyle = hi ? "#4f8" : lo ? "#e44" : "#ccc", g.textAlign = "right", g.fillText(v, sx + CW - 3, yy + 6), g.textAlign = "left"
 });
-g.font = F(7), g.fillStyle = "#c8f", b.abilities.forEach((id, i) => g.fillText(ABILITIES[id].name, x + 3 + (2 === mode ? 0 : (i & 1) * 36), y + h - (2 === mode ? 4 + 9 * (b.abilities.length - 1 - i) : i > 1 ? 3 : 12), 2 === mode ? CW - 6 : 34));
-o.out && (g.strokeStyle = "#e33", g.lineWidth = 2, g.beginPath(), g.moveTo(x + 4, y + 4), g.lineTo(x + CW - 4, y + h - 4), g.moveTo(x + CW - 4, y + 4), g.lineTo(x + 4, y + h - 4), g.stroke())
+g.font = F(7), g.fillStyle = "#c8f", ab.forEach((id, i) => g.fillText(ABILITIES[id].name, x + 3 + i % n * (w - 6) / n, y + h - 3 - 9 * (rows - 1 - floor(i / n)), (w - 6) / n - 2));
+o.out && (g.strokeStyle = "#e33", g.lineWidth = 2, g.beginPath(), g.moveTo(x + 4, y + 4), g.lineTo(x + w - 4, y + h - 4), g.moveTo(x + w - 4, y + 4), g.lineTo(x + 4, y + h - 4), g.stroke())
 }
-// ---- layout per view: items {b, r, x, y, out} in world units ----
+// ---- layout per view: items {b, r, x, y, out} in world units; kid = "round:parent id" of every child ----
 function rowBugs(r) { const R = S.rows[r], cmp = rdCmp(O.t), all = [...R.all].sort(cmp); return R.adv ? [...all.filter(b => R.adv.has(b.id)), ...all.filter(b => !R.adv.has(b.id))] : all }
 function layout() {
 if (!S) return;
 byId.clear(), S.rows.forEach(R => R.all.forEach(b => byId.set(b.id, b)));
-const d = O.d / 100, items = [], map = new Map();
+const d = O.d / 100, items = [], map = new Map(), kid = new Map(), [w, h] = cs();
+S.rows.forEach((R, r) => R.all.forEach(b => b.pa != null && !S.rows[r - 1]?.all.includes(b) && [b.pa, b.pb].forEach(p => kid.has(p) || kid.set(p, r), kid.set(r + ":" + b.pa, 1), kid.set(r + ":" + b.pb, 1))));
 if (view < 2) S.rows.forEach((R, r) => rowBugs(r).forEach((b, i) => {
-const out = R.adv && !R.adv.has(b.id), gap = R.adv && i >= O.n ? 14 : 0, a = 30 + r * ((view ? CW : CH) + 40 * d), c = (view ? 16 : 30) + i * ((view ? CH : CW) + 6) + gap;
+const out = R.adv && !R.adv.has(b.id), gap = R.adv && i >= O.n ? 14 : 0, a = 30 + r * ((view ? w : h) + 40 * d), c = (view ? 16 : 30) + i * ((view ? h : w) + 6) + gap;
 const it = { b, r, out, x: view ? a : c, y: view ? c : a }; items.push(it), map.set(r + ":" + b.id, it)
 }));
-if (2 === view) {
-const first = new Map(); // round of the first child of each bug
-S.rows.forEach((R, r) => R.all.forEach(b => b.pa != null && [b.pa, b.pb].forEach(p => first.has(p) || first.set(p, r))));
-S.rows.forEach((R, r) => [...R.all].sort(rdCmp(O.t)).forEach((b, i) => {
-const it = { b, r, out: R.adv && !R.adv.has(b.id), x: 30 + r * 36 * d, y: 24 + i * 22, full: first.has(b.id) && first.get(b.id) <= r }; items.push(it), map.set(r + ":" + b.id, it)
-}))
+if (2 === view) S.rows.forEach((R, r) => [...R.all].sort(rdCmp(O.t)).forEach((b, i) => {
+const it = { b, r, out: R.adv && !R.adv.has(b.id), x: 30 + r * 36 * d, y: 24 + i * 22, full: kid.has(b.id) && kid.get(b.id) <= r }; items.push(it), map.set(r + ":" + b.id, it)
+}));
+L = { items, map, kid }
 }
-L = { items, map }
+const inst = (r, id) => L.map.get(r - 1 + ":" + id) || L.map.get(r + ":" + id), on = it => !anc || anc.has(it.b.id);
+// world bounds of the drawing (pan stops at its top-left, Celé fits it)
+function bounds() {
+if (3 === view) return [0, 0, 60 + rdDone(S) * 24 * O.d / 100, 310];
+const [w, h] = view < 2 ? cs() : [10, 10], B = [0, 0, 0, 0];
+L.items.forEach(i => (B[2] = max(B[2], i.x + w), B[3] = max(B[3], i.y + h)));
+if (big) { const R = bigRect(big); B[0] = min(0, R.x), B[1] = min(0, R.y), B[2] = max(B[2], R.x + R.w), B[3] = max(B[3], R.y + R.h) }
+return B
 }
-const inst = (r, id) => L.map.get(r - 1 + ":" + id) || L.map.get(r + ":" + id);
-// big card geometry: parents on top, the bug below (detail card scaled)
-const BK = 1.6, PW = 2 * CW + 18, PH = 6 + CH + 8 + CH2 * BK + 6;
-const bigRect = it => ({ x: it.x + CW / 2 - PW / 2, y: it.y - CH - 14, w: PW, h: PH });
+// big card geometry: parents on top, the bug below (look over stats, scaled)
+const BK = 1.6;
+const bigRect = it => { const [w, h] = cs(), W = 2 * w + 18; return { x: it.x + w / 2 - W / 2, y: it.y - h - 14, w: W, h: 6 + h + 8 + CS[3][1] * BK + 6 } };
 // ---- drawing ----
 let raf = 0;
 const draw = () => raf || (raf = requestAnimationFrame(paint));
@@ -173,6 +180,7 @@ function paint() {
 raf = 0;
 const k = dpr(), w = cv.clientWidth, h = cv.clientHeight;
 cv.width !== round(w * k) && (cv.width = round(w * k)), cv.height !== round(h * k) && (cv.height = round(h * k));
+if (L) { const B = bounds(); V.x = min(max(V.x, 40 - B[2] * V.s), 8 - B[0] * V.s), V.y = min(max(V.y, 40 - B[3] * V.s), 8 - B[1] * V.s) }
 const g = cv.getContext("2d");
 g.setTransform(k, 0, 0, k, 0, 0), g.fillStyle = "#000", g.fillRect(0, 0, w, h), g.setTransform(k * V.s, 0, 0, k * V.s, k * V.x, k * V.y);
 el("zl").textContent = round(100 * V.s) + "%", el("leg").style.display = 3 === view ? "" : "none";
@@ -182,38 +190,51 @@ summary();
 if (!S) return;
 const vx0 = -V.x / V.s, vy0 = -V.y / V.s, vx1 = vx0 + w / V.s, vy1 = vy0 + h / V.s, vis = (x, y, a, b) => x + a > vx0 && x < vx1 && y + b > vy0 && y < vy1;
 if (view < 2) {
+const [cw, ch] = cs();
 g.font = F(9), g.fillStyle = "#666", g.textAlign = "left";
 S.rows.forEach((R, r) => { const it = L.items.find(i => i.r === r); it && (view ? g.fillText("G" + r, it.x, 10) : g.fillText("G" + r, 2, it.y + 12)) });
+tree(g, cw, ch);
 const hl = new Set(big && big.b.pa != null ? [inst(big.r, big.b.pa), inst(big.r, big.b.pb)] : []);
-L.items.forEach(it => vis(it.x, it.y, CW, CH) && card(g, it.b, it.x, it.y, O.c, { out: it.out, hl: hl.has(it), lbl: inProg() && it.r === S.rows.length - 1 && sel.indexOf(it.b) >= 0 ? "AB"[sel.indexOf(it.b)] : "" }));
-big && bigCard(g, big, hl)
+L.items.forEach(it => vis(it.x, it.y, cw, ch) && (g.globalAlpha = on(it) ? 1 : .1, card(g, it.b, it.x, it.y, O.c, { out: it.out, hl: hl.has(it), lbl: inProg() && it.r === S.rows.length - 1 && sel.indexOf(it.b) >= 0 ? "AB"[sel.indexOf(it.b)] : "" })));
+g.globalAlpha = 1, big && bigCard(g, big)
 }
 2 === view && lines(g, vis);
 3 === view && chart(g)
 }
-function bigCard(g, it, hl) {
-const R = bigRect(it), b = it.b, ps = [byId.get(b.pa), byId.get(b.pb)];
+// Rodokmen lines: parent → child in the parent's colour; dotted = advanced without a child in the next round, in its own colour
+function tree(g, w, h) {
+const a = (p, q) => view ? [p.x + w, p.y + h / 2, q.x, q.y + h / 2] : [p.x + w / 2, p.y + h, q.x + w / 2, q.y], ln = (p, q, c, dash) => { const [x0, y0, x1, y1] = a(p, q); g.globalAlpha = on(p) && on(q) ? 1 : .1, g.strokeStyle = c, g.lineWidth = 1, g.setLineDash(dash), g.beginPath(), g.moveTo(x0, y0), g.lineTo(x1, y1), g.stroke() };
+L.items.forEach(it => {
+const nx = L.map.get(it.r + 1 + ":" + it.b.id);
+nx && !it.out && !L.kid.has(it.r + 1 + ":" + it.b.id) && ln(it, nx, morphColor(it.b.hue), [1.5, 3]);
+it.b.pa != null && !L.map.has(it.r - 1 + ":" + it.b.id) && [it.b.pa, it.b.pb].forEach(p => { const pt = inst(it.r, p); pt && pt !== it && ln(pt, it, morphColor(pt.b.hue), []) })
+});
+g.setLineDash([]), g.globalAlpha = 1
+}
+function bigCard(g, it) {
+const R = bigRect(it), b = it.b, ps = [byId.get(b.pa), byId.get(b.pb)], [w, h] = cs();
 g.strokeStyle = "#fd4", g.lineWidth = 1.5, g.beginPath();
-ps.forEach((p, i) => { const t = p && inst(it.r, p.id); t && (g.moveTo(R.x + 6 + i * (CW + 6) + CW / 2, R.y + 6), g.lineTo(t.x + CW / 2, t.y + CH / 2)) }), g.stroke();
+ps.forEach((p, i) => { const t = p && inst(it.r, p.id); t && (g.moveTo(R.x + 6 + i * (w + 6) + w / 2, R.y + 6), g.lineTo(t.x + w / 2, t.y + h / 2)) }), g.stroke();
 g.fillStyle = "#05050c", g.fillRect(R.x, R.y, R.w, R.h), g.strokeStyle = "#a4f", g.lineWidth = 1.5, g.strokeRect(R.x, R.y, R.w, R.h);
-ps.forEach((p, i) => p ? card(g, p, R.x + 6 + i * (CW + 6), R.y + 6, O.c, { lbl: "AB"[i] }) : (g.fillStyle = "#555", g.font = F(9), g.fillText(i ? "" : "start (T1 shop)", R.x + 8, R.y + 20)));
-g.save(), g.translate(R.x + (R.w - CW * BK) / 2, R.y + CH + 14), g.scale(BK, BK), card(g, b, 0, 0, 2, { out: it.out }), g.restore()
+ps.forEach((p, i) => p ? card(g, p, R.x + 6 + i * (w + 6), R.y + 6, O.c, { lbl: "AB"[i] }) : (g.fillStyle = "#555", g.font = F(9), g.fillText(i ? "" : "start (T1 shop)", R.x + 8, R.y + 20)));
+g.save(), g.translate(R.x + (R.w - CW * BK) / 2, R.y + h + 14), g.scale(BK, BK), card(g, b, 0, 0, 3, { out: it.out }), g.restore()
 }
 // Linie: x = round, y = rank by target; solid = parent → child, dashed = same bug in the next round
 function lines(g, vis) {
-const d = O.d / 100, mx = "pwr" === O.t ? 60 : 20, on = it => !anc || anc.has(it.b.id);
+const d = O.d / 100, mx = "pwr" === O.t ? 60 : 20, A = (...q) => g.globalAlpha = q.every(on) ? 1 : .1;
 g.font = F(9), g.fillStyle = "#666", S.rows.forEach((_, r) => r % 5 || g.fillText("G" + r, 30 + r * 36 * d - 6, 12));
 L.items.forEach(it => {
 const nx = L.map.get(it.r + 1 + ":" + it.b.id);
-nx && !it.out && (g.setLineDash([3, 3]), g.strokeStyle = on(it) ? "#557" : "#222", g.lineWidth = 1, g.beginPath(), g.moveTo(it.x, it.y), g.lineTo(nx.x, nx.y), g.stroke(), g.setLineDash([]));
-it.b.pa != null && L.map.get(it.r - 1 + ":" + it.b.id) == null && [it.b.pa, it.b.pb].forEach(p => { const pt = inst(it.r, p); pt && pt !== it && (g.strokeStyle = on(it) && on(pt) ? morphColor(it.b.hue) : "#1a1a1a", g.lineWidth = .7, g.beginPath(), g.moveTo(pt.x, pt.y), g.lineTo(it.x, it.y), g.stroke()) })
+nx && !it.out && (A(it, nx), g.setLineDash([3, 3]), g.strokeStyle = "#557", g.lineWidth = 1, g.beginPath(), g.moveTo(it.x, it.y), g.lineTo(nx.x, nx.y), g.stroke(), g.setLineDash([]));
+it.b.pa != null && L.map.get(it.r - 1 + ":" + it.b.id) == null && [it.b.pa, it.b.pb].forEach(p => { const pt = inst(it.r, p); pt && pt !== it && (A(it, pt), g.strokeStyle = morphColor(it.b.hue), g.lineWidth = .7, g.beginPath(), g.moveTo(pt.x, pt.y), g.lineTo(it.x, it.y), g.stroke()) })
 });
 L.items.forEach(it => {
 if (!vis(it.x - 10, it.y - 10, 20, 20)) return;
-const r = 2 + 7 * tgt(it.b) / mx, c = on(it) ? morphColor(it.b.hue) : "#222";
-g.beginPath(), g.arc(it.x, it.y, r, 0, TAU), it.full ? (g.fillStyle = c, g.fill()) : (g.strokeStyle = c, g.lineWidth = 1.2, g.stroke());
+const r = 2 + 7 * tgt(it.b) / mx, c = morphColor(it.b.hue);
+A(it), g.beginPath(), g.arc(it.x, it.y, r, 0, TAU), it.full ? (g.fillStyle = c, g.fill()) : (g.strokeStyle = c, g.lineWidth = 1.2, g.stroke());
 it.out && (g.strokeStyle = "#e33", g.lineWidth = 1.2, g.beginPath(), g.moveTo(it.x - 4, it.y - 4), g.lineTo(it.x + 4, it.y + 4), g.moveTo(it.x + 4, it.y - 4), g.lineTo(it.x - 4, it.y + 4), g.stroke())
-})
+});
+g.globalAlpha = 1
 }
 // Graf: 6 stats (left axis 0–20) and Pwr (right axis 0–60, dashed) of the terrarium after each round
 const SC = ["#e44", "#fa4", "#fd4", "#4f8", "#4cf", "#c8f", "#fff"], SER = [...SN, "Pwr"];
@@ -235,20 +256,22 @@ el("sum").textContent = `G${G} · ${O.m} · nejlepší ${tLbl()} ${v[0]} · prů
 }
 // ---- taps ----
 function tap(sx, sy) {
-const x = (sx - V.x) / V.s, y = (sy - V.y) / V.s, inR = (q, w, h) => x >= q.x && x <= q.x + w && y >= q.y && y <= q.y + h;
+const x = (sx - V.x) / V.s, y = (sy - V.y) / V.s, inR = (q, w, h) => x >= q.x && x <= q.x + w && y >= q.y && y <= q.y + h, [w, h] = cs();
 if (2 === view) { const it = L.items.find(i => hypot(i.x - x, i.y - y) < 9); return anc = it ? ancestors(it.b) : null, draw() }
 if (view > 1) return;
 if (big) {
 const R = bigRect(big);
-if (inR(R, R.w, R.h)) { const i = [0, 1].find(i => inR({ x: R.x + 6 + i * (CW + 6), y: R.y + 6 }, CW, CH)), p = i != null && byId.get(i ? big.b.pb : big.b.pa), t = p && inst(big.r, p.id); return t && (big = t, center(t), V.y += (CH + 14) * V.s / 2), draw() }
+if (inR(R, R.w, R.h)) { const i = [0, 1].find(i => inR({ x: R.x + 6 + i * (w + 6), y: R.y + 6 }, w, h)), p = i != null && byId.get(i ? big.b.pb : big.b.pa), t = p && inst(big.r, p.id); return t && (big = t, anc = ancestors(t.b), center(t), V.y += (h + 14) * V.s / 2), draw() }
 }
-const it = L.items.find(i => inR(i, CW, CH));
+const it = L.items.find(i => inR(i, w, h));
 if (it && inProg() && it.r === S.rows.length - 1 && rdPool(S).includes(it.b) && !it.b.mated) { const j = sel.indexOf(it.b); j >= 0 ? sel.splice(j, 1) : sel.push(it.b), sel = sel.slice(-2), big = null; return draw() }
-if (big = it || null) { const R = bigRect(it), w = cv.clientWidth, h = cv.clientHeight; V.x -= min(0, R.x * V.s + V.x - 4) + max(0, (R.x + R.w) * V.s + V.x - w + 4), V.y -= min(0, R.y * V.s + V.y - 4) + max(0, (R.y + R.h) * V.s + V.y - h + 4) }
+// tap: the bug and its ancestors stay, the rest fades; empty tap clears
+anc = it ? ancestors(it.b) : null;
+if (big = it || null) { const R = bigRect(it), W = cv.clientWidth, H = cv.clientHeight; V.x -= min(0, R.x * V.s + V.x - 4) + max(0, (R.x + R.w) * V.s + V.x - W + 4), V.y -= min(0, R.y * V.s + V.y - 4) + max(0, (R.y + R.h) * V.s + V.y - H + 4) }
 draw()
 }
 function ancestors(b, s = new Set()) { return s.has(b.id) || (s.add(b.id), [b.pa, b.pb].forEach(p => p != null && byId.get(p) && ancestors(byId.get(p), s))), s }
-const center = it => { V.x = cv.clientWidth / 2 - (it.x + CW / 2) * V.s, V.y = cv.clientHeight / 2 - (it.y + CH / 2) * V.s };
+const center = it => { const [w, h] = cs(); V.x = cv.clientWidth / 2 - (it.x + w / 2) * V.s, V.y = cv.clientHeight / 2 - (it.y + h / 2) * V.s };
 // ---- step mode ----
 const act = f => () => { f(), sel = [], big = null, layout(), draw() };
 el("bt-ab").onclick = act(() => sel.length > 1 && rdBreed(S, sel[0], sel[1]));
@@ -261,9 +284,8 @@ el("bt-zi").onclick = () => zoomAt(1.25, cv.clientWidth / 2, cv.clientHeight / 2
 el("bt-zo").onclick = () => zoomAt(.8, cv.clientWidth / 2, cv.clientHeight / 2);
 el("bt-zf").onclick = () => {
 if (!L) return;
-const xs = 3 === view ? [0, 30 + rdDone(S) * 24 * O.d / 100 + 30] : L.items.flatMap(i => [i.x, i.x + (view < 2 ? CW : 0)]), ys = 3 === view ? [0, 310] : L.items.flatMap(i => [i.y, i.y + (view < 2 ? CH : 0)]);
-const x0 = min(...xs) - 10, x1 = max(...xs) + 10, y0 = min(...ys) - 10, y1 = max(...ys) + 10, w = cv.clientWidth, h = cv.clientHeight;
-V.s = clamp(min(w / (x1 - x0), h / (y1 - y0)), .05, 6), V.x = (w - (x1 + x0) * V.s) / 2, V.y = (h - (y1 + y0) * V.s) / 2, draw()
+const [x0, y0, x1, y1] = bounds(), w = cv.clientWidth, h = cv.clientHeight;
+V.s = clamp(min(w / (x1 - x0 + 20), h / (y1 - y0 + 20)), .05, 6), V.x = (w - (x1 + x0) * V.s) / 2, V.y = (h - (y1 + y0) * V.s) / 2, draw()
 };
 const P = new Map(); let pan = null, pin = null;
 const loc = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };
