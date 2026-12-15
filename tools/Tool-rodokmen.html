@@ -122,7 +122,10 @@ computeOffspring = (a, b) => rdChild(a, b, S.m);
 // ---- card ----
 // mode 0 look, 1 stats, 2 look | stats side by side, 3 look over stats, 4 big card (look over stats, one ability per line): [width, height]
 const CW = 76, CS = [[CW, 100], [CW, 100], [146, 90], [CW, 144], [CW, 170]], IMG = new Map(), MUC = { 1: "#4f8", 2: "#4cf", "-1": "#e44" }, F = px => px + "px 'Share Tech Mono',monospace";
-const tgt = b => rdVal(b, O.t), tLbl = () => "pwr" === O.t ? "Pwr" : O.t.toUpperCase(), cs = () => CS[O.c];
+const tgt = b => rdVal(b, O.t), tLbl = () => "pwr" === O.t ? "Pwr" : O.t.toUpperCase(), cs = () => csOf(O.c);
+// combined cards end right under their content: ABR = most ability rows a bug needs (whole run: big card; per round: it.h)
+let ABR = 0;
+const csOf = (m, n = ABR) => 2 === m ? [CS[2][0], 84 + 9 * n] : 3 === m ? [CW, 130 + 9 * n] : CS[m], abRows = bs => max(0, ...bs.map(b => ceil(b.abilities.length / (2 === O.c ? 4 : 2))));
 function img(b) {
 let c = IMG.get(b.id);
 if (!c) { c = document.createElement("canvas"), c.width = 136, c.height = 92; const g = c.getContext("2d"); g.scale(2, 2), drawMorphCentered(g, b, 68, 46, PI / 4), IMG.set(b.id, c) }
@@ -130,13 +133,13 @@ return c
 }
 // o: out = eliminated, hl = highlighted parent, lbl = A / B
 function card(g, b, x, y, mode, o = {}) {
-const [w, h] = CS[mode], pa = byId.get(b.pa), pb = byId.get(b.pb), mu = b.meta?.mu || {}, s = statSum(b), ab = b.abilities, n = 4 === mode ? 1 : w > 100 ? 4 : 2, rows = ceil(ab.length / n);
+const w = csOf(mode)[0], h = o.h || csOf(mode)[1], pa = byId.get(b.pa), pb = byId.get(b.pb), mu = b.meta?.mu || {}, s = statSum(b), ab = b.abilities, n = 4 === mode ? 1 : w > 100 ? 4 : 2, rows = ceil(ab.length / n);
 g.fillStyle = "#0d0d1a", g.fillRect(x, y, w, h), g.lineWidth = o.hl ? 2 : 1, g.strokeStyle = o.hl ? "#fd4" : o.lbl ? "#c8f" : b.mated ? "#644" : "#2a2a4a", g.strokeRect(x + .5, y + .5, w - 1, h - 1);
 g.textBaseline = "alphabetic", g.textAlign = "left", g.font = F(9), g.fillStyle = "#fff", g.fillText(b.name, x + 3, y + 10, o.lbl ? w - 18 : w - 6);
 o.lbl && (g.fillStyle = "#c8f", g.fillText(o.lbl, x + w - 10, y + 10));
 g.font = F(8), g.fillStyle = TIER_COL[tierOf(s)] || "#888", g.fillText("pwr" === O.t ? `Pwr ${s}` : `${tLbl()} ${tgt(b)} · ${s}`, x + 3, y + 20, w - 26), g.fillStyle = "#666", g.textAlign = "right", g.fillText("G" + b.gen, x + w - 3, y + 20), g.textAlign = "left";
 1 !== mode && g.drawImage(img(b), x + 4, y + 23, 68, 46);
-const sx = x + (2 === mode ? 74 : 0), sy = y + (4 === mode ? 74 : 3 === mode ? 71 : 26);
+const sx = x + (2 === mode ? 70 : 0), sy = y + (4 === mode ? 74 : 3 === mode ? 71 : 26);
 mode && SK.forEach((k, i) => {
 const yy = sy + 9 * i, v = b[k], hi = pa && v > pa[k] && v > pb[k], lo = pa && v < pa[k] && v < pb[k];
 g.font = F(7), g.fillStyle = MUC[mu[k]] || "#888", g.fillText(SN[i], sx + 3, yy + 6), g.fillStyle = "#222", g.fillRect(sx + 20, yy, 38, 6), g.fillStyle = "#cc7722", g.fillRect(sx + 20, yy, 38 * v / 20, 6);
@@ -150,12 +153,14 @@ function rowBugs(r) { const R = S.rows[r], cmp = rdCmp(O.t), all = [...R.all].so
 function layout() {
 if (!S) return;
 byId.clear(), S.rows.forEach(R => R.all.forEach(b => byId.set(b.id, b)));
+ABR = abRows(S.rows.flatMap(R => R.all));
+let ya = 30;
 const d = O.d / 100, items = [], map = new Map(), kid = new Map(), [w, h] = cs();
 S.rows.forEach((R, r) => R.all.forEach(b => b.pa != null && !S.rows[r - 1]?.all.includes(b) && [b.pa, b.pb].forEach(p => kid.has(p) || kid.set(p, r), kid.set(r + ":" + b.pa, 1), kid.set(r + ":" + b.pb, 1))));
-if (view < 2) S.rows.forEach((R, r) => rowBugs(r).forEach((b, i) => {
-const out = R.adv && !R.adv.has(b.id), gap = R.adv && i >= O.n ? 14 : 0, a = 30 + r * ((view ? w : h) + 40 * d), c = (view ? 16 : 30) + i * ((view ? h : w) + 6) + gap;
-const it = { b, r, out, x: view ? a : c, y: view ? c : a }; items.push(it), map.set(r + ":" + b.id, it)
-}));
+if (view < 2) S.rows.forEach((R, r) => { const bs = rowBugs(r), hr = csOf(O.c, abRows(bs))[1], a = view ? 30 + r * (w + 40 * d) : ya; ya += hr + 40 * d; bs.forEach((b, i) => {
+const out = R.adv && !R.adv.has(b.id), gap = R.adv && i >= O.n ? 14 : 0, c = (view ? 16 : 30) + i * ((view ? hr : w) + 6) + gap;
+const it = { b, r, out, h: hr, x: view ? a : c, y: view ? c : a }; items.push(it), map.set(r + ":" + b.id, it)
+}) });
 if (2 === view) S.rows.forEach((R, r) => [...R.all].sort(rdCmp(O.t)).forEach((b, i) => {
 const it = { b, r, out: R.adv && !R.adv.has(b.id), x: 30 + r * 36 * d, y: 24 + i * 22, full: kid.has(b.id) && kid.get(b.id) <= r }; items.push(it), map.set(r + ":" + b.id, it)
 }));
@@ -166,7 +171,7 @@ const inst = (r, id) => L.map.get(r - 1 + ":" + id) || L.map.get(r + ":" + id), 
 function bounds() {
 if (3 === view) return [0, 0, 60 + rdDone(S) * 24 * O.d / 100, 310];
 const [w, h] = view < 2 ? cs() : [10, 10], B = [0, 0, 0, 0];
-L.items.forEach(i => (B[2] = max(B[2], i.x + w), B[3] = max(B[3], i.y + h)));
+L.items.forEach(i => (B[2] = max(B[2], i.x + w), B[3] = max(B[3], i.y + (i.h || h))));
 if (big) { const R = bigRect(big); B[0] = min(0, R.x), B[1] = min(0, R.y), B[2] = max(B[2], R.x + R.w), B[3] = max(B[3], R.y + R.h) }
 return B
 }
@@ -195,7 +200,7 @@ g.font = F(9), g.fillStyle = "#666", g.textAlign = "left";
 S.rows.forEach((R, r) => { const it = L.items.find(i => i.r === r); it && (view ? g.fillText("G" + r, it.x, 10) : g.fillText("G" + r, 2, it.y + 12)) });
 tree(g, cw, ch);
 const hl = new Set(big && big.b.pa != null ? [inst(big.r, big.b.pa), inst(big.r, big.b.pb)] : []);
-L.items.forEach(it => vis(it.x, it.y, cw, ch) && (g.globalAlpha = on(it) ? 1 : .1, card(g, it.b, it.x, it.y, O.c, { out: it.out, hl: hl.has(it), lbl: inProg() && it.r === S.rows.length - 1 && sel.indexOf(it.b) >= 0 ? "AB"[sel.indexOf(it.b)] : "" })));
+L.items.forEach(it => vis(it.x, it.y, cw, it.h) && (g.globalAlpha = on(it) ? 1 : .1, card(g, it.b, it.x, it.y, O.c, { h: it.h, out: it.out, hl: hl.has(it), lbl: inProg() && it.r === S.rows.length - 1 && sel.indexOf(it.b) >= 0 ? "AB"[sel.indexOf(it.b)] : "" })));
 g.globalAlpha = 1, big && bigCard(g, big)
 }
 2 === view && lines(g, vis);
@@ -203,7 +208,12 @@ g.globalAlpha = 1, big && bigCard(g, big)
 }
 // Rodokmen lines: parent → child in the parent's colour (2 px); dashed grey = advanced to the next round
 function tree(g, w, h) {
-const a = (p, q) => view ? [p.x + w, p.y + h / 2, q.x, q.y + h / 2] : [p.x + w / 2, p.y + h, q.x + w / 2, q.y], ln = (p, q, c, dash, lw) => { const [x0, y0, x1, y1] = a(p, q); g.globalAlpha = on(p) && on(q) ? 1 : .1, g.strokeStyle = c, g.lineWidth = lw, g.setLineDash(dash), g.beginPath(), g.moveTo(x0, y0), g.lineTo(x1, y1), g.stroke() };
+const a = (p, q) => view ? [p.x + w, p.y + p.h / 2, q.x, q.y + q.h / 2] : [p.x + w / 2, p.y + p.h, q.x + w / 2, q.y], ln = (p, q, c, dash, lw) => {
+// gap 3 px at the start, 6 px at the end, arrowhead at the child / next-round card
+const [x0, y0, x1, y1] = a(p, q), L = hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, ex = x1 - 6 * ux, ey = y1 - 6 * uy, k = 3 + 2 * lw;
+g.globalAlpha = on(p) && on(q) ? 1 : .1, g.strokeStyle = g.fillStyle = c, g.lineWidth = lw, g.setLineDash(dash), g.beginPath(), g.moveTo(x0 + 3 * ux, y0 + 3 * uy), g.lineTo(ex - k * ux, ey - k * uy), g.stroke();
+g.setLineDash([]), g.beginPath(), g.moveTo(ex, ey), g.lineTo(ex - k * ux - k * .6 * uy, ey - k * uy + k * .6 * ux), g.lineTo(ex - k * ux + k * .6 * uy, ey - k * uy - k * .6 * ux), g.fill()
+};
 L.items.forEach(it => {
 const nx = L.map.get(it.r + 1 + ":" + it.b.id);
 nx && !it.out && ln(it, nx, "#666", [4, 3], 1);
@@ -263,7 +273,7 @@ if (big) {
 const R = bigRect(big);
 if (inR(R, R.w, R.h)) { const i = [0, 1].find(i => inR({ x: R.x + 6 + i * (w + 6), y: R.y + 6 }, w, h)), p = i != null && byId.get(i ? big.b.pb : big.b.pa), t = p && inst(big.r, p.id); return t && (big = t, anc = ancestors(t.b), center(t), V.y += (h + 14) * V.s / 2), draw() }
 }
-const it = L.items.find(i => inR(i, w, h));
+const it = L.items.find(i => inR(i, w, i.h));
 if (it && inProg() && it.r === S.rows.length - 1 && rdPool(S).includes(it.b) && !it.b.mated) { const j = sel.indexOf(it.b); j >= 0 ? sel.splice(j, 1) : sel.push(it.b), sel = sel.slice(-2), big = null; return draw() }
 // tap: the bug and its ancestors stay, the rest fades; empty tap clears
 anc = it ? ancestors(it.b) : null;
