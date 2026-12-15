@@ -120,7 +120,7 @@ else { const r = rdLast(S); r.adv || (r.all = bugsOwned), sel = [], layout(), dr
 computeOffspring = (a, b) => rdChild(a, b, S.m);
 // ---- card ----
 // mode 0 look, 1 stats, 2 look | stats side by side, 3 look over stats: [width, height without abilities]
-const CW = 76, CS = [[CW, 72], [CW, 80], [146, 80], [CW, 125]], IMG = new Map(), MUC = { 1: "#4f8", 2: "#4cf", "-1": "#e44" }, F = px => px + "px 'Share Tech Mono',monospace";
+const CW = 76, CS = [[CW, 72], [CW, 80], [146, 80], [CW, 125]], IMG = new Map(), MUC = { 0: "#fa4", 1: "#4f8", 2: "#4cf", "-1": "#e44" }, F = px => px + "px 'Share Tech Mono',monospace";
 const tgt = b => rdVal(b, O.t), tLbl = () => "pwr" === O.t ? "Pwr" : O.t.toUpperCase(), cs = () => csOf(O.c);
 // all cards one fixed size: content + room for the most abilities a bug can have (ABIL_MAX)
 const csOf = m => [CS[m][0], CS[m][1] + 9 * ceil(ABIL_MAX / (2 === m ? 4 : 2))];
