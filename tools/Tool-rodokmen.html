@@ -132,7 +132,7 @@ return c
 // o: out = eliminated, hl = highlighted parent, lbl = A / B
 function card(g, b, x, y, mode, o = {}) {
 const w = csOf(mode)[0], h = o.h || csOf(mode)[1], pa = byId.get(b.pa), pb = byId.get(b.pb), mu = b.meta?.mu || {}, s = statSum(b), ab = b.abilities, n = w > 100 ? 4 : 2, rows = ceil(ab.length / n);
-g.fillStyle = "#0d0d1a", g.fillRect(x, y, w, h), g.lineWidth = o.lbl || o.pick ? 2 : 1, g.strokeStyle = o.lbl ? "#fff" : o.pick ? "#a4f" : "#2a2a4a", g.strokeRect(x + .5, y + .5, w - 1, h - 1);
+g.fillStyle = "#0d0d1a", g.fillRect(x, y, w, h), g.lineWidth = 1, g.strokeStyle = o.lbl ? "#c8f" : b.mated ? "#644" : "#2a2a4a", g.strokeRect(x + .5, y + .5, w - 1, h - 1);
 g.textBaseline = "alphabetic", g.textAlign = "left", g.font = F(9), g.fillStyle = "#fff", g.fillText(b.name, x + 3, y + 10, o.lbl ? w - 18 : w - 6);
 o.lbl && (g.fillStyle = "#c8f", g.fillText(o.lbl, x + w - 10, y + 10));
 g.font = F(8), g.fillStyle = TIER_COL[tierOf(s)] || "#888", g.fillText("G" + b.gen, x + 3, y + 20), g.fillStyle = "#888", g.textAlign = "right", g.fillText("pwr" === O.t ? `Pwr ${s}` : `${tLbl()} ${tgt(b)} · ${s}`, x + w - 3, y + 20, w - 26), g.textAlign = "left";
@@ -195,9 +195,9 @@ const vx0 = -V.x / V.s, vy0 = -V.y / V.s, vx1 = vx0 + w / V.s, vy1 = vy0 + h / V
 if (view < 2) {
 const [cw, ch] = cs();
 g.font = F(9), g.fillStyle = "#666", g.textAlign = "left";
-L.pos.forEach((a, r) => { const t = "G" + r + (inProg() ? r === S.rows.length - 2 ? " · rodiče: " + (rdPool(S).filter(b => !b.mated).length < 2 ? "hotovo → Další kolo" : sel.length ? "vyber B" : "vyber A") : r === S.rows.length - 1 ? " · děti" : "" : ""); g.fillStyle = t.length > 3 ? "#a4f" : "#666", view ? g.fillText(t, a, 10) : g.fillText(t, 2, a + 12) });
+L.pos.forEach((a, r) => { const t = "G" + r + (inProg() ? r === S.rows.length - 2 ? " · rodiče: " + (rdPool(S).filter(b => !b.mated).length < 2 ? "hotovo → Další kolo" : sel.length ? "vyber B" : "vyber A") : r === S.rows.length - 1 ? " · děti" : "" : ""); g.fillStyle = "#666", view ? g.fillText(t, a, 10) : g.fillText(t, 2, a + 12) });
 tree(g, cw, ch);
-L.items.forEach(it => vis(it.x, it.y, cw, it.h) && (g.globalAlpha = on(it) ? isPool(it) && it.b.mated ? .45 : 1 : .1, card(g, it.b, it.x, it.y, O.c, { h: it.h, out: it.out, pick: isPool(it) && !it.b.mated, lbl: isPool(it) && sel[0] === it.b ? "A" : "" })));
+L.items.forEach(it => vis(it.x, it.y, cw, it.h) && (g.globalAlpha = on(it) ? 1 : .1, card(g, it.b, it.x, it.y, O.c, { h: it.h, out: it.out, lbl: isPool(it) && sel[0] === it.b ? "A" : "" })));
 g.globalAlpha = 1
 }
 2 === view && lines(g, vis);
