@@ -19,9 +19,9 @@ body{flex:1;display:flex;flex-direction:column;min-height:0;margin:0;overflow:hi
 #gen{flex:1;position:relative;min-height:0}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .ov{position:absolute;display:flex;gap:3px;z-index:5;flex-wrap:wrap}
-#zoom{right:4px;bottom:4px;align-items:center}
+#bot{background:#0d0d1a;border-top:1px solid #2a2a4a;padding:3px 6px;flex-shrink:0;justify-content:space-between}
+#bot .tb{padding:4px 7px}
 #zl{font-size:9px;color:#888;min-width:30px;text-align:center}
-#step{left:4px;bottom:4px;max-width:calc(100% - 140px)}
 #leg{left:4px;top:4px;font-size:9px}
 #leg .tb.off{opacity:.35}
 #labtab{flex:1;display:none;flex-direction:column;min-height:0}
@@ -46,9 +46,8 @@ body{flex:1;display:flex;flex-direction:column;min-height:0;margin:0;overflow:hi
 <div id="gen">
 <canvas id="cv"></canvas>
 <div class="ov" id="leg" style="display:none"><select id="o-agg" class="tb"><option value="0">nejlepší brouk</option><option value="1">max</option><option value="2">průměr</option></select></div>
-<div class="ov" id="step"><button class="tb" id="bt-ab">Spářit A × B</button><button class="tb" id="bt-ap">Auto pár</button><button class="tb" id="bt-nx">Další kolo</button><button class="tb" id="bt-ar">Auto kolo</button></div>
-<div class="ov" id="zoom"><button class="tb" id="bt-zo">−</button><span id="zl"></span><button class="tb" id="bt-zi">+</button><button class="tb" id="bt-zf">Celé</button></div>
 </div>
+<div class="tr" id="bot"><span class="tr" id="step"><button class="tb" id="bt-ap">Auto pár</button><button class="tb" id="bt-nx">Další kolo ▶</button><button class="tb" id="bt-ar">Auto kolo</button></span><span class="tr"><button class="tb" id="bt-zo">−</button><span id="zl"></span><button class="tb" id="bt-zi">+</button><button class="tb" id="bt-zf">Celé</button></span></div>
 <div id="labtab">
 <!-- game Lab markup (ids used by lab.js / cards.js / screens.js) -->
 <div id="s-lab" class="active">
@@ -113,7 +112,7 @@ const inProg = () => S && !rdLast(S).adv, byId = new Map();
 // ---- tabs: Laboratoř = the game's Lab on the bugs of the running round ----
 function setTab(t) {
 tab = t, document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-el("gen").style.display = "gen" === t ? "" : "none", el("labtab").style.display = "lab" === t ? "flex" : "none", el("views").style.visibility = "gen" === t ? "" : "hidden";
+el("gen").style.display = el("bot").style.display = "gen" === t ? "" : "none", el("labtab").style.display = "lab" === t ? "flex" : "none", el("views").style.visibility = "gen" === t ? "" : "hidden";
 if ("lab" === t) rdCur(S), openLab();
 else { const r = rdLast(S); r.adv || (r.all = bugsOwned), sel = [], layout(), draw() }
 }
@@ -133,7 +132,7 @@ return c
 // o: out = eliminated, hl = highlighted parent, lbl = A / B
 function card(g, b, x, y, mode, o = {}) {
 const w = csOf(mode)[0], h = o.h || csOf(mode)[1], pa = byId.get(b.pa), pb = byId.get(b.pb), mu = b.meta?.mu || {}, s = statSum(b), ab = b.abilities, n = w > 100 ? 4 : 2, rows = ceil(ab.length / n);
-g.fillStyle = "#0d0d1a", g.fillRect(x, y, w, h), g.lineWidth = o.hl ? 2 : 1, g.strokeStyle = o.hl ? "#fd4" : o.lbl ? "#c8f" : b.mated ? "#644" : "#2a2a4a", g.strokeRect(x + .5, y + .5, w - 1, h - 1);
+g.fillStyle = "#0d0d1a", g.fillRect(x, y, w, h), g.lineWidth = o.lbl || o.pick ? 2 : 1, g.strokeStyle = o.lbl ? "#fff" : o.pick ? "#a4f" : "#2a2a4a", g.strokeRect(x + .5, y + .5, w - 1, h - 1);
 g.textBaseline = "alphabetic", g.textAlign = "left", g.font = F(9), g.fillStyle = "#fff", g.fillText(b.name, x + 3, y + 10, o.lbl ? w - 18 : w - 6);
 o.lbl && (g.fillStyle = "#c8f", g.fillText(o.lbl, x + w - 10, y + 10));
 g.font = F(8), g.fillStyle = TIER_COL[tierOf(s)] || "#888", g.fillText("G" + b.gen, x + 3, y + 20), g.fillStyle = "#888", g.textAlign = "right", g.fillText("pwr" === O.t ? `Pwr ${s}` : `${tLbl()} ${tgt(b)} · ${s}`, x + w - 3, y + 20, w - 26), g.textAlign = "left";
@@ -148,13 +147,11 @@ g.font = F(7), g.fillStyle = "#c8f", ab.forEach((id, i) => g.fillText(ABILITIES[
 o.out && (g.strokeStyle = "#e33", g.lineWidth = 2, g.beginPath(), g.moveTo(x + 4, y + 4), g.lineTo(x + w - 4, y + h - 4), g.moveTo(x + w - 4, y + 4), g.lineTo(x + 4, y + h - 4), g.stroke())
 }
 // ---- layout per view: items {b, r, x, y, h, out} in world units; kid = round of the first child of each bug ----
-// column c = terrarium after round c (its advancing bugs + its new kids that did not advance); a running round shows only its kids so far
-// out = eliminated: a kid that did not advance in its round, or a bug that did not advance in the next round
+// column c = all bugs of round c (parents from column c − 1 + kids), those that did not advance crossed out; a running round shows only its kids so far
 function cols() {
 const R = S.rows, cmp = rdCmp(O.t);
 return R.map((row, c) => {
-const kids = c ? row.all.filter(b => !R[c - 1].all.includes(b)) : row.all, out = b => !!(c && row.adv && !row.adv.has(b.id) || R[c + 1]?.adv && !R[c + 1].adv.has(b.id));
-const bs = (c && row.adv ? row.all.filter(b => row.adv.has(b.id) || kids.includes(b)) : kids).sort(cmp);
+const bs = (c && !row.adv ? row.all.filter(b => !R[c - 1].all.includes(b)) : row.all).sort(cmp), out = b => !!(c && row.adv && !row.adv.has(b.id));
 return [...bs.filter(b => !out(b)), ...bs.filter(out)].map(b => [b, out(b)])
 })
 }
@@ -191,17 +188,16 @@ if (L) { const B = bounds(); V.x = min(max(V.x, 40 - B[2] * V.s), 8 - B[0] * V.s
 const g = cv.getContext("2d");
 g.setTransform(k, 0, 0, k, 0, 0), g.fillStyle = "#000", g.fillRect(0, 0, w, h), g.setTransform(k * V.s, 0, 0, k * V.s, k * V.x, k * V.y);
 el("zl").textContent = round(100 * V.s) + "%", el("leg").style.display = 3 === view ? "" : "none";
-const stepOn = !O.auto || inProg(); el("step").style.display = stepOn ? "" : "none";
-el("bt-ab").disabled = sel.length < 2, el("bt-ab").textContent = sel.length ? `Spářit ${sel.map(b => b.name).join(" × ")}` : "Spářit A × B";
+el("step").style.visibility = inProg() ? "" : "hidden";
 summary();
 if (!S) return;
 const vx0 = -V.x / V.s, vy0 = -V.y / V.s, vx1 = vx0 + w / V.s, vy1 = vy0 + h / V.s, vis = (x, y, a, b) => x + a > vx0 && x < vx1 && y + b > vy0 && y < vy1;
 if (view < 2) {
 const [cw, ch] = cs();
 g.font = F(9), g.fillStyle = "#666", g.textAlign = "left";
-L.pos.forEach((a, r) => view ? g.fillText("G" + r, a, 10) : g.fillText("G" + r, 2, a + 12));
+L.pos.forEach((a, r) => { const t = "G" + r + (inProg() ? r === S.rows.length - 2 ? " · rodiče: " + (rdPool(S).filter(b => !b.mated).length < 2 ? "hotovo → Další kolo" : sel.length ? "vyber B" : "vyber A") : r === S.rows.length - 1 ? " · děti" : "" : ""); g.fillStyle = t.length > 3 ? "#a4f" : "#666", view ? g.fillText(t, a, 10) : g.fillText(t, 2, a + 12) });
 tree(g, cw, ch);
-L.items.forEach(it => vis(it.x, it.y, cw, it.h) && (g.globalAlpha = on(it) ? 1 : .1, card(g, it.b, it.x, it.y, O.c, { h: it.h, out: it.out, lbl: isPool(it) && sel.indexOf(it.b) >= 0 ? "AB"[sel.indexOf(it.b)] : "" })));
+L.items.forEach(it => vis(it.x, it.y, cw, it.h) && (g.globalAlpha = on(it) ? isPool(it) && it.b.mated ? .45 : 1 : .1, card(g, it.b, it.x, it.y, O.c, { h: it.h, out: it.out, pick: isPool(it) && !it.b.mated, lbl: isPool(it) && sel[0] === it.b ? "A" : "" })));
 g.globalAlpha = 1
 }
 2 === view && lines(g, vis);
@@ -262,12 +258,12 @@ const isPool = it => inProg() && it.r === S.rows.length - 2 && rdPool(S).include
 function hit(sx, sy) { const x = (sx - V.x) / V.s, y = (sy - V.y) / V.s, w = cs()[0]; return 2 === view ? L.items.find(i => hypot(i.x - x, i.y - y) < 9) : view < 2 ? L.items.find(i => x >= i.x && x <= i.x + w && y >= i.y && y <= i.y + i.h) : null }
 function tap(sx, sy) {
 const it = hit(sx, sy);
-if (it && isPool(it) && !it.b.mated) { const j = sel.indexOf(it.b); j >= 0 ? sel.splice(j, 1) : sel.push(it.b), sel = sel.slice(-2), draw() }
+if (!it || !isPool(it) || it.b.mated) return;
+sel[0] === it.b ? sel = [] : sel.length ? (rdBreed(S, sel[0], it.b), sel = [], layout()) : sel = [it.b], draw()
 }
 function ancestors(b, s = new Set()) { return s.has(b.id) || (s.add(b.id), [b.pa, b.pb].forEach(p => p != null && byId.get(p) && ancestors(byId.get(p), s))), s }
 // ---- step mode ----
 const act = f => () => { f(), sel = [], layout(), draw() };
-el("bt-ab").onclick = act(() => sel.length > 1 && rdBreed(S, sel[0], sel[1]));
 el("bt-ap").onclick = act(() => rdAutoPair(S));
 el("bt-nx").onclick = act(() => (rdEnd(S), rdCur(S)));
 el("bt-ar").onclick = act(() => (rdRound(S), rdCur(S)));
