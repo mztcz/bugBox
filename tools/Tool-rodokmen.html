@@ -122,7 +122,7 @@ computeOffspring = (a, b) => rdChild(a, b, S.m);
 // mode 0 look, 1 stats, 2 look | stats side by side, 3 look over stats: [width, height]
 const CW = 76, CS = [[CW, 100], [CW, 100], [146, 90], [CW, 144]], IMG = new Map(), MUC = { 1: "#4f8", 2: "#4cf", "-1": "#e44" }, F = px => px + "px 'Share Tech Mono',monospace";
 const tgt = b => rdVal(b, O.t), tLbl = () => "pwr" === O.t ? "Pwr" : O.t.toUpperCase(), cs = () => csOf(O.c);
-// cards end right under their content + the most ability rows a bug of their round needs
+// all cards one size: content + the most ability rows any bug of the run needs
 const csOf = (m, n = 0) => [CS[m][0], [72, 80, 80, 125][m] + 9 * n], abRows = bs => max(0, ...bs.map(b => ceil(b.abilities.length / (2 === O.c ? 4 : 2))));
 function img(b) {
 let c = IMG.get(b.id);
@@ -159,12 +159,12 @@ return [...bs.filter(b => !out(b)), ...bs.filter(out)].map(b => [b, out(b), ph(b
 function layout() {
 if (!S) return;
 byId.clear(), S.rows.forEach(R => R.all.forEach(b => byId.set(b.id, b)));
-const d = O.d / 100, items = [], map = new Map(), kid = new Map(), pos = [], w = cs()[0], C = cols();
+const d = O.d / 100, items = [], map = new Map(), kid = new Map(), pos = [], w = cs()[0], C = cols(), hr = csOf(O.c, abRows(S.rows.flatMap(R => R.all)))[1];
 let ya = 30;
 S.rows.forEach((R, r) => R.all.forEach(b => b.pa != null && !S.rows[r - 1]?.all.includes(b) && [b.pa, b.pb].forEach(p => kid.has(p) || kid.set(p, r))));
 const add = it => (items.push(it), map.set(it.r + ":" + it.b.id, it));
 if (view < 2) C.forEach((col, r) => {
-const hr = csOf(O.c, abRows(col.filter(q => !q[2]).map(q => q[0])))[1], a = pos[r] = view ? 30 + r * (w + 40 * d) : ya;
+const a = pos[r] = view ? 30 + r * (w + 40 * d) : ya;
 ya += hr + 40 * d, col.forEach(([b, out, ph], i) => { const c = (view ? 16 : 30) + i * ((view ? hr : w) + 6) + (out ? 14 : 0); add({ b, r, out, ph, h: hr, x: view ? a : c, y: view ? c : a }) })
 });
 2 === view && C.forEach((col, r) => col.filter(q => !q[2]).forEach(([b, out], i) => add({ b, r, out, x: 30 + r * 36 * d, y: 24 + i * 22, full: kid.has(b.id) && kid.get(b.id) <= r + 1 })));
