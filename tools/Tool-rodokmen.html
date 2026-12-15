@@ -201,12 +201,12 @@ g.globalAlpha = 1, big && bigCard(g, big)
 2 === view && lines(g, vis);
 3 === view && chart(g)
 }
-// Rodokmen lines: parent → child in the parent's colour; dotted = advanced without a child in the next round, in its own colour
+// Rodokmen lines: parent → child in the parent's colour; dashed = advanced to the next round, in its own colour
 function tree(g, w, h) {
 const a = (p, q) => view ? [p.x + w, p.y + h / 2, q.x, q.y + h / 2] : [p.x + w / 2, p.y + h, q.x + w / 2, q.y], ln = (p, q, c, dash) => { const [x0, y0, x1, y1] = a(p, q); g.globalAlpha = on(p) && on(q) ? 1 : .1, g.strokeStyle = c, g.lineWidth = 1, g.setLineDash(dash), g.beginPath(), g.moveTo(x0, y0), g.lineTo(x1, y1), g.stroke() };
 L.items.forEach(it => {
 const nx = L.map.get(it.r + 1 + ":" + it.b.id);
-nx && !it.out && !L.kid.has(it.r + 1 + ":" + it.b.id) && ln(it, nx, morphColor(it.b.hue), [1.5, 3]);
+nx && !it.out && ln(it, nx, morphColor(it.b.hue), [4, 3]);
 it.b.pa != null && !L.map.has(it.r - 1 + ":" + it.b.id) && [it.b.pa, it.b.pb].forEach(p => { const pt = inst(it.r, p); pt && pt !== it && ln(pt, it, morphColor(pt.b.hue), []) })
 });
 g.setLineDash([]), g.globalAlpha = 1
