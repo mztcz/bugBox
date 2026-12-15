@@ -254,10 +254,11 @@ if (!S) return;
 const G = rdDone(S), T = rdTerr(S, G), v = T.map(tgt);
 el("sum").textContent = `G${G} · ${O.m} · nejlepší ${tLbl()} ${v[0]} · průměr ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}${inProg() ? ` · kolo ${S.rows.length - 1}: ${rdLast(S).all.length - rdPool(S).length} dětí` : ""}`
 }
-// ---- taps: in a running round a tap on a bug of the parent column selects A / B; holding a bug shows only it and its ancestors ----
+// ---- taps: in a running round a tap on a bug of the parent column selects A / B; holding a bug shows only it and its ancestors until the next tap ----
 const isPool = it => inProg() && it.r === S.rows.length - 2 && rdPool(S).includes(it.b);
 function hit(sx, sy) { const x = (sx - V.x) / V.s, y = (sy - V.y) / V.s, w = cs()[0]; return 2 === view ? L.items.find(i => hypot(i.x - x, i.y - y) < 9) : view < 2 ? L.items.find(i => x >= i.x && x <= i.x + w && y >= i.y && y <= i.y + i.h) : null }
 function tap(sx, sy) {
+if (anc) return anc = null, draw();
 const it = hit(sx, sy);
 if (!it || !isPool(it) || it.b.mated) return;
 sel[0] === it.b ? sel = [] : sel.length ? (rdBreed(S, sel[0], it.b), sel = [], layout()) : sel = [it.b], draw()
@@ -292,7 +293,7 @@ if (!pan || pan.hold) return;
 const [x, y] = loc(e), dx = x - pan.p[0], dy = y - pan.p[1];
 (pan.mv || hypot(dx, dy) > 8) && (pan.mv = 1, V.x = pan.x + dx, V.y = pan.y + dy, draw()), pan.h.push([x, y, e.timeStamp]), pan.h = pan.h.filter(q => e.timeStamp - q[2] < 100)
 };
-cv.onpointerup = cv.onpointercancel = e => { if (pan?.hold) return anc = null, draw(), P.delete(e.pointerId), pan = null; clearTimeout(pan?.t); const h = pan?.mv && pan.h, a = h && h[0], dt = a && e.timeStamp - a[2], [x, y] = loc(e); dt > 5 && e.timeStamp - h[h.length - 1][2] < 60 && fling(performance.now(), [(x - a[0]) / dt, (y - a[1]) / dt]); pan && !pan.mv && "pointerup" === e.type && tap(x, y), P.delete(e.pointerId), P.size || (pin = null), pan = null };
+cv.onpointerup = cv.onpointercancel = e => { if (pan?.hold) return P.delete(e.pointerId), pan = null; clearTimeout(pan?.t); const h = pan?.mv && pan.h, a = h && h[0], dt = a && e.timeStamp - a[2], [x, y] = loc(e); dt > 5 && e.timeStamp - h[h.length - 1][2] < 60 && fling(performance.now(), [(x - a[0]) / dt, (y - a[1]) / dt]); pan && !pan.mv && "pointerup" === e.type && tap(x, y), P.delete(e.pointerId), P.size || (pin = null), pan = null };
 cv.addEventListener("wheel", e => { e.preventDefault(); const [x, y] = loc(e); e.ctrlKey ? zoomAt(Math.exp(-e.deltaY * .01), x, y) : (V.x -= e.deltaX, V.y -= e.deltaY, draw()) }, { passive: !1 });
 document.addEventListener("gesturestart", e => e.preventDefault());
 new ResizeObserver(draw).observe(el("gen"));
