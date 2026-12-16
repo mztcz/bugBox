@@ -39,6 +39,7 @@ const SN = ["CON", "STR", "ARM", "AGI", "INT", "PER"];
 let dzAnim = 0,
 money = 500,
 bugsOwned = [],
+bugsGone = [],
 bid = 1,
 fightTeam = [],
 fightMode = 1,
@@ -60,6 +61,8 @@ lerp = (a, b, k) => a + (b - a) * k,
 rsign = () => random() < .5 ? -1 : 1,
 ownedById = id => bugsOwned.find(b => b.id === id),
 bugsHome = () => bugsOwned.filter(b => !b.away),
+// only way a bug leaves the game: d = predicate; removed bugs go to the archive bugsGone (saved, shown crossed in the Lab Tree)
+bugsDrop = d => (bugsGone.push(...bugsOwned.filter(d)), bugsOwned = bugsOwned.filter(b => !d(b))),
 fmtT = ms => { const d = floor(ms / 100), p = n => String(n).padStart(2, "0"); return p(floor(d / 600)) + ":" + p(floor(d / 10) % 60) + "." + d % 10 };
 // ip = turn in place (no forward move): runs turnIP (move.js) unless Dev Settings Turn = Old; ip = a TURN_STYLES key forces that style
 function turnToward(e, want, step, ip) {
@@ -78,13 +81,13 @@ return ctx.setTransform(dpr, 0, 0, dpr, 0, 0), ctx
 // Saved game (one game): key bugbox_save, format SAVE_VER; gameOn = intro left (saving allowed). In a fight the save keeps fight HP and dead, loading applies them like Leave
 const SAVE_KEY = "bugbox_save", SAVE_VER = 4, saveOk = s => s?.v === SAVE_VER && Array.isArray(s.bugs);
 let gameOn = 0;
-const gameSnap = () => ({ v: SAVE_VER, dev, money, bid, fightNum, tierMax, statCap, obstKinds, achSt, run, bugs: bugsOwned, world: savedWorld || worldSnap(), bosses: Object.fromEntries(Object.entries(bosses).filter(([k]) => "w" !== k[0])), sci: [scienceOn, sciSt], set: [[sound.sfx, sound.mus, sound.mv], bgOn, bugTheme, gait, palette, rulesKey()], items: [inv, armed, boxLv, trophy],
+const gameSnap = () => ({ v: SAVE_VER, dev, money, bid, fightNum, tierMax, statCap, obstKinds, achSt, run, bugs: bugsOwned, gone: bugsGone, world: savedWorld || worldSnap(), bosses: Object.fromEntries(Object.entries(bosses).filter(([k]) => "w" !== k[0])), sci: [scienceOn, sciSt], set: [[sound.sfx, sound.mus, sound.mv], bgOn, bugTheme, gait, palette, rulesKey()], items: [inv, armed, boxLv, trophy],
 fight: combatState && { T: enemyTier, d: fightDone, f: bugsInBoxView().filter(f => 0 === f.team && !C.combat.get(f.eid).buried).map(f => ({ b: { id: f.b.id }, curHp: f.curHp, killsThis: f.killsThis, dead: f.dead })) } });
 function saveGame() { try { gameOn && (wbKeep(), localStorage.setItem(SAVE_KEY, JSON.stringify(gameSnap()))) } catch (e) {} }
 function dropSave(bad) { try { gameOn = 0, bad && localStorage.setItem(SAVE_KEY + "_bad", bad), localStorage.removeItem(SAVE_KEY) } catch (e) {} }
 const newGame = ask => (!ask || confirm("Restart game?")) && (dropSave(), location.reload());
 function loadGame(s) {
-({ dev, money, bid, fightNum, tierMax, statCap, obstKinds, achSt, bugs: bugsOwned, world: savedWorld } = s);
+({ dev, money, bid, fightNum, tierMax, statCap, obstKinds, achSt, bugs: bugsOwned, gone: bugsGone = [], world: savedWorld } = s);
 Object.assign(run, s.run), Object.assign(bosses, s.bosses), Object.values(bosses).forEach(b => b.id = bid++), scienceOn = s.sci[0], s.sci[1].forEach((o, i) => Object.keys(sciSt[i]).forEach(k => k in o && (sciSt[i][k] = o[k])));
 s.set && ([sound.sfx, bgOn, bugTheme, gait, palette] = s.set, rules = RULES[s.set[5]] || rules, sound.sfx.length ? [sound.sfx, sound.mus, sound.mv] = sound.sfx : sound.sfx = sound.sfx ? .8 : 0), s.items && ([inv, armed, boxLv, trophy] = s.items);
 const F = s.fight;

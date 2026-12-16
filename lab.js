@@ -48,7 +48,7 @@ const card = labCard(bug, {
 uid: "hatch",
 extraStyle: "flex:1;min-width:0;max-width:170px;",
 onKill: cardDiv => {
-bugsOwned = bugsOwned.filter(x => x.id !== bug.id);
+bugsDrop(x => x.id === bug.id);
 isChild ? (l.dead = !0) : (pA === bug ? st.pAdead = !0 : st.pBdead = !0);
 freezeCardAsGone(cardDiv)
 }
@@ -127,7 +127,7 @@ const div = labCard(b, {
 uid: "lab",
 onImgTap: cardDiv => { cardDiv.dataset.gone || labPick(b, cardDiv, grid, !0) },
 onKill: cardDiv => {
-bugsOwned = bugsOwned.filter(x => x.id !== b.id), labSt.pA?.id === b.id && (labSt.pA = null), labSt.pB?.id === b.id && (labSt.pB = null), labBar();
+bugsDrop(x => x.id === b.id), labSt.pA?.id === b.id && (labSt.pA = null), labSt.pB?.id === b.id && (labSt.pB = null), labBar();
 freezeCardAsGone(cardDiv), labApplyAll(grid)
 }
 });
@@ -243,7 +243,8 @@ $("lab-layout").style.display = "breed" === t ? "" : "none", $("lab-sim").style.
 // bugsOwned = the running round's all (kids join the game at once); a round's end keeps only the advancing bugs in the game
 // target value: "pwr" = stat sum, else one stat; order: target, then Pwr, then newer
 const treeVal = (b, t) => "pwr" === t ? statSum(b) : b[t], treeCmp = t => (x, y) => treeVal(y, t) - treeVal(x, t) || statSum(y) - statSum(x) || y.id - x.id;
-function treeStart(N, t, m) { const all = bugsOwned.slice(); return { N, t, m, rows: [{ all, adv: new Set(all.map(b => b.id)) }] } }
+// rows[0] also holds the archive (bugsGone): not advancing = crossed, never paired
+function treeStart(N, t, m) { return { N, t, m, rows: [{ all: [...bugsOwned, ...bugsGone], adv: new Set(bugsOwned.map(b => b.id)) }] } }
 const treeChild = (S, a, b) => makeBug({ ...computeOffspring(a, b, S.m), wins: 0, losses: 0 }),
 treeDone = S => S.rows.filter(r => r.adv).length - 1,
 treeLast = S => S.rows[S.rows.length - 1],
@@ -254,7 +255,7 @@ treePool = S => { const r = treeCur(S), p = S.rows[S.rows.length - 2]; return r.
 function treeBreed(S, a, b) { const r = treeCur(S), c = treeChild(S, a, b); return a.mated = b.mated = 1, r.all.push(c), c }
 // best two unmated bugs of the pool
 function treeAutoPair(S) { const p = treePool(S).filter(b => !b.mated).sort(treeCmp(S.t)); return p.length > 1 && treeBreed(S, p[0], p[1]) }
-function treeEnd(S) { const r = treeCur(S); r.adv = new Set([...r.all].sort(treeCmp(S.t)).slice(0, S.N).map(b => b.id)), r.all.forEach(b => b.mated = 0), bugsOwned = r.all.filter(b => r.adv.has(b.id)) }
+function treeEnd(S) { const r = treeCur(S); r.adv = new Set([...r.all].sort(treeCmp(S.t)).slice(0, S.N).map(b => b.id)), r.all.forEach(b => b.mated = 0), bugsDrop(b => !r.adv.has(b.id)) }
 function treeRound(S) { while (treeAutoPair(S)); treeEnd(S) }
 // ---- Tree tab UI (built on first open): views Tree (rows = generations), Tree H (columns = generations), Lines (x = round), Chart ----
 function treeOpen() {
@@ -287,7 +288,7 @@ let g = 0;
 busy = 1, labBatch(() => g++ < O.g && (treeRound(S), cap(), 1), () => (busy = 0, treeCur(S), layout(), draw()))
 }
 // 200 bugs in the game: the oldest 100 can go (also from the running round)
-const cap = () => { if (!labCap(bugsOwned.length)) return; const d = labOld(bugsOwned); bugsOwned = treeCur(S).all = bugsOwned.filter(b => !d.has(b.id)) };
+const cap = () => { if (!labCap(bugsOwned.length)) return; const r = treeCur(S), d = labOld(bugsOwned); bugsDrop(b => d.has(b.id)), r.all = bugsOwned };
 const inProg = () => S && !treeLast(S).adv, byId = new Map();
 // ---- card: mode 0 look, 1 stats, 2 look | stats side by side, 3 look over stats: [width, height without abilities] ----
 const CW = 76, CS = [[CW, 72], [CW, 80], [146, 80], [CW, 125]], IMG = new Map(), MUC = { 0: "#fa4", 1: "#4f8", 2: "#4cf", "-1": "#e44" }, F = px => px + "px 'Share Tech Mono',monospace";
@@ -301,15 +302,16 @@ return c
 }
 // o: out = eliminated, dash = far copy, lbl = A
 function card(g, b, x, y, mode, o = {}) {
-const w = csOf(mode)[0], h = o.h || csOf(mode)[1], pa = byId.get(b.pa), pb = byId.get(b.pb), mu = b.meta?.mu || {}, s = statSum(b), ab = b.abilities, n = w > 100 ? 4 : 2, rows = ceil(ab.length / n);
+const w = csOf(mode)[0], h = o.h || csOf(mode)[1], pa = byId.get(b.pa), pb = byId.get(b.pb), pp = pa && pb && !pa.gone && !pb.gone, mu = b.meta?.mu || {}, s = statSum(b), ab = b.abilities, n = w > 100 ? 4 : 2, rows = ceil(ab.length / n);
+if (b.gone) return g.fillStyle = "#0d0d1a", g.fillRect(x, y, w, h), g.strokeStyle = "#444", g.lineWidth = 1, g.setLineDash([4, 3]), g.strokeRect(x + .5, y + .5, w - 1, h - 1), g.setLineDash([]), g.font = F(9), g.fillStyle = "#666", g.textAlign = "center", g.fillText("— gone —", x + w / 2, y + h / 2), void (g.textAlign = "left");
 g.fillStyle = "#0d0d1a", g.fillRect(x, y, w, h), g.lineWidth = 1, g.strokeStyle = o.lbl ? "#c8f" : o.dash ? "#666" : b.mated ? "#644" : "#2a2a4a", g.setLineDash(o.dash && !o.lbl ? [4, 3] : []), g.strokeRect(x + .5, y + .5, w - 1, h - 1), g.setLineDash([]);
 g.textBaseline = "alphabetic", g.textAlign = "left", g.font = F(9), g.fillStyle = "#fff", g.fillText(b.name, x + 3, y + 10, o.lbl ? w - 18 : w - 6);
 o.lbl && (g.fillStyle = "#c8f", g.fillText(o.lbl, x + w - 10, y + 10));
-g.font = F(8), g.fillStyle = TIER_COL[tierOf(s)] || "#888", g.fillText("G" + b.gen, x + 3, y + 20), g.fillStyle = pa && s > statSum(pa) && s > statSum(pb) ? "#4f8" : pa && s < statSum(pa) && s < statSum(pb) ? "#e44" : "#888", g.textAlign = "right", g.fillText(s, x + w - 3, y + 20), g.textAlign = "left";
+g.font = F(8), g.fillStyle = TIER_COL[tierOf(s)] || "#888", g.fillText("G" + b.gen, x + 3, y + 20), g.fillStyle = pp && s > statSum(pa) && s > statSum(pb) ? "#4f8" : pp && s < statSum(pa) && s < statSum(pb) ? "#e44" : "#888", g.textAlign = "right", g.fillText(s, x + w - 3, y + 20), g.textAlign = "left";
 1 !== mode && g.drawImage(img(b), x + 4, y + 23, 68, 46);
 const sx = x + (2 === mode ? 70 : 0), sy = y + (3 === mode ? 71 : 26);
 mode && SK.forEach((k, i) => {
-const yy = sy + 9 * i, v = b[k], hi = pa && v > pa[k] && v > pb[k], lo = pa && v < pa[k] && v < pb[k];
+const yy = sy + 9 * i, v = b[k], hi = pp && v > pa[k] && v > pb[k], lo = pp && v < pa[k] && v < pb[k];
 g.font = F(7), g.fillStyle = MUC[mu[k]] || "#888", g.fillText(SN[i], sx + 3, yy + 6), g.fillStyle = "#222", g.fillRect(sx + 20, yy, 38, 6), g.fillStyle = "#cc7722", g.fillRect(sx + 20, yy, 38 * v / 20, 6);
 g.fillStyle = hi ? "#4f8" : lo ? "#e44" : "#ccc", g.textAlign = "right", g.fillText(v, sx + CW - 3, yy + 6), g.textAlign = "left"
 });
@@ -322,13 +324,15 @@ function cols() {
 const R = S.rows, cmp = treeCmp(O.t);
 return R.map((row, c) => {
 // running round: its parents are left out of the column (they stay in c − 1)
-const bs = [...row.all].sort(cmp).filter(b => !(c && !row.adv && R[c - 1].all.includes(b))), out = b => !!(c && row.adv && (!row.adv.has(b.id) || R[c + 1] && !R[c + 1].all.includes(b)));
+const bs = [...row.all].sort(cmp).filter(b => !(c && !row.adv && R[c - 1].all.includes(b))), out = b => !!(row.adv && (!row.adv.has(b.id) || c && R[c + 1] && !R[c + 1].all.includes(b)));
 return [...bs.filter(b => !out(b)), ...bs.filter(out)].map(b => [b, out(b)])
 })
 }
 function layout() {
 if (!S || busy) return;
 byId.clear(), S.rows.forEach(R => R.all.forEach(b => byId.set(b.id, b)));
+// parent missing from the tree (lost before the archive) = empty "— gone —" card in its place
+[...byId.values()].forEach(k => k.pa != null && [k.pa, k.pb].forEach(p => byId.has(p) || byId.set(p, { id: p, gone: 1, gen: max(0, k.gen - 1), hue: 0, name: "", abilities: [], ...Object.fromEntries(SK.map(s => [s, 0])) })));
 const d = O.d / 100, items = [], map = new Map(), kid = new Map(), pos = [], w = cs()[0], hr = cs()[1];
 let ya = 30;
 S.rows.forEach((R, r) => R.all.forEach(b => b.pa != null && !S.rows[r - 1]?.all.includes(b) && [b.pa, b.pb].forEach(p => kid.has(p) || kid.set(p, r))));
@@ -396,7 +400,7 @@ L.items.forEach(it => {
 const o = L.map.get(it.b.gen + ":" + it.b.id);
 it.r === it.b.gen + 1 && o && ln(o, it, "#666", 1, [4, 3]);
 it.dash && (g.globalAlpha = on(it) ? 1 : .1, g.fillStyle = "#666", g.font = F(9), view ? (g.textAlign = "right", g.fillText("G" + it.b.gen, it.x - 4, it.y + it.h / 2 + 3)) : (g.textAlign = "center", g.fillText("G" + it.b.gen, it.x + w / 2, it.y - 4)), g.textAlign = "left");
-it.b.pa != null && it.r === it.b.gen && [it.b.pa, it.b.pb].forEach(p => { const pt = L.map.get(it.r - 1 + ":" + p); pt && ln(pt, it, morphColor(pt.b.hue), 2) })
+it.b.pa != null && it.r === it.b.gen && [it.b.pa, it.b.pb].forEach(p => { const pt = L.map.get(it.r - 1 + ":" + p); pt && ln(pt, it, pt.b.gone ? "#555" : morphColor(pt.b.hue), 2) })
 });
 g.setLineDash([]), g.globalAlpha = 1
 }
