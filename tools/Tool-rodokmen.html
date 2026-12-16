@@ -163,8 +163,9 @@ const d = O.d / 100, items = [], map = new Map(), kid = new Map(), pos = [], w =
 let ya = 30;
 S.rows.forEach((R, r) => R.all.forEach(b => b.pa != null && !S.rows[r - 1]?.all.includes(b) && [b.pa, b.pb].forEach(p => kid.has(p) || kid.set(p, r))));
 const add = it => (items.push(it), map.set(it.r + ":" + it.b.id, it));
-// Rodokmen / Rodokmen H: column g = generation g; a bug with a kid of generation n > its own + 1 gets a copy (dashed frame) in column n − 1,
-// so every kid line goes one column right; a bug out of the game is crossed on its last copy
+// Rodokmen / Rodokmen H: column g = generation g; a bug with a kid of generation n > its own + 1 gets a copy in column n − 1,
+// so every kid line goes one column right: copy right after the original = full frame + dashed line, farther = dashed frame + grey "G<gen>" on its left;
+// a bug out of the game is crossed on its last copy
 if (view < 2) {
 const last = rdLast(S), alive = new Set((last.adv ? last.all.filter(b => last.adv.has(b.id)) : last.all).map(b => b.id)), end = new Map(), G = [], cmp = rdCmp(O.t);
 const at = new Map();
@@ -172,7 +173,7 @@ byId.forEach(b => (end.set(b.id, b.gen), at.set(b.id, new Set([b.gen])))), byId.
 byId.forEach(b => at.get(b.id).forEach(g => (G[g] ||= []).push(b)));
 G.forEach((col, g) => {
 const a = pos[g] = view ? 30 + (g - 1) * (w + 40 * d) : ya, out = b => !alive.has(b.id) && end.get(b.id) === g;
-col.sort(cmp), ya += hr + 40 * d, [...col.filter(b => !out(b)), ...col.filter(out)].forEach((b, i) => { const o = out(b), c = 30 + i * ((view ? hr : w) + 6) + (o ? 14 : 0); add({ b, r: g, out: o, end: end.get(b.id) === g, dash: g !== b.gen, h: hr, x: view ? a : c, y: view ? c : a }) })
+col.sort(cmp), ya += hr + 40 * d, [...col.filter(b => !out(b)), ...col.filter(out)].forEach((b, i) => { const o = out(b), c = 30 + i * ((view ? hr : w) + 6) + (o ? 14 : 0); add({ b, r: g, out: o, end: end.get(b.id) === g, dash: g > b.gen + 1, h: hr, x: view ? a : c, y: view ? c : a }) })
 })
 }
 2 === view && C.forEach((col, r) => col.forEach(([b, out], i) => add({ b, r, out, x: 30 + r * 36 * d, y: 24 + i * 22, full: kid.has(b.id) && kid.get(b.id) <= r + 1 })));
@@ -215,13 +216,16 @@ g.globalAlpha = 1
 }
 // Rodokmen lines: parent → child in the parent's colour (2 px); dashed grey = advanced to the next round
 function tree(g, w, h) {
-const a = (p, q) => view ? [p.x + w, p.y + p.h / 2, q.x, q.y + q.h / 2] : [p.x + w / 2, p.y + p.h, q.x + w / 2, q.y], ln = (p, q, c, lw) => {
+const a = (p, q) => view ? [p.x + w, p.y + p.h / 2, q.x, q.y + q.h / 2] : [p.x + w / 2, p.y + p.h, q.x + w / 2, q.y], ln = (p, q, c, lw, dash = []) => {
 // gap 3 px at the start, 6 px at the end, arrowhead at the kid
 const [x0, y0, x1, y1] = a(p, q), L = hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, ex = x1 - 6 * ux, ey = y1 - 6 * uy, k = 3 + 2 * lw;
-g.globalAlpha = on(p) && on(q) ? 1 : .1, g.strokeStyle = g.fillStyle = c, g.lineWidth = lw, g.beginPath(), g.moveTo(x0 + 3 * ux, y0 + 3 * uy), g.lineTo(ex - k * ux, ey - k * uy), g.stroke();
-g.beginPath(), g.moveTo(ex, ey), g.lineTo(ex - k * ux - k * .6 * uy, ey - k * uy + k * .6 * ux), g.lineTo(ex - k * ux + k * .6 * uy, ey - k * uy - k * .6 * ux), g.fill()
+g.globalAlpha = on(p) && on(q) ? 1 : .1, g.strokeStyle = g.fillStyle = c, g.lineWidth = lw, g.setLineDash(dash), g.beginPath(), g.moveTo(x0 + 3 * ux, y0 + 3 * uy), g.lineTo(ex - k * ux, ey - k * uy), g.stroke();
+g.setLineDash([]), g.beginPath(), g.moveTo(ex, ey), g.lineTo(ex - k * ux - k * .6 * uy, ey - k * uy + k * .6 * ux), g.lineTo(ex - k * ux + k * .6 * uy, ey - k * uy - k * .6 * ux), g.fill()
 };
 L.items.forEach(it => {
+const o = L.map.get(it.b.gen + ":" + it.b.id);
+it.r === it.b.gen + 1 && o && ln(o, it, "#666", 1, [4, 3]);
+it.dash && (g.globalAlpha = on(it) ? 1 : .1, g.fillStyle = "#666", g.font = F(9), view ? (g.textAlign = "right", g.fillText("G" + it.b.gen, it.x - 4, it.y + it.h / 2 + 3)) : (g.textAlign = "center", g.fillText("G" + it.b.gen, it.x + w / 2, it.y - 4)), g.textAlign = "left");
 it.b.pa != null && it.r === it.b.gen && [it.b.pa, it.b.pb].forEach(p => { const pt = L.map.get(it.r - 1 + ":" + p); pt && ln(pt, it, morphColor(pt.b.hue), 2) })
 });
 g.setLineDash([]), g.globalAlpha = 1
