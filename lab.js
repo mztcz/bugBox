@@ -223,7 +223,7 @@ const div = document.querySelector(`.pick-grid .card[data-bid="${newId}"]`);
 div && (div.scrollIntoView({ block: "center" }), tutStep || flashBlocked(div))
 }
 // ---- Lab tabs (Dev only): Breed = the Lab above, Tree = breeding rounds on the game's own bugs, Sim = inheritance methods side by side ----
-// Tree works live on bugsOwned (kids join the game, bugs out of a round leave it; no achievements, toasts or sounds).
+// Tree works live on bugsOwned: any two owned bugs pair at any time, kids join the game at once (no rounds, no mated check, no deleting; no achievements, toasts or sounds).
 // Sim starts from a copy of the game's bugs and never writes back: own bug ids and own random (labIso). Leaving the Lab drops both.
 let labTabNow = "breed", labJob = 0, treeS = null, simUI = null, treeUI = null;
 // 200 bugs or more: labCap asks whether to delete the oldest 100, labOld = their ids (lowest ids)
@@ -239,57 +239,32 @@ labTabNow = t, document.querySelectorAll("#lab-tabs [data-t]").forEach(b => b.cl
 $("lab-layout").style.display = "breed" === t ? "" : "none", $("lab-sim").style.display = "sim" === t ? "flex" : "none", $("lab-tree").style.display = "tree" === t ? "flex" : "none", $("bt-unmate").style.visibility = "breed" === t ? "" : "hidden";
 "sim" === t ? simOpen() : "tree" === t ? treeOpen() : renderLab()
 }
-// ---- Tree model: rows[0] = the game's bugs at the start; rows[r] = {all: pool (advancing of r − 1) + kids, adv: Set of advancing ids or null while in progress} ----
-// bugsOwned = the running round's all (kids join the game at once); a round's end keeps only the advancing bugs in the game
-// target value: "pwr" = stat sum, else one stat; order: target, then Pwr, then newer
+// ---- Tree model: target value "pwr" = stat sum, else one stat; order: target, then Pwr, then newer ----
 const treeVal = (b, t) => "pwr" === t ? statSum(b) : b[t], treeCmp = t => (x, y) => treeVal(y, t) - treeVal(x, t) || statSum(y) - statSum(x) || y.id - x.id;
-// rows[0] also holds the archive (bugsGone): not advancing = crossed, never paired
-function treeStart(N, t, m) { return { N, t, m, rows: [{ all: [...bugsOwned, ...bugsGone], adv: new Set(bugsOwned.map(b => b.id)) }] } }
-const treeChild = (S, a, b) => makeBug({ ...computeOffspring(a, b, S.m), wins: 0, losses: 0 }),
-treeDone = S => S.rows.filter(r => r.adv).length - 1,
-treeLast = S => S.rows[S.rows.length - 1],
-treeCur = S => { let r = treeLast(S); return r.adv && S.rows.push(r = { all: treeTerr(S, S.rows.length - 1), adv: null }), bugsOwned = r.all, r },
-// box after row i, sorted by target
-treeTerr = (S, i) => S.rows[i].all.filter(b => S.rows[i].adv.has(b.id)).sort(treeCmp(S.t)),
-treePool = S => { const r = treeCur(S), p = S.rows[S.rows.length - 2]; return r.all.filter(b => p.adv.has(b.id)) };
-function treeBreed(S, a, b) { const r = treeCur(S), c = treeChild(S, a, b); return a.mated = b.mated = 1, r.all.push(c), c }
-// best two unmated bugs of the pool
-function treeAutoPair(S) { const p = treePool(S).filter(b => !b.mated).sort(treeCmp(S.t)); return p.length > 1 && treeBreed(S, p[0], p[1]) }
-function treeEnd(S) { const r = treeCur(S); r.adv = new Set([...r.all].sort(treeCmp(S.t)).slice(0, S.N).map(b => b.id)), r.all.forEach(b => b.mated = 0), bugsDrop(b => !r.adv.has(b.id)) }
-function treeRound(S) { while (treeAutoPair(S)); treeEnd(S) }
-// ---- Tree tab UI (built on first open): views Tree (rows = generations), Tree H (columns = generations), Lines (x = round), Chart ----
+const treeBreed = (a, b) => bugsOwned.push(makeBug({ ...computeOffspring(a, b, treeS.m), wins: 0, losses: 0 }));
+// ---- Tree tab UI (built on first open): views Tree (rows = generations), Tree H (columns = generations), Lines (x = generation), Chart ----
 function treeOpen() {
 if (treeUI) return treeUI();
-const T = $("lab-tree"), el = id => $("tr-" + id), O = { t: "pwr", n: 6, g: 30, m: "game", auto: 0, c: 2, d: 125, agg: 0 }, hide = {};
+const T = $("lab-tree"), el = id => $("tr-" + id), O = treeS = { t: "pwr", m: "game", c: 2, d: 125, agg: 0 }, hide = {};
 const opt = (id, lbl, inner) => `<label>${lbl} ${inner.replace("<x", `<select id="tr-${id}"`).replace("<r", `<input type="range" id="tr-${id}"`)}</label>`;
-T.innerHTML = `<div class="tr-row"><span id="tr-sum"></span><button id="tr-new">New start</button><button id="tr-setb">Settings ▾</button></div>
+T.innerHTML = `<div class="tr-row"><span id="tr-sum"></span><button id="tr-setb">Settings ▾</button></div>
 <div class="tr-row" id="tr-views"><button data-v="0">Tree</button><button data-v="1" class="card-sel">Tree H</button><button data-v="2">Lines</button><button data-v="3">Chart</button></div>
-<div id="tr-set">${opt("t", "Breed for", '<x><option value="pwr">Pwr</option></select>')}${opt("n", "Bugs in box", '<span><r min="4" max="20"> <b id="tr-nv"></b></span>')}${opt("g", "Rounds", '<span><r min="10" max="50"> <b id="tr-gv"></b></span>')}${opt("m", "Method", "<x></select>")}${opt("auto", "Mode", '<x><option value="1">Automatic</option><option value="0">Step by step</option></select>')}${opt("c", "Card", '<x><option value="0">Look</option><option value="1">Stats</option><option value="2">Look | stats</option><option value="3">Look over stats</option></select>')}${opt("d", "Density", '<span><r min="25" max="300" step="25"> <b id="tr-dv"></b></span>')}<label>New start = the game's bugs now; Automatic runs the rounds</label></div>
+<div id="tr-set">${opt("t", "Breed for", '<x><option value="pwr">Pwr</option></select>')}${opt("m", "Method", "<x></select>")}${opt("c", "Card", '<x><option value="0">Look</option><option value="1">Stats</option><option value="2">Look | stats</option><option value="3">Look over stats</option></select>')}${opt("d", "Density", '<span><r min="25" max="300" step="25"> <b id="tr-dv"></b></span>')}</div>
 <div id="tr-gen"><canvas id="tr-cv"></canvas><div id="tr-leg"><select id="tr-agg"><option value="0">best bug</option><option value="1">max</option><option value="2">average</option></select></div></div>
-<div class="tr-row" id="tr-bot"><span id="tr-step"><button id="tr-ap">Auto pair</button><button id="tr-nx">Next round ▶</button><button id="tr-ar">Auto round</button></span><span><button id="tr-zo">−</button><span id="tr-zl"></span><button id="tr-zi">+</button><button id="tr-zf">Fit</button></span></div>`;
-let S = null, view = 1, sel = [], anc = null, L = null, busy = 0;
+<div class="tr-row" id="tr-bot"><span></span><span><button id="tr-zo">−</button><span id="tr-zl"></span><button id="tr-zi">+</button><button id="tr-zf">Fit</button></span></div>`;
+let view = 1, sel = [], anc = null, L = null;
 const V = { s: 1, x: 8, y: 8 }, cv = el("cv"), dpr = () => devicePixelRatio || 1;
 // ---- settings ----
 SK.forEach(k => el("t").add(new Option(k.toUpperCase(), k)));
 Object.entries(INHERIT).forEach(([k, M]) => el("m").add(new Option(M[3] ? `${M[0]} ${M[3].join("/")}` : M[0], k)));
-const ui = () => { el("nv").textContent = O.n, el("gv").textContent = O.g, el("dv").textContent = O.d + " %" };
-[["t"], ["n", 1], ["g", 1], ["m"], ["auto", 1], ["c", 1], ["d", 1], ["agg", 1]].forEach(([k, num]) => {
-// settings only change the running tree (target, box size, method from now on); New start restarts it
-const e = el(k); e.value = O[k], e.oninput = () => { O[k] = num ? +e.value : e.value, ui(), S && (S.t = O.t, S.N = O.n, S.m = O.m), layout(), draw() }
+const ui = () => el("dv").textContent = O.d + " %";
+[["t"], ["m"], ["c", 1], ["d", 1], ["agg", 1]].forEach(([k, num]) => {
+// method = for the next kids
+const e = el(k); e.value = O[k], e.oninput = () => { O[k] = num ? +e.value : e.value, ui(), layout(), draw() }
 });
 el("setb").onclick = () => { const s = el("set").style; s.display = "block" === s.display ? "none" : "block" };
-el("new").onclick = () => rebuild(1);
 el("views").onclick = e => { const b = e.target.closest("[data-v]"); b && (view = +b.dataset.v, el("views").querySelectorAll("button").forEach(x => x.classList.toggle("card-sel", x === b)), anc = null, layout(), draw()) };
-// ---- model: start from the game's bugs; in automatic mode New start runs the rounds in frames ----
-function rebuild(run) {
-IMG.clear(), treeS = S = treeStart(O.n, O.t, O.m), sel = [], anc = null, ui();
-if (!run || !O.auto) return treeCur(S), layout(), draw();
-let g = 0;
-busy = 1, labBatch(() => g++ < O.g && (treeRound(S), cap(), 1), () => (busy = 0, treeCur(S), layout(), draw()))
-}
-// 200 bugs in the game: the oldest 100 can go (also from the running round)
-const cap = () => { if (!labCap(bugsOwned.length)) return; const r = treeCur(S), d = labOld(bugsOwned); bugsDrop(b => d.has(b.id)), r.all = bugsOwned };
-const inProg = () => S && !treeLast(S).adv, byId = new Map();
+const byId = new Map();
 // ---- card: mode 0 look, 1 stats, 2 look | stats side by side, 3 look over stats: [width, height without abilities] ----
 const CW = 76, CS = [[CW, 72], [CW, 80], [146, 80], [CW, 125]], IMG = new Map(), MUC = { 0: "#fa4", 1: "#4f8", 2: "#4cf", "-1": "#e44" }, F = px => px + "px 'Share Tech Mono',monospace";
 const tgt = b => treeVal(b, O.t), tLbl = () => "pwr" === O.t ? "Pwr" : O.t.toUpperCase(), cs = () => csOf(O.c);
@@ -319,43 +294,32 @@ g.font = F(7), g.fillStyle = "#c8f", ab.forEach((id, i) => g.fillText(ABILITIES[
 o.out && (g.strokeStyle = "#e33", g.lineWidth = 2, g.beginPath(), g.moveTo(x + 4, y + 4), g.lineTo(x + w - 4, y + h - 4), g.moveTo(x + w - 4, y + 4), g.lineTo(x + 4, y + h - 4), g.stroke())
 }
 // ---- layout per view: items {b, r, x, y, h, out} in world units ----
-// Lines: column c = all bugs of round c (parents from column c − 1 + kids), those that did not advance (or were killed) crossed out
-function cols() {
-const R = S.rows, cmp = treeCmp(O.t);
-return R.map((row, c) => {
-// running round: its parents are left out of the column (they stay in c − 1)
-const bs = [...row.all].sort(cmp).filter(b => !(c && !row.adv && R[c - 1].all.includes(b))), out = b => !!(row.adv && (!row.adv.has(b.id) || c && R[c + 1] && !R[c + 1].all.includes(b)));
-return [...bs.filter(b => !out(b)), ...bs.filter(out)].map(b => [b, out(b)])
-})
-}
+// column g = generation g (Tree, Tree H, Lines); a bug with a kid of generation n > its own + 1 gets a copy in column n − 1,
+// so every kid line goes one column right; a copy (column > own generation) = dashed frame, a copy farther than the next column also gets "G<gen>" on its left;
+// a bug out of the game (archive) is crossed on its last copy; Lines: full dot = has a kid in the next column
 function layout() {
-if (!S || busy) return;
-byId.clear(), S.rows.forEach(R => R.all.forEach(b => byId.set(b.id, b)));
+byId.clear(), [...bugsOwned, ...bugsGone].forEach(b => byId.set(b.id, b));
 // parent missing from the tree (lost before the archive) = empty "— gone —" card in its place
-[...byId.values()].forEach(k => k.pa != null && [k.pa, k.pb].forEach(p => byId.has(p) || byId.set(p, { id: p, gone: 1, gen: max(0, k.gen - 1), hue: 0, name: "", abilities: [], ...Object.fromEntries(SK.map(s => [s, 0])) })));
-const d = O.d / 100, items = [], map = new Map(), kid = new Map(), pos = [], w = cs()[0], hr = cs()[1];
+[...byId.values()].forEach(k => k.pa != null && [k.pa, k.pb].forEach(p => byId.has(p) || byId.set(p, { id: p, gone: 1, gen: max(1, k.gen - 1), hue: 0, name: "", abilities: [], ...Object.fromEntries(SK.map(s => [s, 0])) })));
+const d = O.d / 100, items = [], map = new Map(), pos = [], w = cs()[0], hr = cs()[1], own = new Set(bugsOwned.map(b => b.id)), end = new Map(), G = [], cmp = treeCmp(O.t), at = new Map(), kid = new Set();
 let ya = 30;
-S.rows.forEach((R, r) => R.all.forEach(b => b.pa != null && !S.rows[r - 1]?.all.includes(b) && [b.pa, b.pb].forEach(p => kid.has(p) || kid.set(p, r))));
-const add = it => (items.push(it), map.set(it.r + ":" + it.b.id, it));
-// Tree / Tree H: column g = generation g; a bug with a kid of generation n > its own + 1 gets a copy in column n − 1,
-// so every kid line goes one column right: copy right after the original = full frame + dashed line, farther = dashed frame + grey "G<gen>" on its left;
-// a bug out of the game is crossed on its last copy
-if (view < 2) {
-const last = treeLast(S), alive = new Set((last.adv ? last.all.filter(b => last.adv.has(b.id)) : last.all).map(b => b.id)), end = new Map(), G = [], cmp = treeCmp(O.t), at = new Map();
-byId.forEach(b => (end.set(b.id, b.gen), at.set(b.id, new Set([b.gen])))), byId.forEach(k => k.pa != null && [k.pa, k.pb].forEach(p => end.has(p) && (end.set(p, max(end.get(p), k.gen - 1)), at.get(p).add(k.gen - 1))));
+byId.forEach(b => (end.set(b.id, b.gen), at.set(b.id, new Set([b.gen])))), byId.forEach(k => k.pa != null && [k.pa, k.pb].forEach(p => (end.set(p, max(end.get(p), k.gen - 1)), at.get(p).add(k.gen - 1), kid.add(p + ":" + (k.gen - 1)))));
 byId.forEach(b => at.get(b.id).forEach(g => (G[g] ||= []).push(b)));
 G.forEach((col, g) => {
-const a = pos[g] = view ? 30 + (g - 1) * (w + 40 * d) : ya, out = b => !alive.has(b.id) && end.get(b.id) === g;
-col.sort(cmp), ya += hr + 40 * d, [...col.filter(b => !out(b)), ...col.filter(out)].forEach((b, i) => { const o = out(b), c = 30 + i * ((view ? hr : w) + 6) + (o ? 14 : 0); add({ b, r: g, out: o, end: end.get(b.id) === g, dash: g > b.gen + 1, h: hr, x: view ? a : c, y: view ? c : a }) })
+const a = pos[g] = view ? 30 + (g - 1) * (w + 40 * d) : ya, out = b => !own.has(b.id) && end.get(b.id) === g;
+col.sort(cmp), ya += hr + 40 * d, [...col.filter(b => !out(b)), ...col.filter(out)].forEach((b, i) => {
+const it = { b, r: g, out: out(b), dash: g > b.gen, far: g > b.gen + 1, h: hr };
+if (2 === view) Object.assign(it, { x: 30 + g * 36 * d, y: 24 + i * 22, full: kid.has(b.id + ":" + g) });
+else { const c = 30 + i * ((view ? hr : w) + 6) + (it.out ? 14 : 0); it.x = view ? a : c, it.y = view ? c : a }
+items.push(it), map.set(g + ":" + b.id, it)
 })
-}
-2 === view && cols().forEach((col, r) => col.forEach(([b, out], i) => add({ b, r, out, x: 30 + r * 36 * d, y: 24 + i * 22, full: kid.has(b.id) && kid.get(b.id) <= r + 1 })));
+});
 L = { items, map, pos }
 }
 const inst = (r, id) => L.map.get(r - 1 + ":" + id) || L.map.get(r + ":" + id), on = it => !anc || anc.has(it.b.id);
 // world bounds of the drawing (pan stops at its top-left, Fit fits it)
 function bounds() {
-if (3 === view) return [0, 0, 60 + treeDone(S) * 24 * O.d / 100, 310];
+if (3 === view) return [0, 0, 60 + topGen() * 24 * O.d / 100, 310];
 const [w, h] = view < 2 ? cs() : [10, 10], B = [0, 0, 0, 0];
 L.items.forEach(i => (B[2] = max(B[2], i.x + w), B[3] = max(B[3], i.y + (i.h || h))));
 return B
@@ -367,22 +331,20 @@ function paint() {
 raf = 0;
 const k = dpr(), w = cv.clientWidth, h = cv.clientHeight;
 cv.width !== round(w * k) && (cv.width = round(w * k)), cv.height !== round(h * k) && (cv.height = round(h * k));
-if (L && !busy) { const B = bounds(); V.x = min(max(V.x, 40 - B[2] * V.s), 8 - B[0] * V.s), V.y = min(max(V.y, 40 - B[3] * V.s), 8 - B[1] * V.s) }
+if (L) { const B = bounds(); V.x = min(max(V.x, 40 - B[2] * V.s), 8 - B[0] * V.s), V.y = min(max(V.y, 40 - B[3] * V.s), 8 - B[1] * V.s) }
 const g = cv.getContext("2d");
 g.setTransform(k, 0, 0, k, 0, 0), g.fillStyle = "#000", g.fillRect(0, 0, w, h), g.setTransform(k * V.s, 0, 0, k * V.s, k * V.x, k * V.y);
 el("zl").textContent = round(100 * V.s) + "%", el("leg").style.display = 3 === view ? "" : "none";
-el("step").style.visibility = !busy && inProg() ? "" : "hidden";
-if (busy) return el("sum").textContent = `computing round ${treeDone(S)} / ${O.g}`, draw();
-if (!S || !L) return;
+if (!L) return;
 summary();
 const vx0 = -V.x / V.s, vy0 = -V.y / V.s, vx1 = vx0 + w / V.s, vy1 = vy0 + h / V.s, vis = (x, y, a, b) => x + a > vx0 && x < vx1 && y + b > vy0 && y < vy1;
 if (view < 2) {
 const [cw, ch] = cs();
 g.font = F(9), g.fillStyle = "#666", g.textAlign = "left";
-inProg() && g.fillText(`round ${S.rows.length - 1} · ` + (treePool(S).filter(b => !b.mated).length < 2 ? "done → Next round" : sel.length ? "pick B" : "pick A"), 30, 10);
+g.fillText(sel.length ? "pick B" : "pick A", 30, 10);
 L.pos.forEach((a, r) => view ? g.fillText("G" + r, a, 24) : g.fillText("G" + r, 2, a + 12));
 tree(g, cw);
-L.items.forEach(it => vis(it.x, it.y, cw, it.h) && (g.globalAlpha = on(it) ? 1 : .1, card(g, it.b, it.x, it.y, O.c, { h: it.h, out: it.out, dash: it.dash, lbl: isPool(it) && sel[0] === it.b ? "A" : "" })));
+L.items.forEach(it => vis(it.x, it.y, cw, it.h) && (g.globalAlpha = on(it) ? 1 : .1, card(g, it.b, it.x, it.y, O.c, { h: it.h, out: it.out, dash: it.dash, lbl: sel[0] === it.b ? "A" : "" })));
 g.globalAlpha = 1
 }
 2 === view && lines(g, vis);
@@ -399,67 +361,62 @@ g.setLineDash([]), g.beginPath(), g.moveTo(ex, ey), g.lineTo(ex - k * ux - k * .
 L.items.forEach(it => {
 const o = L.map.get(it.b.gen + ":" + it.b.id);
 it.r === it.b.gen + 1 && o && ln(o, it, "#666", 1, [4, 3]);
-it.dash && (g.globalAlpha = on(it) ? 1 : .1, g.fillStyle = "#666", g.font = F(9), view ? (g.textAlign = "right", g.fillText("G" + it.b.gen, it.x - 4, it.y + it.h / 2 + 3)) : (g.textAlign = "center", g.fillText("G" + it.b.gen, it.x + w / 2, it.y - 4)), g.textAlign = "left");
+// far copy: "G<gen>" shifted out, 3 dashes, then the card
+it.far && (g.globalAlpha = on(it) ? 1 : .1, g.fillStyle = g.strokeStyle = "#666", g.font = F(9), g.lineWidth = 1, g.setLineDash([4, 3]), g.beginPath(), view ? (g.textAlign = "right", g.fillText("G" + it.b.gen, it.x - 25, it.y + it.h / 2 + 3), g.moveTo(it.x - 22, it.y + it.h / 2), g.lineTo(it.x - 4, it.y + it.h / 2)) : (g.textAlign = "center", g.fillText("G" + it.b.gen, it.x + w / 2, it.y - 25), g.moveTo(it.x + w / 2, it.y - 22), g.lineTo(it.x + w / 2, it.y - 4)), g.stroke(), g.setLineDash([]), g.textAlign = "left");
 it.b.pa != null && it.r === it.b.gen && [it.b.pa, it.b.pb].forEach(p => { const pt = L.map.get(it.r - 1 + ":" + p); pt && ln(pt, it, pt.b.gone ? "#555" : morphColor(pt.b.hue), 2) })
 });
 g.setLineDash([]), g.globalAlpha = 1
 }
-// Lines: x = round, y = rank by target; solid = parent → kid, dashed = same bug in the next round
+// Lines: x = generation, y = rank by target; solid = parent → kid, dashed = same bug in its next column
 function lines(g, vis) {
 const d = O.d / 100, mx = "pwr" === O.t ? 60 : 20, A = (...q) => g.globalAlpha = q.every(on) ? 1 : .1;
-g.font = F(9), g.fillStyle = "#666", S.rows.forEach((_, r) => r % 5 || g.fillText("R" + r, 30 + r * 36 * d - 6, 12));
+g.font = F(9), g.fillStyle = "#666", L.pos.forEach((_, r) => g.fillText("G" + r, 30 + r * 36 * d - 6, 12));
 L.items.forEach(it => {
-const nx = L.map.get(it.r + 1 + ":" + it.b.id);
+const nx = L.items.find(q => q.b === it.b && q.r > it.r);
 nx && !it.out && (A(it, nx), g.setLineDash([3, 3]), g.strokeStyle = "#557", g.lineWidth = 1, g.beginPath(), g.moveTo(it.x, it.y), g.lineTo(nx.x, nx.y), g.stroke(), g.setLineDash([]));
-it.b.pa != null && L.map.get(it.r - 1 + ":" + it.b.id) == null && [it.b.pa, it.b.pb].forEach(p => { const pt = inst(it.r, p); pt && pt !== it && (A(it, pt), g.strokeStyle = morphColor(it.b.hue), g.lineWidth = .7, g.beginPath(), g.moveTo(pt.x, pt.y), g.lineTo(it.x, it.y), g.stroke()) })
+it.b.pa != null && it.r === it.b.gen && [it.b.pa, it.b.pb].forEach(p => { const pt = inst(it.r, p); pt && pt !== it && (A(it, pt), g.strokeStyle = morphColor(it.b.hue), g.lineWidth = .7, g.beginPath(), g.moveTo(pt.x, pt.y), g.lineTo(it.x, it.y), g.stroke()) })
 });
 L.items.forEach(it => {
 if (!vis(it.x - 10, it.y - 10, 20, 20)) return;
-const r = 2 + 7 * tgt(it.b) / mx, c = morphColor(it.b.hue);
+const r = 2 + 7 * tgt(it.b) / mx, c = it.b.gone ? "#555" : morphColor(it.b.hue);
 A(it), g.beginPath(), g.arc(it.x, it.y, r, 0, TAU), it.full ? (g.fillStyle = c, g.fill()) : (g.strokeStyle = c, g.lineWidth = 1.2, g.stroke());
 it.out && (g.strokeStyle = "#e33", g.lineWidth = 1.2, g.beginPath(), g.moveTo(it.x - 4, it.y - 4), g.lineTo(it.x + 4, it.y + 4), g.moveTo(it.x + 4, it.y - 4), g.lineTo(it.x - 4, it.y + 4), g.stroke())
 });
 g.globalAlpha = 1
 }
-// Chart: 6 stats (left axis 0–20) and Pwr (right axis 0–60, dashed) of the box after each round
+// Chart: 6 stats (left axis 0–20) and Pwr (right axis 0–60, dashed) of the owned bugs of each generation (none = gap)
 const SC = ["#e44", "#fa4", "#fd4", "#4f8", "#4cf", "#c8f", "#fff"], SER = [...SN, "Pwr"];
 SER.forEach((n, i) => { const b = document.createElement("button"); b.textContent = n, b.style.color = SC[i], b.onclick = () => (hide[i] = !hide[i], b.style.opacity = hide[i] ? .35 : 1, draw()), el("leg").appendChild(b) });
 function chart(g) {
-const d = O.d / 100, G = treeDone(S), X = i => 30 + i * 24 * d, Y0 = 290, Hh = 240, x1 = X(G);
+const d = O.d / 100, G = topGen(), X = i => 30 + i * 24 * d, Y0 = 290, Hh = 240, x1 = X(G);
 g.strokeStyle = "#333", g.lineWidth = 1, g.font = F(9), g.fillStyle = "#777";
 for (let v = 0; v <= 20; v += 5) { const y = Y0 - Hh * v / 20; g.beginPath(), g.moveTo(X(0), y), g.lineTo(x1, y), g.stroke(), g.textAlign = "right", g.fillText(v, X(0) - 4, y + 3), g.textAlign = "left", g.fillText(3 * v, x1 + 4, y + 3) }
-for (let i = 0; i <= G; i += 5) g.textAlign = "center", g.fillText("R" + i, X(i), Y0 + 12);
+for (let i = 1; i <= G; i++) g.textAlign = "center", g.fillText("G" + i, X(i), Y0 + 12);
 const agg = (T, f) => O.agg ? (1 === O.agg ? max(...T.map(f)) : T.reduce((s, b) => s + f(b), 0) / T.length) : f(T[0]);
-const data = Array.from({ length: G + 1 }, (_, i) => { const T = treeTerr(S, i); return [...SK.map(k => agg(T, b => b[k])), agg(T, statSum) / 3] });
-SER.forEach((_, j) => { if (hide[j]) return; g.strokeStyle = SC[j], g.lineWidth = 6 === j ? 2 : 1.3, g.setLineDash(6 === j ? [5, 3] : []), g.beginPath(), data.forEach((v, i) => g[i ? "lineTo" : "moveTo"](X(i), Y0 - Hh * v[j] / 20)), g.stroke() });
+const data = Array.from({ length: G + 1 }, (_, i) => { const T = bugsOwned.filter(b => b.gen === i).sort(treeCmp(O.t)); return T.length ? [...SK.map(k => agg(T, b => b[k])), agg(T, statSum) / 3] : null });
+SER.forEach((_, j) => { if (hide[j]) return; g.strokeStyle = SC[j], g.lineWidth = 6 === j ? 2 : 1.3, g.setLineDash(6 === j ? [5, 3] : []), g.beginPath(), data.forEach((v, i) => v && g[data[i - 1] ? "lineTo" : "moveTo"](X(i), Y0 - Hh * v[j] / 20)), g.stroke() });
 g.setLineDash([]), g.textAlign = "left"
 }
+const topGen = () => max(1, ...bugsOwned.map(b => b.gen));
 function summary() {
-const G = treeDone(S), v = treeTerr(S, G).map(tgt);
-el("sum").textContent = `round ${inProg() ? `${S.rows.length - 1} (kids ${treeLast(S).all.length - treePool(S).length})` : G} · ${O.m} · best ${tLbl()} ${v[0]} · avg ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}`
+const v = bugsOwned.map(tgt).sort((a, b) => b - a);
+el("sum").textContent = `${v.length} bugs · ${O.m} · best ${tLbl()} ${v[0] ?? "-"} · avg ${v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : "-"}`
 }
-// ---- taps: in a running round a tap on a pool bug (not mated) selects A, the tap on B pairs at once; holding a bug shows only it and its ancestors until the next tap ----
-// tree views: only the last copy of a bug can be picked
-const isPool = it => inProg() && (view < 2 ? it.end : it.r === S.rows.length - 2) && treePool(S).includes(it.b);
+// ---- taps: a tap on any card or dot of an owned bug selects A, the tap on another owned bug B pairs at once; holding a bug shows only it and its ancestors until the next tap ----
 function hit(sx, sy) { const x = (sx - V.x) / V.s, y = (sy - V.y) / V.s, w = cs()[0]; return !L ? null : 2 === view ? L.items.find(i => hypot(i.x - x, i.y - y) < 9) : view < 2 ? L.items.find(i => x >= i.x && x <= i.x + w && y >= i.y && y <= i.y + i.h) : null }
 function tap(sx, sy) {
 if (anc) return anc = null, draw();
 const it = hit(sx, sy);
-if (!it || !isPool(it) || it.b.mated) return;
-sel[0] === it.b ? sel = [] : sel.length ? (treeBreed(S, sel[0], it.b), cap(), sel = [], layout()) : sel = [it.b], draw()
+if (!it || !bugsOwned.includes(it.b)) return;
+sel[0] === it.b ? sel = [] : sel.length ? (treeBreed(sel[0], it.b), sel = [], layout()) : sel = [it.b], draw()
 }
 function ancestors(b, s = new Set()) { return s.has(b.id) || (s.add(b.id), [b.pa, b.pb].forEach(p => p != null && byId.get(p) && ancestors(byId.get(p), s))), s }
-// ---- step mode ----
-const act = f => () => { busy || (f(), cap(), sel = [], layout(), draw()) };
-el("ap").onclick = act(() => treeAutoPair(S));
-el("nx").onclick = act(() => (treeEnd(S), treeCur(S)));
-el("ar").onclick = act(() => (treeRound(S), treeCur(S)));
 // ---- zoom and pan (only the drawing area) ----
 const zoomAt = (f, sx, sy) => { const s = clamp(V.s * f, .05, 6); V.x = sx - (sx - V.x) * s / V.s, V.y = sy - (sy - V.y) * s / V.s, V.s = s, draw() };
 el("zi").onclick = () => zoomAt(1.25, cv.clientWidth / 2, cv.clientHeight / 2);
 el("zo").onclick = () => zoomAt(.8, cv.clientWidth / 2, cv.clientHeight / 2);
 el("zf").onclick = () => {
-if (!L || busy) return;
+if (!L) return;
 const [x0, y0, x1, y1] = bounds(), w = cv.clientWidth, h = cv.clientHeight;
 V.s = clamp(min(w / (x1 - x0 + 20), h / (y1 - y0 + 20)), .05, 6), V.x = (w - (x1 + x0) * V.s) / 2, V.y = (h - (y1 + y0) * V.s) / 2, draw()
 };
@@ -480,8 +437,8 @@ const [x, y] = loc(e), dx = x - pan.p[0], dy = y - pan.p[1];
 cv.onpointerup = cv.onpointercancel = e => { if (pan?.hold) return P.delete(e.pointerId), pan = null; clearTimeout(pan?.t); const h = pan?.mv && pan.h, a = h && h[0], dt = a && e.timeStamp - a[2], [x, y] = loc(e); dt > 5 && e.timeStamp - h[h.length - 1][2] < 60 && fling(performance.now(), [(x - a[0]) / dt, (y - a[1]) / dt]); pan && !pan.mv && "pointerup" === e.type && tap(x, y), P.delete(e.pointerId), P.size || (pin = null), pan = null };
 cv.addEventListener("wheel", e => { e.preventDefault(); const [x, y] = loc(e); e.ctrlKey ? zoomAt(Math.exp(-e.deltaY * .01), x, y) : (V.x -= e.deltaX, V.y -= e.deltaY, draw()) }, { passive: !1 });
 new ResizeObserver(draw).observe(el("gen"));
-// reopening the tab takes over what the Breed tab changed (new kids, killed bugs) into the running round
-rebuild(), treeUI = () => { const r = treeLast(S); r.adv ? treeCur(S) : r.all = bugsOwned, layout(), draw() }
+// reopening the tab shows what the Breed tab and the game changed
+ui(), layout(), draw(), treeUI = () => (layout(), draw())
 }
 // ---- Sim tab UI (built on first open): the chosen methods of inherit.js run side by side from the same start bugs ----
 // Each mating pairs the two unmated bugs with the highest Pwr; charts, new bugs per round, log, bug table, full-screen family tree with lab-style parent pick.

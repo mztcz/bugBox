@@ -1,6 +1,6 @@
 // Headless checks (Node, game files via tool-fight-sim load). Usage: node tools/Tool-rodokmen-test.cjs [games] [method ...]
 // 1. equality: computeOffspring(a, b, "game") vs computeOffspring of main v75.53 (commit 5f96f9e), same seed, 1000 pairs: stats and meta (incl. meta.mu) must match; differences are printed, nothing is fixed (game rule)
-// 2. medians: every INHERIT method with the Lab Tree model, box 6, target Pwr, N games; median round reaching Pwr 60 must be 30 ± 2 (game, gameUp, avgShift, embryo2 = ref)
+// 2. medians: every INHERIT method, box 6, target Pwr, N games; round model of the old Lab Tree (rounds, best N stay), median round reaching Pwr 60 must be 30 ± 2 (game, gameUp, avgShift, embryo2 = ref)
 const vm = require("vm"), { execSync } = require("child_process");
 const { load, seed } = require("../.claude/tool-fight-sim.cjs");
 const ctx = load(), n = +process.argv[2] || 300, REF = ["game", "gameUp", "avgShift", "embryo2"], run = s => vm.runInContext(s, ctx);
@@ -19,8 +19,15 @@ for (let i = 1; i <= 1000; i++) {
   x !== y && diff++ < 5 && console.log(`pair ${i}\n  v75.53 ${x}\n  game   ${y}`);
 }
 diff && bad++, console.log(`v75.53 equality: 1000 pairs, differences ${diff} ${diff ? "FAIL" : "OK"}`);
-// 2. Tree model on N fresh T1 game bugs; round in which the best bug first reaches Pwr 60 (cap + 1 = never)
-const treeReach = (sd, N, m, cap = 200) => { seed(sd), run(`bugsOwned = Array.from({ length: ${N} }, () => makeBug(genStats(1)))`); const [start, round, terr, sum, MAX] = run("[treeStart, treeRound, treeTerr, statSum, STAT_SUM_MAX]"), S = start(N, "pwr", m); for (let g = 1; g <= cap; g++) if (round(S), terr(S, g).some(b => sum(b) >= MAX)) return g; return cap + 1 };
+// 2. Round model on N fresh T1 game bugs (best two pair, 1 kid each, the best N stay); round in which the best bug first reaches Pwr 60 (cap + 1 = never)
+const treeReach = (sd, N, m, cap = 200) => {
+  seed(sd), run(`bugsOwned = Array.from({ length: ${N} }, () => makeBug(genStats(1)))`);
+  // bugsOwned = the round's bugs (names of kids avoid them, like in the game)
+  const [co, mk, sum, MAX, start, own] = run("[computeOffspring, makeBug, statSum, STAT_SUM_MAX, bugsOwned, a => bugsOwned = a]"), cmp = (x, y) => sum(y) - sum(x) || y.id - x.id;
+  let box = start.slice();
+  for (let g = 1; g <= cap; g++) { const p = box.sort(cmp), all = own([...p]); for (let i = 0; i + 1 < p.length; i += 2) all.push(mk({ ...co(p[i], p[i + 1], m), wins: 0, losses: 0 })); box = all.sort(cmp).slice(0, N); if (box.some(b => sum(b) >= MAX)) return g }
+  return cap + 1
+};
 const ms = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(run("INHERIT"));
 for (const m of ms) {
   const g = Array.from({ length: n }, (_, i) => treeReach(i + 1, 6, m)).sort((a, b) => a - b), med = g[n >> 1], ok = Math.abs(med - 30) <= 2, ref = REF.includes(m);
