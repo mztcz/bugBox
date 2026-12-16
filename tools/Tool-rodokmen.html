@@ -9,7 +9,7 @@
 <body style="margin:0;height:100vh;display:flex;flex-direction:column;overflow:hidden">
 <!-- the game's Lab screen alone (same ids as index.html); Breed works on the running round of the Tree tab -->
 <div class="screen active" id="s-lab">
-<div id="lab-bar"><span id="lab-tabs"><button class="bt" data-t="breed" onclick="labTab('breed')">Breed</button><button class="bt" data-t="sim" onclick="labTab('sim')">Sim</button><button class="bt" data-t="tree" onclick="labTab('tree')">Tree</button></span><button class="bt" id="bt-unmate">Unmate</button></div>
+<div id="lab-bar"><span id="lab-tabs"><button class="bt" data-t="breed" onclick="labTab('breed')">Breed</button><button class="bt" data-t="tree" onclick="labTab('tree')">Tree</button><button class="bt" data-t="sim" onclick="labTab('sim')">Sim</button></span><button class="bt" id="bt-unmate">Unmate</button></div>
 <div id="lab-sim"></div><div id="lab-tree"></div>
 <div class="lab-layout" id="lab-layout"></div>
 </div>
@@ -41,15 +41,10 @@ Storage.prototype.setItem = Storage.prototype.removeItem = () => {};
 <script>
 // game environment of the tool: Dev Lab, no saving, no screen switching, room for every bug
 dev = 1, boxLv = 3, saveGame = () => 0, showScreen = () => 0, $("bt-unmate").onclick = unmateAll;
-// Breed tab = the game's Lab on the bugs of the Tree's running round: same bug ids, the Tree's method, kids join the round
-const co = computeOffspring, lt = labTab;
-computeOffspring = (a, b, m) => ({ ...co(a, b, m || treeS?.m || "game"), pa: a.id, pb: b.id });
-labTab = t => {
-const S = treeS;
-if (S && "breed" === t) bugsOwned = treeCur(S).all, bid = S.bid;
-else if (S && "breed" === labTabNow) { const r = treeLast(S); r.adv || (r.all = bugsOwned), S.bid = bid }
-lt(t)
-};
+// Breed uses the Tree's method; 6 T1 start bugs (the Tree works live on bugsOwned like in the game)
+const co = computeOffspring;
+computeOffspring = (a, b, m) => co(a, b, m || treeS?.m || "game");
+bugsOwned = Array.from({ length: 6 }, () => makeBug(genStats(1)));
 openLab(), labTab("tree")
 </script>
 </body>
