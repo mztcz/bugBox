@@ -147,13 +147,13 @@ g.font = F(7), g.fillStyle = "#c8f", ab.forEach((id, i) => g.fillText(ABILITIES[
 o.out && (g.strokeStyle = "#e33", g.lineWidth = 2, g.beginPath(), g.moveTo(x + 4, y + 4), g.lineTo(x + w - 4, y + h - 4), g.moveTo(x + w - 4, y + 4), g.lineTo(x + 4, y + h - 4), g.stroke())
 }
 // ---- layout per view: items {b, r, x, y, h, out} in world units; kid = round of the first child of each bug ----
-// column c = all bugs of round c (parents from column c − 1 + kids), those that did not advance (or were killed in the Lab) crossed out
+// Linie: column c = all bugs of round c (parents from column c − 1 + kids), those that did not advance (or were killed in the Lab) crossed out
 function cols() {
 const R = S.rows, cmp = rdCmp(O.t);
 return R.map((row, c) => {
-// running round: its parents are placeholders (dashed outline) among the kids, so the kids' rank shows
-const bs = [...row.all].sort(cmp), out = b => !!(c && row.adv && (!row.adv.has(b.id) || R[c + 1] && !R[c + 1].all.includes(b))), ph = b => !!(c && !row.adv && R[c - 1].all.includes(b));
-return [...bs.filter(b => !out(b)), ...bs.filter(out)].map(b => [b, out(b), ph(b)])
+// running round: its parents are left out of the column (they stay in c − 1)
+const bs = [...row.all].sort(cmp).filter(b => !(c && !row.adv && R[c - 1].all.includes(b))), out = b => !!(c && row.adv && (!row.adv.has(b.id) || R[c + 1] && !R[c + 1].all.includes(b)));
+return [...bs.filter(b => !out(b)), ...bs.filter(out)].map(b => [b, out(b)])
 })
 }
 function layout() {
@@ -163,11 +163,18 @@ const d = O.d / 100, items = [], map = new Map(), kid = new Map(), pos = [], w =
 let ya = 30;
 S.rows.forEach((R, r) => R.all.forEach(b => b.pa != null && !S.rows[r - 1]?.all.includes(b) && [b.pa, b.pb].forEach(p => kid.has(p) || kid.set(p, r))));
 const add = it => (items.push(it), map.set(it.r + ":" + it.b.id, it));
-if (view < 2) C.forEach((col, r) => {
-const a = pos[r] = view ? 30 + r * (w + 40 * d) : ya;
-ya += hr + 40 * d, col.forEach(([b, out, ph], i) => { const c = (view ? 16 : 30) + i * ((view ? hr : w) + 6) + (out ? 14 : 0); add({ b, r, out, ph, h: hr, x: view ? a : c, y: view ? c : a }) })
-});
-2 === view && C.forEach((col, r) => col.filter(q => !q[2]).forEach(([b, out], i) => add({ b, r, out, x: 30 + r * 36 * d, y: 24 + i * 22, full: kid.has(b.id) && kid.get(b.id) <= r + 1 })));
+// Rodokmen / Rodokmen H: column g = generation g; a bug is shown from its generation up to the column before its youngest kid
+// (copies joined by dashed lines), so every kid line goes one column right; a bug out of the game is crossed on its last copy
+if (view < 2) {
+const last = rdLast(S), alive = new Set((last.adv ? last.all.filter(b => last.adv.has(b.id)) : last.all).map(b => b.id)), end = new Map(), G = [], cmp = rdCmp(O.t);
+byId.forEach(b => end.set(b.id, b.gen)), byId.forEach(k => k.pa != null && [k.pa, k.pb].forEach(p => end.has(p) && end.set(p, max(end.get(p), k.gen - 1))));
+byId.forEach(b => { for (let g = b.gen; g <= end.get(b.id); g++) (G[g] ||= []).push(b) });
+G.forEach((col, g) => {
+const a = pos[g] = view ? 30 + (g - 1) * (w + 40 * d) : ya, out = b => !alive.has(b.id) && end.get(b.id) === g;
+col.sort(cmp), ya += hr + 40 * d, [...col.filter(b => !out(b)), ...col.filter(out)].forEach((b, i) => { const o = out(b), c = 30 + i * ((view ? hr : w) + 6) + (o ? 14 : 0); add({ b, r: g, out: o, end: end.get(b.id) === g, h: hr, x: view ? a : c, y: view ? c : a }) })
+})
+}
+2 === view && C.forEach((col, r) => col.forEach(([b, out], i) => add({ b, r, out, x: 30 + r * 36 * d, y: 24 + i * 22, full: kid.has(b.id) && kid.get(b.id) <= r + 1 })));
 L = { items, map, pos }
 }
 const inst = (r, id) => L.map.get(r - 1 + ":" + id) || L.map.get(r + ":" + id), on = it => !anc || anc.has(it.b.id);
@@ -196,9 +203,10 @@ const vx0 = -V.x / V.s, vy0 = -V.y / V.s, vx1 = vx0 + w / V.s, vy1 = vy0 + h / V
 if (view < 2) {
 const [cw, ch] = cs();
 g.font = F(9), g.fillStyle = "#666", g.textAlign = "left";
-L.pos.forEach((a, r) => { const t = "G" + r + (inProg() ? r === S.rows.length - 2 ? " · rodiče: " + (rdPool(S).filter(b => !b.mated).length < 2 ? "hotovo → Další kolo" : sel.length ? "vyber B" : "vyber A") : r === S.rows.length - 1 ? " · děti" : "" : ""); g.fillStyle = "#666", view ? g.fillText(t, a, 10) : g.fillText(t, 2, a + 12) });
+inProg() && g.fillText(`kolo ${S.rows.length - 1} · ` + (rdPool(S).filter(b => !b.mated).length < 2 ? "hotovo → Další kolo" : sel.length ? "vyber B" : "vyber A"), 30, 10);
+L.pos.forEach((a, r) => view ? g.fillText("G" + r, a, 24) : g.fillText("G" + r, 2, a + 12));
 tree(g, cw, ch);
-L.items.forEach(it => vis(it.x, it.y, cw, it.h) && (g.globalAlpha = on(it) ? 1 : .1, it.ph ? (g.strokeStyle = "#444", g.lineWidth = 1, g.setLineDash([4, 3]), g.strokeRect(it.x + .5, it.y + .5, cw - 1, it.h - 1), g.setLineDash([])) : card(g, it.b, it.x, it.y, O.c, { h: it.h, out: it.out, lbl: isPool(it) && sel[0] === it.b ? "A" : "" })));
+L.items.forEach(it => vis(it.x, it.y, cw, it.h) && (g.globalAlpha = on(it) ? 1 : .1, card(g, it.b, it.x, it.y, O.c, { h: it.h, out: it.out, lbl: isPool(it) && sel[0] === it.b ? "A" : "" })));
 g.globalAlpha = 1
 }
 2 === view && lines(g, vis);
@@ -206,18 +214,16 @@ g.globalAlpha = 1
 }
 // Rodokmen lines: parent → child in the parent's colour (2 px); dashed grey = advanced to the next round
 function tree(g, w, h) {
-// parent in the same column (kid bred from a kid of this round in the Lab): curve outside the column
-const a = (p, q) => p.r === q.r ? (view ? [p.x + w, p.y + p.h / 2, q.x + w, q.y + q.h / 2] : [p.x + w / 2, p.y + p.h, q.x + w / 2, q.y + q.h]) : view ? [p.x + w, p.y + p.h / 2, q.x, q.y + q.h / 2] : [p.x + w / 2, p.y + p.h, q.x + w / 2, q.y], ln = (p, q, c, dash, lw) => {
-// gap 3 px at the start, 6 px at the end, arrowhead at the child / next-round card; direction from the curve's control point
-const [x0, y0, x1, y1] = a(p, q), cu = p.r === q.r, o = 14 + .12 * hypot(x1 - x0, y1 - y0), cx = cu ? (view ? x1 + o : (x0 + x1) / 2) : x0, cy = cu ? (view ? (y0 + y1) / 2 : y1 + o) : y0;
-const L = hypot(x1 - cx, y1 - cy), ux = (x1 - cx) / L, uy = (y1 - cy) / L, ex = x1 - 6 * ux, ey = y1 - 6 * uy, k = 3 + 2 * lw, sx = cu ? (view ? 3 : 0) : 3 * ux, sy = cu ? (view ? 0 : 3) : 3 * uy;
-g.globalAlpha = on(p) && on(q) ? 1 : .1, g.strokeStyle = g.fillStyle = c, g.lineWidth = lw, g.setLineDash(dash), g.beginPath(), g.moveTo(x0 + sx, y0 + sy), cu ? g.quadraticCurveTo(cx, cy, ex - k * ux, ey - k * uy) : g.lineTo(ex - k * ux, ey - k * uy), g.stroke();
+const a = (p, q) => view ? [p.x + w, p.y + p.h / 2, q.x, q.y + q.h / 2] : [p.x + w / 2, p.y + p.h, q.x + w / 2, q.y], ln = (p, q, c, dash, lw) => {
+// gap 3 px at the start, 6 px at the end, arrowhead at the kid / next copy
+const [x0, y0, x1, y1] = a(p, q), L = hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, ex = x1 - 6 * ux, ey = y1 - 6 * uy, k = 3 + 2 * lw;
+g.globalAlpha = on(p) && on(q) ? 1 : .1, g.strokeStyle = g.fillStyle = c, g.lineWidth = lw, g.setLineDash(dash), g.beginPath(), g.moveTo(x0 + 3 * ux, y0 + 3 * uy), g.lineTo(ex - k * ux, ey - k * uy), g.stroke();
 g.setLineDash([]), g.beginPath(), g.moveTo(ex, ey), g.lineTo(ex - k * ux - k * .6 * uy, ey - k * uy + k * .6 * ux), g.lineTo(ex - k * ux + k * .6 * uy, ey - k * uy - k * .6 * ux), g.fill()
 };
 L.items.forEach(it => {
 const nx = L.map.get(it.r + 1 + ":" + it.b.id);
-nx && !it.out && ln(it, nx, "#666", [4, 3], 1);
-it.b.pa != null && !L.map.has(it.r - 1 + ":" + it.b.id) && [it.b.pa, it.b.pb].forEach(p => { const pt = inst(it.r, p); pt && pt !== it && ln(pt, it, morphColor(pt.b.hue), [], 2) })
+nx && ln(it, nx, "#666", [4, 3], 1);
+it.b.pa != null && it.r === it.b.gen && [it.b.pa, it.b.pb].forEach(p => { const pt = L.map.get(it.r - 1 + ":" + p); pt && ln(pt, it, morphColor(pt.b.hue), [], 2) })
 });
 g.setLineDash([]), g.globalAlpha = 1
 }
@@ -254,10 +260,11 @@ g.setLineDash([]), g.textAlign = "left"
 function summary() {
 if (!S) return;
 const G = rdDone(S), T = rdTerr(S, G), v = T.map(tgt);
-el("sum").textContent = `G${G} · ${O.m} · nejlepší ${tLbl()} ${v[0]} · průměr ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}${inProg() ? ` · kolo ${S.rows.length - 1}: ${rdLast(S).all.length - rdPool(S).length} dětí` : ""}`
+el("sum").textContent = `kolo ${inProg() ? `${S.rows.length - 1} (dětí ${rdLast(S).all.length - rdPool(S).length})` : G} · ${O.m} · nejlepší ${tLbl()} ${v[0]} · průměr ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}`
 }
-// ---- taps: in a running round a tap on a bug of the parent column selects A / B; holding a bug shows only it and its ancestors until the next tap ----
-const isPool = it => inProg() && it.r === S.rows.length - 2 && rdPool(S).includes(it.b);
+// ---- taps: in a running round a tap on a bug of the pool (not mated) selects A / B; holding a bug shows only it and its ancestors until the next tap ----
+// tree views: only the last copy of a bug can be picked
+const isPool = it => inProg() && (view < 2 ? it.end : it.r === S.rows.length - 2) && rdPool(S).includes(it.b);
 function hit(sx, sy) { const x = (sx - V.x) / V.s, y = (sy - V.y) / V.s, w = cs()[0]; return 2 === view ? L.items.find(i => hypot(i.x - x, i.y - y) < 9) : view < 2 ? L.items.find(i => x >= i.x && x <= i.x + w && y >= i.y && y <= i.y + i.h) : null }
 function tap(sx, sy) {
 if (anc) return anc = null, draw();
