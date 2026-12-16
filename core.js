@@ -1,5 +1,8 @@
-const GAME_VERSION = "75.77";
-const {PI,random,max,min,hypot,sin,cos,atan2,round,abs,sign,pow,floor,ceil}=Math;
+const GAME_VERSION = "75.78";
+const {PI,max,min,hypot,sin,cos,atan2,round,abs,sign,pow,floor,ceil}=Math;
+// random = the game's only random source; rng can be swapped for a seeded one (seedRng, mulberry32), e.g. by the Lab Sim and Tree tabs
+let rng = Math.random;
+const random = () => rng(), seedRng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
 const TAU=2*PI, HALF_PI=PI/2;
 const $ = id => document.getElementById(id);
 function pathPts(g, n, fn) { for (let i = 0; i < n; i++) { const [x, y] = fn(i); i ? g.lineTo(x, y) : g.moveTo(x, y) } }

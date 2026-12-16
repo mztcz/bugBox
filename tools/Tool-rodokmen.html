@@ -1,67 +1,21 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Rodokmen – bugBox tool</title>
 <link rel="stylesheet" href="../style.css">
-<style>
-body{flex:1;display:flex;flex-direction:column;min-height:0;margin:0;overflow:hidden;line-height:1.4}
-#top{background:#0d0d1a;border-bottom:1px solid #2a2a4a;padding:3px 6px;display:flex;flex-direction:column;gap:3px;flex-shrink:0}
-.tr{display:flex;align-items:center;gap:4px;min-width:0}
-.tb{background:#111122;border:1px solid #2a2a4a;color:#ccc;font:inherit;font-size:9px;padding:3px 6px;cursor:pointer;white-space:nowrap}
-.tb.on{border-color:#a4f;color:#fff;background:#221a33}
-.tb:disabled{opacity:.4;cursor:default}
-#sum{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:#888}
-#set{display:none;position:absolute;right:4px;z-index:50;background:#0d0d1a;border:1px solid #3a3a6a;padding:6px 8px;font-size:10px;max-width:calc(100vw - 12px);box-sizing:border-box}
-#set label{display:flex;align-items:center;gap:6px;margin:3px 0;justify-content:space-between}
-#set select,#set input[type=range]{font:inherit;font-size:10px;background:#111;color:#ccc;border:1px solid #333;max-width:150px}
-#gen{flex:1;position:relative;min-height:0}
-#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
-.ov{position:absolute;display:flex;gap:3px;z-index:5;flex-wrap:wrap}
-#bot{background:#0d0d1a;border-top:1px solid #2a2a4a;padding:3px 6px;flex-shrink:0;justify-content:space-between}
-#bot .tb{padding:4px 7px}
-#zl{font-size:9px;color:#888;min-width:30px;text-align:center}
-#leg{left:4px;top:4px;font-size:9px}
-#leg .tb.off{opacity:.35}
-#labtab{flex:1;display:none;flex-direction:column;min-height:0}
-#s-lab{flex:1;display:flex;flex-direction:column;min-height:0}
-</style>
 </head>
-<body>
-<div id="top">
-<div class="tr"><b style="color:#a4f;font-size:10px">RODOKMEN</b><span id="sum"></span><button class="tb" id="bt-new">Nový start</button><button class="tb" id="bt-set">Nastavení ▾</button></div>
-<div class="tr" style="flex-wrap:wrap"><button class="tb on" data-tab="gen">Generace</button><button class="tb" data-tab="lab">Laboratoř</button><span style="width:6px"></span><span id="views"><button class="tb" data-v="0">Rodokmen</button><button class="tb on" data-v="1">Rodokmen H</button><button class="tb" data-v="2">Linie</button><button class="tb" data-v="3">Graf</button></span></div>
-</div>
-<div id="set">
-<label>Šlechtit na <select id="o-t"><option value="pwr">Pwr</option></select></label>
-<label>Brouků v teráriu <span><input type="range" id="o-n" min="4" max="20" value="6"> <b id="o-nv"></b></span></label>
-<label>Generací <span><input type="range" id="o-g" min="10" max="50" value="30"> <b id="o-gv"></b></span></label>
-<label>Metoda <select id="o-m"></select></label>
-<label>Režim <select id="o-auto"><option value="1">Automaticky</option><option value="0">Po krocích</option></select></label>
-<label>Karta <select id="o-c"><option value="0">Vzhled</option><option value="1">Staty</option><option value="2">Vzhled i staty vedle sebe</option><option value="3">Vzhled i staty pod sebou</option></select></label>
-<label>Hustota <span><input type="range" id="o-d" min="25" max="300" step="25" value="100"> <b id="o-dv"></b></span></label>
-<label>Seed <b id="o-seed"></b></label>
-</div>
-<div id="gen">
-<canvas id="cv"></canvas>
-<div class="ov" id="leg" style="display:none"><select id="o-agg" class="tb"><option value="0">nejlepší brouk</option><option value="1">max</option><option value="2">průměr</option></select></div>
-</div>
-<div class="tr" id="bot"><span class="tr" id="step"><button class="tb" id="bt-ap">Auto pár</button><button class="tb" id="bt-nx">Další kolo ▶</button><button class="tb" id="bt-ar">Auto kolo</button></span><span class="tr"><button class="tb" id="bt-zo">−</button><span id="zl"></span><button class="tb" id="bt-zi">+</button><button class="tb" id="bt-zf">Celé</button></span></div>
-<div id="labtab">
-<!-- game Lab markup (ids used by lab.js / cards.js / screens.js) -->
-<div id="s-lab" class="active">
-<div style="text-align:right;padding:4px 12px 0;"><button class="bt" id="bt-unmate">Unmate</button></div>
+<body style="margin:0;height:100vh;display:flex;flex-direction:column;overflow:hidden">
+<!-- the game's Lab screen alone (same ids as index.html); Breed works on the running round of the Tree tab -->
+<div class="screen active" id="s-lab">
+<div id="lab-bar"><span id="lab-tabs"><button class="bt" data-t="breed" onclick="labTab('breed')">Breed</button><button class="bt" data-t="sim" onclick="labTab('sim')">Sim</button><button class="bt" data-t="tree" onclick="labTab('tree')">Tree</button></span><button class="bt" id="bt-unmate">Unmate</button></div>
+<div id="lab-sim"></div><div id="lab-tree"></div>
 <div class="lab-layout" id="lab-layout"></div>
-</div>
 </div>
 <div style="display:none"><span id="lab-money"></span><span id="shop-money"></span><span id="box-money"></span><span id="boo-money"></span><canvas id="box-canvas"></canvas></div>
 <div id="toast"></div>
 <script>
-// seeded Math.random before the game files load: core.js keeps this function as `random`
-let rdS = 1;
-Math.random = () => { rdS = rdS + 0x6D2B79F5 | 0; let t = Math.imul(rdS ^ rdS >>> 15, 1 | rdS); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
-const rdSeed = s => rdS = s | 0;
 // the tool never writes the game's saved data (same origin as the game)
 Storage.prototype.setItem = Storage.prototype.removeItem = () => {};
 </script>
@@ -81,236 +35,22 @@ Storage.prototype.setItem = Storage.prototype.removeItem = () => {};
 <script src="../obst.js"></script>
 <script src="../move.js"></script>
 <script src="../mate.js"></script>
+<script src="../inherit.js"></script>
 <script src="../lab.js"></script>
 <script src="../render.js"></script>
-<script src="rodokmen.js"></script>
 <script>
-(() => {
 // game environment of the tool: Dev Lab, no saving, no screen switching, room for every bug
 dev = 1, boxLv = 3, saveGame = () => 0, showScreen = () => 0, $("bt-unmate").onclick = unmateAll;
-const O = { t: "pwr", n: 6, g: 30, m: "hra", auto: 0, c: 2, d: 125, agg: 0 }, hide = {}, el = id => $(id);
-let seed = 1 + (Date.now() % 1e9), S = null, view = 1, tab = "gen", sel = [], anc = null, L = null;
-const V = { s: 1, x: 8, y: 8 }, cv = el("cv"), dpr = () => devicePixelRatio || 1;
-// ---- settings ----
-SK.forEach(k => el("o-t").add(new Option(k.toUpperCase(), k)));
-Object.entries(RD_METHODS).forEach(([k, M]) => el("o-m").add(new Option(M ? `${k} ${M[2].join("/")}` : "hra (computeOffspring)", k)));
-const ui = () => { el("o-nv").textContent = O.n, el("o-gv").textContent = O.g, el("o-dv").textContent = O.d + " %", el("o-seed").textContent = seed };
-[["o-t", "t"], ["o-n", "n", 1], ["o-g", "g", 1], ["o-m", "m"], ["o-auto", "auto", 1], ["o-c", "c", 1], ["o-d", "d", 1], ["o-agg", "agg", 1]].forEach(([id, k, num]) => {
-const e = el(id); e.value = O[k], e.oninput = () => { O[k] = num ? +e.value : e.value, ui(), "c" === k || "d" === k || "agg" === k ? (layout(), draw()) : rebuild() }
-});
-el("bt-set").onclick = () => { const s = el("set").style; s.display = "block" === s.display ? "none" : "block", s.top = el("top").offsetHeight + "px" };
-el("bt-new").onclick = () => (seed = 1 + floor(Date.now() * 7 % 1e9), rebuild());
-document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
-document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => (view = +b.dataset.v, document.querySelectorAll("[data-v]").forEach(x => x.classList.toggle("on", x === b)), anc = null, layout(), draw()));
-// ---- model ----
-function rebuild() {
-IMG.clear(), S = rdStart(seed, O.n, O.t, O.m), sel = [], anc = null;
-if (O.auto) for (let g = 0; g < O.g; g++) rdRound(S); else rdCur(S);
-ui(), "lab" === tab ? openLab() : (layout(), draw())
-}
-const inProg = () => S && !rdLast(S).adv, byId = new Map();
-// ---- tabs: Laboratoř = the game's Lab on the bugs of the running round ----
-function setTab(t) {
-tab = t, document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-el("gen").style.display = el("bot").style.display = "gen" === t ? "" : "none", el("labtab").style.display = "lab" === t ? "flex" : "none", el("views").style.visibility = "gen" === t ? "" : "hidden";
-if ("lab" === t) rdCur(S), openLab();
-else { const r = rdLast(S); r.adv || (r.all = bugsOwned), sel = [], layout(), draw() }
-}
-// the Lab's Breed uses the chosen method; the child joins the running round through bugsOwned
-computeOffspring = (a, b) => rdChild(a, b, S.m);
-// ---- card ----
-// mode 0 look, 1 stats, 2 look | stats side by side, 3 look over stats: [width, height without abilities]
-const CW = 76, CS = [[CW, 72], [CW, 80], [146, 80], [CW, 125]], IMG = new Map(), MUC = { 0: "#fa4", 1: "#4f8", 2: "#4cf", "-1": "#e44" }, F = px => px + "px 'Share Tech Mono',monospace";
-const tgt = b => rdVal(b, O.t), tLbl = () => "pwr" === O.t ? "Pwr" : O.t.toUpperCase(), cs = () => csOf(O.c);
-// all cards one fixed size: content + room for the most abilities a bug can have (ABIL_MAX)
-const csOf = m => [CS[m][0], CS[m][1] + 9 * ceil(ABIL_MAX / (2 === m ? 4 : 2))];
-function img(b) {
-let c = IMG.get(b.id);
-if (!c) { c = document.createElement("canvas"), c.width = 136, c.height = 92; const g = c.getContext("2d"); g.scale(2, 2), drawMorphCentered(g, b, 68, 46, PI / 4), IMG.set(b.id, c) }
-return c
-}
-// o: out = eliminated, hl = highlighted parent, lbl = A / B
-function card(g, b, x, y, mode, o = {}) {
-const w = csOf(mode)[0], h = o.h || csOf(mode)[1], pa = byId.get(b.pa), pb = byId.get(b.pb), mu = b.meta?.mu || {}, s = statSum(b), ab = b.abilities, n = w > 100 ? 4 : 2, rows = ceil(ab.length / n);
-g.fillStyle = "#0d0d1a", g.fillRect(x, y, w, h), g.lineWidth = 1, g.strokeStyle = o.lbl ? "#c8f" : o.dash ? "#666" : b.mated ? "#644" : "#2a2a4a", g.setLineDash(o.dash && !o.lbl ? [4, 3] : []), g.strokeRect(x + .5, y + .5, w - 1, h - 1), g.setLineDash([]);
-g.textBaseline = "alphabetic", g.textAlign = "left", g.font = F(9), g.fillStyle = "#fff", g.fillText(b.name, x + 3, y + 10, o.lbl ? w - 18 : w - 6);
-o.lbl && (g.fillStyle = "#c8f", g.fillText(o.lbl, x + w - 10, y + 10));
-g.font = F(8), g.fillStyle = TIER_COL[tierOf(s)] || "#888", g.fillText("G" + b.gen, x + 3, y + 20), g.fillStyle = pa && s > statSum(pa) && s > statSum(pb) ? "#4f8" : pa && s < statSum(pa) && s < statSum(pb) ? "#e44" : "#888", g.textAlign = "right", g.fillText(s, x + w - 3, y + 20), g.textAlign = "left";
-1 !== mode && g.drawImage(img(b), x + 4, y + 23, 68, 46);
-const sx = x + (2 === mode ? 70 : 0), sy = y + (3 === mode ? 71 : 26);
-mode && SK.forEach((k, i) => {
-const yy = sy + 9 * i, v = b[k], hi = pa && v > pa[k] && v > pb[k], lo = pa && v < pa[k] && v < pb[k];
-g.font = F(7), g.fillStyle = MUC[mu[k]] || "#888", g.fillText(SN[i], sx + 3, yy + 6), g.fillStyle = "#222", g.fillRect(sx + 20, yy, 38, 6), g.fillStyle = "#cc7722", g.fillRect(sx + 20, yy, 38 * v / 20, 6);
-g.fillStyle = hi ? "#4f8" : lo ? "#e44" : "#ccc", g.textAlign = "right", g.fillText(v, sx + CW - 3, yy + 6), g.textAlign = "left"
-});
-g.font = F(7), g.fillStyle = "#c8f", ab.forEach((id, i) => g.fillText(ABILITIES[id].name, x + 3 + i % n * (w - 6) / n, y + h - 3 - 9 * (rows - 1 - floor(i / n)), (w - 6) / n - 2));
-o.out && (g.strokeStyle = "#e33", g.lineWidth = 2, g.beginPath(), g.moveTo(x + 4, y + 4), g.lineTo(x + w - 4, y + h - 4), g.moveTo(x + w - 4, y + 4), g.lineTo(x + 4, y + h - 4), g.stroke())
-}
-// ---- layout per view: items {b, r, x, y, h, out} in world units; kid = round of the first child of each bug ----
-// Linie: column c = all bugs of round c (parents from column c − 1 + kids), those that did not advance (or were killed in the Lab) crossed out
-function cols() {
-const R = S.rows, cmp = rdCmp(O.t);
-return R.map((row, c) => {
-// running round: its parents are left out of the column (they stay in c − 1)
-const bs = [...row.all].sort(cmp).filter(b => !(c && !row.adv && R[c - 1].all.includes(b))), out = b => !!(c && row.adv && (!row.adv.has(b.id) || R[c + 1] && !R[c + 1].all.includes(b)));
-return [...bs.filter(b => !out(b)), ...bs.filter(out)].map(b => [b, out(b)])
-})
-}
-function layout() {
-if (!S) return;
-byId.clear(), S.rows.forEach(R => R.all.forEach(b => byId.set(b.id, b)));
-const d = O.d / 100, items = [], map = new Map(), kid = new Map(), pos = [], w = cs()[0], C = cols(), hr = cs()[1];
-let ya = 30;
-S.rows.forEach((R, r) => R.all.forEach(b => b.pa != null && !S.rows[r - 1]?.all.includes(b) && [b.pa, b.pb].forEach(p => kid.has(p) || kid.set(p, r))));
-const add = it => (items.push(it), map.set(it.r + ":" + it.b.id, it));
-// Rodokmen / Rodokmen H: column g = generation g; a bug with a kid of generation n > its own + 1 gets a copy in column n − 1,
-// so every kid line goes one column right: copy right after the original = full frame + dashed line, farther = dashed frame + grey "G<gen>" on its left;
-// a bug out of the game is crossed on its last copy
-if (view < 2) {
-const last = rdLast(S), alive = new Set((last.adv ? last.all.filter(b => last.adv.has(b.id)) : last.all).map(b => b.id)), end = new Map(), G = [], cmp = rdCmp(O.t);
-const at = new Map();
-byId.forEach(b => (end.set(b.id, b.gen), at.set(b.id, new Set([b.gen])))), byId.forEach(k => k.pa != null && [k.pa, k.pb].forEach(p => end.has(p) && (end.set(p, max(end.get(p), k.gen - 1)), at.get(p).add(k.gen - 1))));
-byId.forEach(b => at.get(b.id).forEach(g => (G[g] ||= []).push(b)));
-G.forEach((col, g) => {
-const a = pos[g] = view ? 30 + (g - 1) * (w + 40 * d) : ya, out = b => !alive.has(b.id) && end.get(b.id) === g;
-col.sort(cmp), ya += hr + 40 * d, [...col.filter(b => !out(b)), ...col.filter(out)].forEach((b, i) => { const o = out(b), c = 30 + i * ((view ? hr : w) + 6) + (o ? 14 : 0); add({ b, r: g, out: o, end: end.get(b.id) === g, dash: g > b.gen + 1, h: hr, x: view ? a : c, y: view ? c : a }) })
-})
-}
-2 === view && C.forEach((col, r) => col.forEach(([b, out], i) => add({ b, r, out, x: 30 + r * 36 * d, y: 24 + i * 22, full: kid.has(b.id) && kid.get(b.id) <= r + 1 })));
-L = { items, map, pos }
-}
-const inst = (r, id) => L.map.get(r - 1 + ":" + id) || L.map.get(r + ":" + id), on = it => !anc || anc.has(it.b.id);
-// world bounds of the drawing (pan stops at its top-left, Celé fits it)
-function bounds() {
-if (3 === view) return [0, 0, 60 + rdDone(S) * 24 * O.d / 100, 310];
-const [w, h] = view < 2 ? cs() : [10, 10], B = [0, 0, 0, 0];
-L.items.forEach(i => (B[2] = max(B[2], i.x + w), B[3] = max(B[3], i.y + (i.h || h))));
-return B
-}
-// ---- drawing ----
-let raf = 0;
-const draw = () => raf || (raf = requestAnimationFrame(paint));
-function paint() {
-raf = 0;
-const k = dpr(), w = cv.clientWidth, h = cv.clientHeight;
-cv.width !== round(w * k) && (cv.width = round(w * k)), cv.height !== round(h * k) && (cv.height = round(h * k));
-if (L) { const B = bounds(); V.x = min(max(V.x, 40 - B[2] * V.s), 8 - B[0] * V.s), V.y = min(max(V.y, 40 - B[3] * V.s), 8 - B[1] * V.s) }
-const g = cv.getContext("2d");
-g.setTransform(k, 0, 0, k, 0, 0), g.fillStyle = "#000", g.fillRect(0, 0, w, h), g.setTransform(k * V.s, 0, 0, k * V.s, k * V.x, k * V.y);
-el("zl").textContent = round(100 * V.s) + "%", el("leg").style.display = 3 === view ? "" : "none";
-el("step").style.visibility = inProg() ? "" : "hidden";
-summary();
-if (!S) return;
-const vx0 = -V.x / V.s, vy0 = -V.y / V.s, vx1 = vx0 + w / V.s, vy1 = vy0 + h / V.s, vis = (x, y, a, b) => x + a > vx0 && x < vx1 && y + b > vy0 && y < vy1;
-if (view < 2) {
-const [cw, ch] = cs();
-g.font = F(9), g.fillStyle = "#666", g.textAlign = "left";
-inProg() && g.fillText(`kolo ${S.rows.length - 1} · ` + (rdPool(S).filter(b => !b.mated).length < 2 ? "hotovo → Další kolo" : sel.length ? "vyber B" : "vyber A"), 30, 10);
-L.pos.forEach((a, r) => view ? g.fillText("G" + r, a, 24) : g.fillText("G" + r, 2, a + 12));
-tree(g, cw, ch);
-L.items.forEach(it => vis(it.x, it.y, cw, it.h) && (g.globalAlpha = on(it) ? 1 : .1, card(g, it.b, it.x, it.y, O.c, { h: it.h, out: it.out, dash: it.dash, lbl: isPool(it) && sel[0] === it.b ? "A" : "" })));
-g.globalAlpha = 1
-}
-2 === view && lines(g, vis);
-3 === view && chart(g)
-}
-// Rodokmen lines: parent → child in the parent's colour (2 px); dashed grey = advanced to the next round
-function tree(g, w, h) {
-const a = (p, q) => view ? [p.x + w, p.y + p.h / 2, q.x, q.y + q.h / 2] : [p.x + w / 2, p.y + p.h, q.x + w / 2, q.y], ln = (p, q, c, lw, dash = []) => {
-// gap 3 px at the start, 6 px at the end, arrowhead at the kid
-const [x0, y0, x1, y1] = a(p, q), L = hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, ex = x1 - 6 * ux, ey = y1 - 6 * uy, k = 3 + 2 * lw;
-g.globalAlpha = on(p) && on(q) ? 1 : .1, g.strokeStyle = g.fillStyle = c, g.lineWidth = lw, g.setLineDash(dash), g.beginPath(), g.moveTo(x0 + 3 * ux, y0 + 3 * uy), g.lineTo(ex - k * ux, ey - k * uy), g.stroke();
-g.setLineDash([]), g.beginPath(), g.moveTo(ex, ey), g.lineTo(ex - k * ux - k * .6 * uy, ey - k * uy + k * .6 * ux), g.lineTo(ex - k * ux + k * .6 * uy, ey - k * uy - k * .6 * ux), g.fill()
+// Breed tab = the game's Lab on the bugs of the Tree's running round: same bug ids, the Tree's method, kids join the round
+const co = computeOffspring, lt = labTab;
+computeOffspring = (a, b, m) => ({ ...co(a, b, m || treeS?.m || "game"), pa: a.id, pb: b.id });
+labTab = t => {
+const S = treeS;
+if (S && "breed" === t) bugsOwned = treeCur(S).all, bid = S.bid;
+else if (S && "breed" === labTabNow) { const r = treeLast(S); r.adv || (r.all = bugsOwned), S.bid = bid }
+lt(t)
 };
-L.items.forEach(it => {
-const o = L.map.get(it.b.gen + ":" + it.b.id);
-it.r === it.b.gen + 1 && o && ln(o, it, "#666", 1, [4, 3]);
-it.dash && (g.globalAlpha = on(it) ? 1 : .1, g.fillStyle = "#666", g.font = F(9), view ? (g.textAlign = "right", g.fillText("G" + it.b.gen, it.x - 4, it.y + it.h / 2 + 3)) : (g.textAlign = "center", g.fillText("G" + it.b.gen, it.x + w / 2, it.y - 4)), g.textAlign = "left");
-it.b.pa != null && it.r === it.b.gen && [it.b.pa, it.b.pb].forEach(p => { const pt = L.map.get(it.r - 1 + ":" + p); pt && ln(pt, it, morphColor(pt.b.hue), 2) })
-});
-g.setLineDash([]), g.globalAlpha = 1
-}
-// Linie: x = round, y = rank by target; solid = parent → child, dashed = same bug in the next round
-function lines(g, vis) {
-const d = O.d / 100, mx = "pwr" === O.t ? 60 : 20, A = (...q) => g.globalAlpha = q.every(on) ? 1 : .1;
-g.font = F(9), g.fillStyle = "#666", S.rows.forEach((_, r) => r % 5 || g.fillText("G" + r, 30 + r * 36 * d - 6, 12));
-L.items.forEach(it => {
-const nx = L.map.get(it.r + 1 + ":" + it.b.id);
-nx && !it.out && (A(it, nx), g.setLineDash([3, 3]), g.strokeStyle = "#557", g.lineWidth = 1, g.beginPath(), g.moveTo(it.x, it.y), g.lineTo(nx.x, nx.y), g.stroke(), g.setLineDash([]));
-it.b.pa != null && L.map.get(it.r - 1 + ":" + it.b.id) == null && [it.b.pa, it.b.pb].forEach(p => { const pt = inst(it.r, p); pt && pt !== it && (A(it, pt), g.strokeStyle = morphColor(it.b.hue), g.lineWidth = .7, g.beginPath(), g.moveTo(pt.x, pt.y), g.lineTo(it.x, it.y), g.stroke()) })
-});
-L.items.forEach(it => {
-if (!vis(it.x - 10, it.y - 10, 20, 20)) return;
-const r = 2 + 7 * tgt(it.b) / mx, c = morphColor(it.b.hue);
-A(it), g.beginPath(), g.arc(it.x, it.y, r, 0, TAU), it.full ? (g.fillStyle = c, g.fill()) : (g.strokeStyle = c, g.lineWidth = 1.2, g.stroke());
-it.out && (g.strokeStyle = "#e33", g.lineWidth = 1.2, g.beginPath(), g.moveTo(it.x - 4, it.y - 4), g.lineTo(it.x + 4, it.y + 4), g.moveTo(it.x + 4, it.y - 4), g.lineTo(it.x - 4, it.y + 4), g.stroke())
-});
-g.globalAlpha = 1
-}
-// Graf: 6 stats (left axis 0–20) and Pwr (right axis 0–60, dashed) of the terrarium after each round
-const SC = ["#e44", "#fa4", "#fd4", "#4f8", "#4cf", "#c8f", "#fff"], SER = [...SN, "Pwr"];
-SER.forEach((n, i) => { const b = document.createElement("button"); b.className = "tb", b.textContent = n, b.style.color = SC[i], b.onclick = () => (hide[i] = !hide[i], b.classList.toggle("off", !!hide[i]), draw()), el("leg").appendChild(b) });
-function chart(g) {
-const d = O.d / 100, G = rdDone(S), X = i => 30 + i * 24 * d, Y0 = 290, Hh = 240, x1 = X(G);
-g.strokeStyle = "#333", g.lineWidth = 1, g.font = F(9), g.fillStyle = "#777";
-for (let v = 0; v <= 20; v += 5) { const y = Y0 - Hh * v / 20; g.beginPath(), g.moveTo(X(0), y), g.lineTo(x1, y), g.stroke(), g.textAlign = "right", g.fillText(v, X(0) - 4, y + 3), g.textAlign = "left", g.fillText(3 * v, x1 + 4, y + 3) }
-for (let i = 0; i <= G; i += 5) g.textAlign = "center", g.fillText("G" + i, X(i), Y0 + 12);
-const agg = (T, f) => O.agg ? (1 === O.agg ? max(...T.map(f)) : T.reduce((s, b) => s + f(b), 0) / T.length) : f(T[0]);
-const data = Array.from({ length: G + 1 }, (_, i) => { const T = rdTerr(S, i); return [...SK.map(k => agg(T, b => b[k])), agg(T, statSum) / 3] });
-SER.forEach((_, j) => { if (hide[j]) return; g.strokeStyle = SC[j], g.lineWidth = 6 === j ? 2 : 1.3, g.setLineDash(6 === j ? [5, 3] : []), g.beginPath(), data.forEach((v, i) => g[i ? "lineTo" : "moveTo"](X(i), Y0 - Hh * v[j] / 20)), g.stroke() });
-g.setLineDash([]), g.textAlign = "left"
-}
-function summary() {
-if (!S) return;
-const G = rdDone(S), T = rdTerr(S, G), v = T.map(tgt);
-el("sum").textContent = `kolo ${inProg() ? `${S.rows.length - 1} (dětí ${rdLast(S).all.length - rdPool(S).length})` : G} · ${O.m} · nejlepší ${tLbl()} ${v[0]} · průměr ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}`
-}
-// ---- taps: in a running round a tap on a bug of the pool (not mated) selects A / B; holding a bug shows only it and its ancestors until the next tap ----
-// tree views: only the last copy of a bug can be picked
-const isPool = it => inProg() && (view < 2 ? it.end : it.r === S.rows.length - 2) && rdPool(S).includes(it.b);
-function hit(sx, sy) { const x = (sx - V.x) / V.s, y = (sy - V.y) / V.s, w = cs()[0]; return 2 === view ? L.items.find(i => hypot(i.x - x, i.y - y) < 9) : view < 2 ? L.items.find(i => x >= i.x && x <= i.x + w && y >= i.y && y <= i.y + i.h) : null }
-function tap(sx, sy) {
-if (anc) return anc = null, draw();
-const it = hit(sx, sy);
-if (!it || !isPool(it) || it.b.mated) return;
-sel[0] === it.b ? sel = [] : sel.length ? (rdBreed(S, sel[0], it.b), sel = [], layout()) : sel = [it.b], draw()
-}
-function ancestors(b, s = new Set()) { return s.has(b.id) || (s.add(b.id), [b.pa, b.pb].forEach(p => p != null && byId.get(p) && ancestors(byId.get(p), s))), s }
-// ---- step mode ----
-const act = f => () => { f(), sel = [], layout(), draw() };
-el("bt-ap").onclick = act(() => rdAutoPair(S));
-el("bt-nx").onclick = act(() => (rdEnd(S), rdCur(S)));
-el("bt-ar").onclick = act(() => (rdRound(S), rdCur(S)));
-// ---- zoom and pan (only the drawing area) ----
-const zoomAt = (f, sx, sy) => { const s = clamp(V.s * f, .05, 6); V.x = sx - (sx - V.x) * s / V.s, V.y = sy - (sy - V.y) * s / V.s, V.s = s, draw() };
-el("bt-zi").onclick = () => zoomAt(1.25, cv.clientWidth / 2, cv.clientHeight / 2);
-el("bt-zo").onclick = () => zoomAt(.8, cv.clientWidth / 2, cv.clientHeight / 2);
-el("bt-zf").onclick = () => {
-if (!L) return;
-const [x0, y0, x1, y1] = bounds(), w = cv.clientWidth, h = cv.clientHeight;
-V.s = clamp(min(w / (x1 - x0 + 20), h / (y1 - y0 + 20)), .05, 6), V.x = (w - (x1 + x0) * V.s) / 2, V.y = (h - (y1 + y0) * V.s) / 2, draw()
-};
-const P = new Map(); let pan = null, pin = null;
-const loc = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };
-// pan inertia: release speed (px/ms) decays with time constant 300 ms
-let fl = null;
-const fling = (t0, v) => { fl = v; requestAnimationFrame(function st(t) { if (fl !== v) return; const dt = min(50, t - t0); t0 = t, V.x += v[0] * dt, V.y += v[1] * dt, v[0] *= Math.exp(-dt / 300), v[1] *= Math.exp(-dt / 300), draw(), hypot(...v) > .02 ? requestAnimationFrame(st) : fl = null }) };
-cv.onpointerdown = e => { fl = null, cv.setPointerCapture(e.pointerId), P.set(e.pointerId, loc(e)); P.size > 1 ? (pan = null, pin = pinch()) : (pan = { p: loc(e), x: V.x, y: V.y, mv: 0, h: [[...loc(e), e.timeStamp]] }, pan.t = setTimeout((q, it) => q === pan && !q.mv && (it = hit(...q.p)) && (q.hold = 1, anc = ancestors(it.b), draw()), 350, pan)) };
-function pinch() { const [a, b] = [...P.values()]; return { d: hypot(a[0] - b[0], a[1] - b[1]), c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s: V.s, x: V.x, y: V.y } }
-cv.onpointermove = e => {
-if (!P.has(e.pointerId)) return;
-P.set(e.pointerId, loc(e));
-if (pin && P.size > 1) { const q = pinch(), s = clamp(pin.s * q.d / pin.d, .05, 6); V.x = q.c[0] - (pin.c[0] - pin.x) * s / pin.s, V.y = q.c[1] - (pin.c[1] - pin.y) * s / pin.s, V.s = s; return draw() }
-if (!pan || pan.hold) return;
-const [x, y] = loc(e), dx = x - pan.p[0], dy = y - pan.p[1];
-(pan.mv || hypot(dx, dy) > 8) && (pan.mv = 1, V.x = pan.x + dx, V.y = pan.y + dy, draw()), pan.h.push([x, y, e.timeStamp]), pan.h = pan.h.filter(q => e.timeStamp - q[2] < 100)
-};
-cv.onpointerup = cv.onpointercancel = e => { if (pan?.hold) return P.delete(e.pointerId), pan = null; clearTimeout(pan?.t); const h = pan?.mv && pan.h, a = h && h[0], dt = a && e.timeStamp - a[2], [x, y] = loc(e); dt > 5 && e.timeStamp - h[h.length - 1][2] < 60 && fling(performance.now(), [(x - a[0]) / dt, (y - a[1]) / dt]); pan && !pan.mv && "pointerup" === e.type && tap(x, y), P.delete(e.pointerId), P.size || (pin = null), pan = null };
-cv.addEventListener("wheel", e => { e.preventDefault(); const [x, y] = loc(e); e.ctrlKey ? zoomAt(Math.exp(-e.deltaY * .01), x, y) : (V.x -= e.deltaX, V.y -= e.deltaY, draw()) }, { passive: !1 });
-document.addEventListener("gesturestart", e => e.preventDefault());
-new ResizeObserver(draw).observe(el("gen"));
-rebuild()
-})();
+openLab(), labTab("tree")
 </script>
 </body>
 </html>

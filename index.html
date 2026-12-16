@@ -102,7 +102,8 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <span class="money" id="lab-money"></span>
 <div class="nav"><button class="nav-shop bt bt-shop" title="Shop">🛒</button><button class="nav-lab bt" disabled title="Lab">🧬</button><button class="nav-box bt bt-box" title="BugBox">📦</button><button class="warn bt bt-boo" title="Booker">⚔</button><button class="warn bt" disabled title="Leave">🏳️</button></div>
 </div>
-<div style="text-align:right;padding:4px 12px 0;"><button class="bt" id="bt-unmate">Unmate</button></div>
+<div id="lab-bar"><span id="lab-tabs"><button class="bt" data-t="breed" onclick="labTab('breed')">Breed</button><button class="bt" data-t="sim" onclick="labTab('sim')">Sim</button><button class="bt" data-t="tree" onclick="labTab('tree')">Tree</button></span><button class="bt" id="bt-unmate">Unmate</button></div>
+<div id="lab-sim"></div><div id="lab-tree"></div>
 <div class="lab-layout" id="lab-layout">
 </div>
 </div>
@@ -331,6 +332,7 @@ Fight system
 <script src="obst.js"></script>
 <script src="move.js"></script>
 <script src="mate.js"></script>
+<script src="inherit.js"></script>
 <script src="lab.js"></script>
 <script src="boo.js"></script>
 <script src="combatai.js"></script>
