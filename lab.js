@@ -331,7 +331,8 @@ function paint() {
 raf = 0;
 const k = dpr(), w = cv.clientWidth, h = cv.clientHeight;
 cv.width !== round(w * k) && (cv.width = round(w * k)), cv.height !== round(h * k) && (cv.height = round(h * k));
-if (L) { const B = bounds(); V.x = min(max(V.x, 40 - B[2] * V.s), 8 - B[0] * V.s), V.y = min(max(V.y, 40 - B[3] * V.s), 8 - B[1] * V.s) }
+// pan keeps at least 40 px of the drawing on screen (Fit may centre it)
+if (L) { const B = bounds(); V.x = min(max(V.x, 40 - B[2] * V.s), w - 40 - B[0] * V.s), V.y = min(max(V.y, 40 - B[3] * V.s), h - 40 - B[1] * V.s) }
 const g = cv.getContext("2d");
 g.setTransform(k, 0, 0, k, 0, 0), g.fillStyle = "#000", g.fillRect(0, 0, w, h), g.setTransform(k * V.s, 0, 0, k * V.s, k * V.x, k * V.y);
 el("zl").textContent = round(100 * V.s) + "%", el("leg").style.display = 3 === view ? "" : "none";

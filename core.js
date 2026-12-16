@@ -1,4 +1,4 @@
-const GAME_VERSION = "75.81";
+const GAME_VERSION = "75.82";
 const {PI,max,min,hypot,sin,cos,atan2,round,abs,sign,pow,floor,ceil}=Math;
 // random = the game's only random source; rng can be swapped for a seeded one (seedRng, mulberry32), e.g. by the Lab Sim and Tree tabs
 let rng = Math.random;
