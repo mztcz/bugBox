@@ -106,7 +106,7 @@ document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => (view = +b.
 function rebuild() {
 IMG.clear(), S = rdStart(seed, O.n, O.t, O.m), sel = [], anc = null;
 if (O.auto) for (let g = 0; g < O.g; g++) rdRound(S); else rdCur(S);
-ui(), layout(), draw()
+ui(), "lab" === tab ? openLab() : (layout(), draw())
 }
 const inProg = () => S && !rdLast(S).adv, byId = new Map();
 // ---- tabs: Laboratoř = the game's Lab on the bugs of the running round ----
@@ -147,12 +147,12 @@ g.font = F(7), g.fillStyle = "#c8f", ab.forEach((id, i) => g.fillText(ABILITIES[
 o.out && (g.strokeStyle = "#e33", g.lineWidth = 2, g.beginPath(), g.moveTo(x + 4, y + 4), g.lineTo(x + w - 4, y + h - 4), g.moveTo(x + w - 4, y + 4), g.lineTo(x + 4, y + h - 4), g.stroke())
 }
 // ---- layout per view: items {b, r, x, y, h, out} in world units; kid = round of the first child of each bug ----
-// column c = all bugs of round c (parents from column c − 1 + kids), those that did not advance crossed out
+// column c = all bugs of round c (parents from column c − 1 + kids), those that did not advance (or were killed in the Lab) crossed out
 function cols() {
 const R = S.rows, cmp = rdCmp(O.t);
 return R.map((row, c) => {
 // running round: its parents are placeholders (dashed outline) among the kids, so the kids' rank shows
-const bs = [...row.all].sort(cmp), out = b => !!(c && row.adv && !row.adv.has(b.id)), ph = b => !!(c && !row.adv && R[c - 1].all.includes(b));
+const bs = [...row.all].sort(cmp), out = b => !!(c && row.adv && (!row.adv.has(b.id) || R[c + 1] && !R[c + 1].all.includes(b))), ph = b => !!(c && !row.adv && R[c - 1].all.includes(b));
 return [...bs.filter(b => !out(b)), ...bs.filter(out)].map(b => [b, out(b), ph(b)])
 })
 }
@@ -206,10 +206,12 @@ g.globalAlpha = 1
 }
 // Rodokmen lines: parent → child in the parent's colour (2 px); dashed grey = advanced to the next round
 function tree(g, w, h) {
-const a = (p, q) => view ? [p.x + w, p.y + p.h / 2, q.x, q.y + q.h / 2] : [p.x + w / 2, p.y + p.h, q.x + w / 2, q.y], ln = (p, q, c, dash, lw) => {
-// gap 3 px at the start, 6 px at the end, arrowhead at the child / next-round card
-const [x0, y0, x1, y1] = a(p, q), L = hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, ex = x1 - 6 * ux, ey = y1 - 6 * uy, k = 3 + 2 * lw;
-g.globalAlpha = on(p) && on(q) ? 1 : .1, g.strokeStyle = g.fillStyle = c, g.lineWidth = lw, g.setLineDash(dash), g.beginPath(), g.moveTo(x0 + 3 * ux, y0 + 3 * uy), g.lineTo(ex - k * ux, ey - k * uy), g.stroke();
+// parent in the same column (kid bred from a kid of this round in the Lab): curve outside the column
+const a = (p, q) => p.r === q.r ? (view ? [p.x + w, p.y + p.h / 2, q.x + w, q.y + q.h / 2] : [p.x + w / 2, p.y + p.h, q.x + w / 2, q.y + q.h]) : view ? [p.x + w, p.y + p.h / 2, q.x, q.y + q.h / 2] : [p.x + w / 2, p.y + p.h, q.x + w / 2, q.y], ln = (p, q, c, dash, lw) => {
+// gap 3 px at the start, 6 px at the end, arrowhead at the child / next-round card; direction from the curve's control point
+const [x0, y0, x1, y1] = a(p, q), cu = p.r === q.r, o = 14 + .12 * hypot(x1 - x0, y1 - y0), cx = cu ? (view ? x1 + o : (x0 + x1) / 2) : x0, cy = cu ? (view ? (y0 + y1) / 2 : y1 + o) : y0;
+const L = hypot(x1 - cx, y1 - cy), ux = (x1 - cx) / L, uy = (y1 - cy) / L, ex = x1 - 6 * ux, ey = y1 - 6 * uy, k = 3 + 2 * lw, sx = cu ? (view ? 3 : 0) : 3 * ux, sy = cu ? (view ? 0 : 3) : 3 * uy;
+g.globalAlpha = on(p) && on(q) ? 1 : .1, g.strokeStyle = g.fillStyle = c, g.lineWidth = lw, g.setLineDash(dash), g.beginPath(), g.moveTo(x0 + sx, y0 + sy), cu ? g.quadraticCurveTo(cx, cy, ex - k * ux, ey - k * uy) : g.lineTo(ex - k * ux, ey - k * uy), g.stroke();
 g.setLineDash([]), g.beginPath(), g.moveTo(ex, ey), g.lineTo(ex - k * ux - k * .6 * uy, ey - k * uy + k * .6 * ux), g.lineTo(ex - k * ux + k * .6 * uy, ey - k * uy - k * .6 * ux), g.fill()
 };
 L.items.forEach(it => {
