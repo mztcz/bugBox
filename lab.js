@@ -243,13 +243,15 @@ $("lab-layout").style.display = "breed" === t ? "" : "none", $("lab-sim").style.
 const treeVal = (b, t) => "pwr" === t ? statSum(b) : b[t], treeCmp = t => (x, y) => treeVal(y, t) - treeVal(x, t) || statSum(y) - statSum(x) || y.id - x.id;
 const treeBreed = (a, b) => bugsOwned.push(makeBug({ ...computeOffspring(a, b, treeS.m), wins: 0, losses: 0 }));
 // ---- Tree tab UI (built on first open): views Tree (rows = generations), Tree H (columns = generations), Lines (x = generation), Chart ----
+// closes the Tree Settings panel on a tap outside it and its button
+const treeSetShut = e => { const s = $("tr-set"); s && !e.target.closest("#tr-set,#tr-setb") && (s.style.display = "none") };
 function treeOpen() {
 if (treeUI) return treeUI();
-const T = $("lab-tree"), el = id => $("tr-" + id), O = treeS = { t: "pwr", m: "game", c: 2, d: 125, agg: 0 }, hide = {};
+const T = $("lab-tree"), el = id => $("tr-" + id), O = treeS = { t: "pwr", m: "game", c: 2, d: 0, agg: 0 }, hide = {};
 const opt = (id, lbl, inner) => `<label>${lbl} ${inner.replace("<x", `<select id="tr-${id}"`).replace("<r", `<input type="range" id="tr-${id}"`)}</label>`;
 T.innerHTML = `<div class="tr-row"><span id="tr-sum"></span><button id="tr-setb">Settings ▾</button></div>
 <div class="tr-row" id="tr-views"><button data-v="0">Tree</button><button data-v="1" class="card-sel">Tree H</button><button data-v="2">Lines</button><button data-v="3">Chart</button></div>
-<div id="tr-set">${opt("t", "Breed for", '<x><option value="pwr">Pwr</option></select>')}${opt("m", "Method", "<x></select>")}${opt("c", "Card", '<x><option value="0">Look</option><option value="1">Stats</option><option value="2">Look | stats</option><option value="3">Look over stats</option></select>')}${opt("d", "Density", '<span><r min="25" max="300" step="25"> <b id="tr-dv"></b></span>')}</div>
+<div id="tr-set">${opt("t", "Breed for", '<x><option value="pwr">Pwr</option></select>')}${opt("m", "Method", "<x></select>")}${opt("c", "Card", '<x><option value="0">Look</option><option value="1">Stats</option><option value="2">Look | stats</option><option value="3">Look over stats</option></select>')}${opt("d", "Density", '<span><r min="-100" max="100" step="10"> <b id="tr-dv"></b></span>')}</div>
 <div id="tr-gen"><canvas id="tr-cv"></canvas><div id="tr-leg"><select id="tr-agg"><option value="0">best bug</option><option value="1">max</option><option value="2">average</option></select></div></div>
 <div class="tr-row" id="tr-bot"><span></span><span><button id="tr-zo">−</button><span id="tr-zl"></span><button id="tr-zi">+</button><button id="tr-zf">Fit</button></span></div>`;
 let view = 1, sel = [], anc = null, L = null;
@@ -257,12 +259,15 @@ const V = { s: 1, x: 8, y: 8 }, cv = el("cv"), dpr = () => devicePixelRatio || 1
 // ---- settings ----
 SK.forEach(k => el("t").add(new Option(k.toUpperCase(), k)));
 Object.entries(INHERIT).forEach(([k, M]) => el("m").add(new Option(M[3] ? `${M[0]} ${M[3].join("/")}` : M[0], k)));
-const ui = () => el("dv").textContent = O.d + " %";
+// density: slider −100…+100 %, 0 % = spacing 2× (factor 0.25…3.75)
+const ui = () => el("dv").textContent = (O.d > 0 ? "+" : "") + O.d + " %", dz = () => 2 + O.d * .0175;
 [["t"], ["m"], ["c", 1], ["d", 1], ["agg", 1]].forEach(([k, num]) => {
 // method = for the next kids
 const e = el(k); e.value = O[k], e.oninput = () => { O[k] = num ? +e.value : e.value, ui(), layout(), draw() }
 });
 el("setb").onclick = () => { const s = el("set").style; s.display = "block" === s.display ? "none" : "block" };
+// a tap anywhere outside Settings closes it (same handler ref = added once)
+document.addEventListener("pointerdown", treeSetShut, !0);
 el("views").onclick = e => { const b = e.target.closest("[data-v]"); b && (view = +b.dataset.v, el("views").querySelectorAll("button").forEach(x => x.classList.toggle("card-sel", x === b)), anc = null, layout(), draw()) };
 const byId = new Map();
 // ---- card: mode 0 look, 1 stats, 2 look | stats side by side, 3 look over stats: [width, height without abilities] ----
@@ -295,20 +300,20 @@ o.out && (g.strokeStyle = "#e33", g.lineWidth = 2, g.beginPath(), g.moveTo(x + 4
 }
 // ---- layout per view: items {b, r, x, y, h, out} in world units ----
 // column g = generation g (Tree, Tree H, Lines); a bug with a kid of generation n > its own + 1 gets a copy in column n − 1,
-// so every kid line goes one column right; a copy (column > own generation) = dashed frame, a copy farther than the next column also gets "G<gen>" on its left;
+// so every kid line goes one column right; a copy (column > own generation) = dashed frame; a copy with no card of the same bug in the column before gets "G<gen> –" on its left;
 // a bug out of the game (archive) is crossed on its last copy; Lines: full dot = has a kid in the next column
 function layout() {
 byId.clear(), [...bugsOwned, ...bugsGone].forEach(b => byId.set(b.id, b));
 // parent missing from the tree (lost before the archive) = empty "— gone —" card in its place
 [...byId.values()].forEach(k => k.pa != null && [k.pa, k.pb].forEach(p => byId.has(p) || byId.set(p, { id: p, gone: 1, gen: max(1, k.gen - 1), hue: 0, name: "", abilities: [], ...Object.fromEntries(SK.map(s => [s, 0])) })));
-const d = O.d / 100, items = [], map = new Map(), pos = [], w = cs()[0], hr = cs()[1], own = new Set(bugsOwned.map(b => b.id)), end = new Map(), G = [], cmp = treeCmp(O.t), at = new Map(), kid = new Set();
+const d = dz(), items = [], map = new Map(), pos = [], w = cs()[0], hr = cs()[1], own = new Set(bugsOwned.map(b => b.id)), end = new Map(), G = [], cmp = treeCmp(O.t), at = new Map(), kid = new Set();
 let ya = 30;
 byId.forEach(b => (end.set(b.id, b.gen), at.set(b.id, new Set([b.gen])))), byId.forEach(k => k.pa != null && [k.pa, k.pb].forEach(p => (end.set(p, max(end.get(p), k.gen - 1)), at.get(p).add(k.gen - 1), kid.add(p + ":" + (k.gen - 1)))));
 byId.forEach(b => at.get(b.id).forEach(g => (G[g] ||= []).push(b)));
 G.forEach((col, g) => {
 const a = pos[g] = view ? 30 + (g - 1) * (w + 40 * d) : ya, out = b => !own.has(b.id) && end.get(b.id) === g;
 col.sort(cmp), ya += hr + 40 * d, [...col.filter(b => !out(b)), ...col.filter(out)].forEach((b, i) => {
-const it = { b, r: g, out: out(b), dash: g > b.gen, far: g > b.gen + 1, h: hr };
+const it = { b, r: g, out: out(b), dash: g > b.gen, h: hr };
 if (2 === view) Object.assign(it, { x: 30 + g * 36 * d, y: 24 + i * 22, full: kid.has(b.id + ":" + g) });
 else { const c = 30 + i * ((view ? hr : w) + 6) + (it.out ? 14 : 0); it.x = view ? a : c, it.y = view ? c : a }
 items.push(it), map.set(g + ":" + b.id, it)
@@ -319,7 +324,7 @@ L = { items, map, pos }
 const inst = (r, id) => L.map.get(r - 1 + ":" + id) || L.map.get(r + ":" + id), on = it => !anc || anc.has(it.b.id);
 // world bounds of the drawing (pan stops at its top-left, Fit fits it)
 function bounds() {
-if (3 === view) return [0, 0, 60 + topGen() * 24 * O.d / 100, 310];
+if (3 === view) return [0, 0, 60 + topGen() * 24 * dz(), 310];
 const [w, h] = view < 2 ? cs() : [10, 10], B = [0, 0, 0, 0];
 L.items.forEach(i => (B[2] = max(B[2], i.x + w), B[3] = max(B[3], i.y + (i.h || h))));
 return B
@@ -351,7 +356,7 @@ g.globalAlpha = 1
 2 === view && lines(g, vis);
 3 === view && chart(g)
 }
-// Tree lines: parent → kid in the parent's colour (2 px); dashed grey = original → its copy in the next column
+// Tree lines: parent → kid in the parent's colour at 40 % saturation (2 px); dashed grey = the same bug in column n − 1 → its card in column n
 function tree(g, w) {
 const a = (p, q) => view ? [p.x + w, p.y + p.h / 2, q.x, q.y + q.h / 2] : [p.x + w / 2, p.y + p.h, q.x + w / 2, q.y], ln = (p, q, c, lw, dash = []) => {
 // gap 3 px at the start, 6 px at the end, arrowhead at the kid
@@ -360,17 +365,17 @@ g.globalAlpha = on(p) && on(q) ? 1 : .1, g.strokeStyle = g.fillStyle = c, g.line
 g.setLineDash([]), g.beginPath(), g.moveTo(ex, ey), g.lineTo(ex - k * ux - k * .6 * uy, ey - k * uy + k * .6 * ux), g.lineTo(ex - k * ux + k * .6 * uy, ey - k * uy - k * .6 * ux), g.fill()
 };
 L.items.forEach(it => {
-const o = L.map.get(it.b.gen + ":" + it.b.id);
-it.r === it.b.gen + 1 && o && ln(o, it, "#666", 1, [4, 3]);
-// far copy: "G<gen>" shifted out, 3 dashes, then the card
-it.far && (g.globalAlpha = on(it) ? 1 : .1, g.fillStyle = g.strokeStyle = "#666", g.font = F(9), g.lineWidth = 1, g.setLineDash([4, 3]), g.beginPath(), view ? (g.textAlign = "right", g.fillText("G" + it.b.gen, it.x - 25, it.y + it.h / 2 + 3), g.moveTo(it.x - 22, it.y + it.h / 2), g.lineTo(it.x - 4, it.y + it.h / 2)) : (g.textAlign = "center", g.fillText("G" + it.b.gen, it.x + w / 2, it.y - 25), g.moveTo(it.x + w / 2, it.y - 22), g.lineTo(it.x + w / 2, it.y - 4)), g.stroke(), g.setLineDash([]), g.textAlign = "left");
-it.b.pa != null && it.r === it.b.gen && [it.b.pa, it.b.pb].forEach(p => { const pt = L.map.get(it.r - 1 + ":" + p); pt && ln(pt, it, pt.b.gone ? "#555" : morphColor(pt.b.hue), 2) })
+const o = L.map.get(it.r - 1 + ":" + it.b.id);
+o ? ln(o, it, "#666", 1, [4, 3])
+// copy with no card of the same bug in column n − 1: "G<gen> –" on its left (above in Tree)
+: it.dash && (g.globalAlpha = on(it) ? 1 : .1, g.fillStyle = "#666", g.font = F(9), view ? (g.textAlign = "right", g.fillText("G" + it.b.gen + " –", it.x - 3, it.y + it.h / 2 + 3)) : (g.textAlign = "center", g.fillText("G" + it.b.gen + " –", it.x + w / 2, it.y - 4)), g.textAlign = "left");
+it.b.pa != null && it.r === it.b.gen && [it.b.pa, it.b.pb].forEach(p => { const pt = L.map.get(it.r - 1 + ":" + p); pt && ln(pt, it, pt.b.gone ? "#555" : morphColor(pt.b.hue).replace(/,(\d+)%/, (_, v) => "," + round(v * .4) + "%"), 2) })
 });
 g.setLineDash([]), g.globalAlpha = 1
 }
 // Lines: x = generation, y = rank by target; solid = parent → kid, dashed = same bug in its next column
 function lines(g, vis) {
-const d = O.d / 100, mx = "pwr" === O.t ? 60 : 20, A = (...q) => g.globalAlpha = q.every(on) ? 1 : .1;
+const d = dz(), mx = "pwr" === O.t ? 60 : 20, A = (...q) => g.globalAlpha = q.every(on) ? 1 : .1;
 g.font = F(9), g.fillStyle = "#666", L.pos.forEach((_, r) => g.fillText("G" + r, 30 + r * 36 * d - 6, 12));
 L.items.forEach(it => {
 const nx = L.items.find(q => q.b === it.b && q.r > it.r);
@@ -389,7 +394,7 @@ g.globalAlpha = 1
 const SC = ["#e44", "#fa4", "#fd4", "#4f8", "#4cf", "#c8f", "#fff"], SER = [...SN, "Pwr"];
 SER.forEach((n, i) => { const b = document.createElement("button"); b.textContent = n, b.style.color = SC[i], b.onclick = () => (hide[i] = !hide[i], b.style.opacity = hide[i] ? .35 : 1, draw()), el("leg").appendChild(b) });
 function chart(g) {
-const d = O.d / 100, G = topGen(), X = i => 30 + i * 24 * d, Y0 = 290, Hh = 240, x1 = X(G);
+const d = dz(), G = topGen(), X = i => 30 + i * 24 * d, Y0 = 290, Hh = 240, x1 = X(G);
 g.strokeStyle = "#333", g.lineWidth = 1, g.font = F(9), g.fillStyle = "#777";
 for (let v = 0; v <= 20; v += 5) { const y = Y0 - Hh * v / 20; g.beginPath(), g.moveTo(X(0), y), g.lineTo(x1, y), g.stroke(), g.textAlign = "right", g.fillText(v, X(0) - 4, y + 3), g.textAlign = "left", g.fillText(3 * v, x1 + 4, y + 3) }
 for (let i = 1; i <= G; i++) g.textAlign = "center", g.fillText("G" + i, X(i), Y0 + 12);
