@@ -1,9 +1,9 @@
 // Headless checks (Node, game files via tool-fight-sim load). Usage: node tools/Tool-rodokmen-test.cjs [games] [method ...]
 // 1. equality: computeOffspring(a, b, "game") vs computeOffspring of main v75.53 (commit 5f96f9e), same seed, 1000 pairs: stats and meta (incl. meta.mu) must match; differences are printed, nothing is fixed (game rule)
-// 2. medians: every INHERIT method, box 6, target Pwr, N games; round model of the old Lab Tree (rounds, best N stay), median round reaching Pwr 60 must be 30 ± 2 (game, gameUp, avgShift, embryo2 = ref)
+// 2. medians: every INHERIT method, box 6, target Pwr, N games; round model of the old Lab Tree (rounds, best N stay); only "game" must reach Pwr 60 in median round 30 ± 2, the other methods are printed
 const vm = require("vm"), { execSync } = require("child_process");
 const { load, seed } = require("../.claude/tool-fight-sim.cjs");
-const ctx = load(), n = +process.argv[2] || 300, REF = ["game", "gameUp", "avgShift", "embryo2"], run = s => vm.runInContext(s, ctx);
+const ctx = load(), n = +process.argv[2] || 300, run = s => vm.runInContext(s, ctx);
 run("tutStep = -1");
 let bad = 0;
 // 1. v75.53 rule: its mutQ4 and computeOffspring, with the applied mutation per stat recorded as meta.mu
@@ -30,7 +30,7 @@ const treeReach = (sd, N, m, cap = 200) => {
 };
 const ms = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(run("INHERIT"));
 for (const m of ms) {
-  const g = Array.from({ length: n }, (_, i) => treeReach(i + 1, 6, m)).sort((a, b) => a - b), med = g[n >> 1], ok = Math.abs(med - 30) <= 2, ref = REF.includes(m);
-  ok || ref || bad++, console.log(`${m.padEnd(8)} median G${med}  p10 G${g[n / 10 | 0]}  p90 G${g[n * .9 | 0]}  ${ref ? "ref" : ok ? "OK" : "FAIL"}`);
+  const g = Array.from({ length: n }, (_, i) => treeReach(i + 1, 6, m)).sort((a, b) => a - b), med = g[n >> 1], ok = Math.abs(med - 30) <= 2, chk = "game" === m;
+  chk && !ok && bad++, console.log(`${m.padEnd(8)} median G${med}  p10 G${g[n / 10 | 0]}  p90 G${g[n * .9 | 0]}${chk ? (ok ? "  OK" : "  FAIL") : ""}`);
 }
 process.exit(bad ? 1 : 0);

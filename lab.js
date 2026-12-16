@@ -258,7 +258,7 @@ let view = 1, sel = [], anc = null, L = null;
 const V = { s: 1, x: 8, y: 8 }, cv = el("cv"), dpr = () => devicePixelRatio || 1;
 // ---- settings ----
 SK.forEach(k => el("t").add(new Option(k.toUpperCase(), k)));
-Object.entries(INHERIT).forEach(([k, M]) => el("m").add(new Option(M[3] ? `${M[0]} ${M[3].join("/")}` : M[0], k)));
+Object.entries(INHERIT).forEach(([k, M]) => el("m").add(new Option(`${M[0]} ${M[3].join("/")}`, k)));
 // density: slider −100…+100 %, 0 % = spacing 2× (factor 0.25…3.75)
 const ui = () => el("dv").textContent = (O.d > 0 ? "+" : "") + O.d + " %", dz = () => 2 + O.d * .0175;
 [["t"], ["m"], ["c", 1], ["d", 1], ["agg", 1]].forEach(([k, num]) => {
@@ -450,7 +450,7 @@ ui(), layout(), draw(), treeUI = () => (layout(), draw())
 // Each mating pairs the two unmated bugs with the highest Pwr; charts, new bugs per round, log, bug table, full-screen family tree with lab-style parent pick.
 function simOpen() {
 if (simUI) return simUI();
-const R = $("lab-sim"), q = id => $("sm-" + id), MS = Object.keys(INHERIT), COL = {}, PAL = ["#fa4", "#4f8", "#4cf", "#c8f", "#e44", "#fd4", "#f8c", "#8cf", "#cf8", "#fc8", "#aaf", "#8fc", "#f88", "#ccc"];
+const R = $("lab-sim"), q = id => $("sm-" + id), MS = Object.keys(INHERIT), COL = {}, PAL = ["#fa4", "#4f8", "#4cf", "#c8f", "#e44"];
 MS.forEach((m, i) => COL[m] = PAL[i % PAL.length]);
 const sel = (id, vals, d) => `<select id="sm-${id}">${vals.map(v => `<option${v === d ? " selected" : ""}${"max" === v ? ' value="0"' : ""}>${v}</option>`).join("")}</select>`, hb = h => `<button class="sm-q" data-h="${h}">?</button>`;
 R.innerHTML = `<div class="sm-ctl" id="sm-ctl"><label>Method ${sel("cur", MS, "game")}</label>${hb("hM")}<label>Max bugs ${sel("cap", [5, 10, 20, 30, 50, 100, 200], 100)}</label><label>Can mate after ${sel("mat", [0, 1, 2, 3], 0)} rounds</label><label>Mates/round ${sel("nMate", ["max", 1, 2, 3, 4, 5, 6, 8, 10], "max")}</label>
@@ -468,7 +468,7 @@ R.innerHTML = `<div class="sm-ctl" id="sm-ctl"><label>Method ${sel("cur", MS, "g
 <div class="sm-help" id="sm-hT" hidden><p>Family tree of the chosen method. ← Back returns. Zoom with − / + / Fit or pinch. m+, s+, s+10 and ▶ work here too.</p><p>rows = one row per round (inside a round one row per G), or per G, L, Pwr; align left / center / right / crown / mid places a child by its parents. uncrossed = fewer crossing lines. ancestors = the last tapped bug (or the best one) and its ancestors. chain = each round as one line of its children, small dotted boxes = copies of the other parent.</p><p>Tap like the lab (only bugs that have not mated in this round and are mature): 1st tap = parent A, 2nd tap on another bug = parent B. With A and B picked, m+ mates them in this method (the other methods do one automatic mating). A 3rd tap on A or B shows its line back to the start bugs. Faded = cannot mate this round, grey dashed = no longer in the box. Line colour: green = child has higher Pwr than this parent, red = lower, yellow = equal.</p></div><div class="sm-tsc" id="sm-trSc"></div></div>
 <section class="sm-panel"><div class="sm-pt">LOG</div><div class="sm-log" id="sm-log"></div></section>
 <section class="sm-panel sm-pop"><div class="sm-pt">BUGS · sort <span class="sm-seg" id="sm-pSort"><button data-v="n">Name</button><button data-v="G">G</button><button data-v="g">L</button><button data-v="P" class="card-sel">Pwr</button></span></div><div id="sm-pop"></div></section>`;
-let S, SIMS = {}, cmp = new Set(["game", "gameUp", "avgShift", "embryo2"]), cur = "game";
+let S, SIMS = {}, cmp = new Set(Object.keys(INHERIT)), cur = "game";
 // ---- model: one simulation per method on a copy of the game's bugs, each with its own bug ids (from the game's next id) and own random ----
 const scaleOf = (o, s) => max(s, ...SK.map(k => o[k] >= 11 ? 20 : o[k] >= 6 ? 10 : 5));
 const K = () => +q("nMate").value || Infinity, mat = () => +q("mat").value, cap = () => +q("cap").value;
@@ -637,7 +637,7 @@ tNew = 0, tA && tB ? id === tA || id === tB ? (tA = id, tB = 0, tLin = id) : tA 
 };
 q("trC").onchange = () => { q("tree").hidden = !1, q("tbar").append(q("ctlBtns"), q("status")), render() };
 R.querySelectorAll(".sm-q").forEach(b => b.onclick = () => { const h = q(b.dataset.h); h.hidden = !h.hidden });
-q("hM").innerHTML = MS.map(m => { const [n, b, w, p] = INHERIT[m]; return `<p><b style="color:${COL[m]}">${m}</b> ${n}: ${"e" === b ? "each stat from a random parent, −1 / +1 25 % each; two embryos, the higher sum is born" : `base ${{ p: "average, .5 random", n: "average, .5 up", r: "random between the parents", R: "random from min − 1 to max + 1" }[b]}; mutates ${{ 2: "2 random stats", 6: "all 6", xy: "x or y + 1 of z", xyz: "x, y + 1 of z" }[w]}; −1/0/+1/+2 = ${p.join("/")} %`}</p>` }).join("");
+q("hM").innerHTML = MS.map(m => { const [n, b, w, p] = INHERIT[m]; return `<p><b style="color:${COL[m]}">${m}</b> ${n}: base ${{ p: "average, .5 random", r: "random between the parents" }[b]}; mutates ${{ 2: "2 random stats", 6: "all 6", xy: "x or y + 1 of z" }[w]}; −1/0/+1/+2 = ${p.join("/")} %</p>` }).join("");
 q("nbR").onchange = e => { nbR = +e.target.value, render() };
 q("nb").onclick = e => { const c = e.target.closest("[data-c]"); c && (selC = selC === +c.dataset.c ? 0 : +c.dataset.c, render()) };
 // automatic matings stop and the simulation is dropped when the Lab is left or reopened
