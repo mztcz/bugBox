@@ -132,7 +132,7 @@ return c
 // o: out = eliminated, hl = highlighted parent, lbl = A / B
 function card(g, b, x, y, mode, o = {}) {
 const w = csOf(mode)[0], h = o.h || csOf(mode)[1], pa = byId.get(b.pa), pb = byId.get(b.pb), mu = b.meta?.mu || {}, s = statSum(b), ab = b.abilities, n = w > 100 ? 4 : 2, rows = ceil(ab.length / n);
-g.fillStyle = "#0d0d1a", g.fillRect(x, y, w, h), g.lineWidth = 1, g.strokeStyle = o.lbl ? "#c8f" : o.dash ? "#666" : b.mated ? "#644" : "#2a2a4a", g.setLineDash(o.dash && !o.lbl ? [4, 3] : []), g.strokeRect(x + .5, y + .5, w - 1, h - 1), g.setLineDash([]);
+g.fillStyle = "#0d0d1a", g.fillRect(x, y, w, h), g.lineWidth = 1, g.strokeStyle = o.lbl ? "#c8f" : b.mated ? "#644" : "#2a2a4a", g.strokeRect(x + .5, y + .5, w - 1, h - 1);
 g.textBaseline = "alphabetic", g.textAlign = "left", g.font = F(9), g.fillStyle = "#fff", g.fillText(b.name, x + 3, y + 10, o.lbl ? w - 18 : w - 6);
 o.lbl && (g.fillStyle = "#c8f", g.fillText(o.lbl, x + w - 10, y + 10));
 g.font = F(8), g.fillStyle = TIER_COL[tierOf(s)] || "#888", g.fillText("G" + b.gen, x + 3, y + 20), g.fillStyle = pa && s > statSum(pa) && s > statSum(pb) ? "#4f8" : pa && s < statSum(pa) && s < statSum(pb) ? "#e44" : "#888", g.textAlign = "right", g.fillText(s, x + w - 3, y + 20), g.textAlign = "left";
@@ -167,13 +167,11 @@ const add = it => (items.push(it), map.set(it.r + ":" + it.b.id, it));
 // (copies joined by dashed lines), so every kid line goes one column right; a bug out of the game is crossed on its last copy
 if (view < 2) {
 const last = rdLast(S), alive = new Set((last.adv ? last.all.filter(b => last.adv.has(b.id)) : last.all).map(b => b.id)), end = new Map(), G = [], cmp = rdCmp(O.t);
-// bred = "g:id" of the copies with a kid in column g + 1; the others get a dashed frame
-const bred = new Set();
-byId.forEach(b => end.set(b.id, b.gen)), byId.forEach(k => k.pa != null && [k.pa, k.pb].forEach(p => end.has(p) && (end.set(p, max(end.get(p), k.gen - 1)), bred.add(k.gen - 1 + ":" + p))));
+byId.forEach(b => end.set(b.id, b.gen)), byId.forEach(k => k.pa != null && [k.pa, k.pb].forEach(p => end.has(p) && end.set(p, max(end.get(p), k.gen - 1))));
 byId.forEach(b => { for (let g = b.gen; g <= end.get(b.id); g++) (G[g] ||= []).push(b) });
 G.forEach((col, g) => {
 const a = pos[g] = view ? 30 + (g - 1) * (w + 40 * d) : ya, out = b => !alive.has(b.id) && end.get(b.id) === g;
-col.sort(cmp), ya += hr + 40 * d, [...col.filter(b => !out(b)), ...col.filter(out)].forEach((b, i) => { const o = out(b), c = 30 + i * ((view ? hr : w) + 6) + (o ? 14 : 0); add({ b, r: g, out: o, end: end.get(b.id) === g, dash: !bred.has(g + ":" + b.id), h: hr, x: view ? a : c, y: view ? c : a }) })
+col.sort(cmp), ya += hr + 40 * d, [...col.filter(b => !out(b)), ...col.filter(out)].forEach((b, i) => { const o = out(b), c = 30 + i * ((view ? hr : w) + 6) + (o ? 14 : 0); add({ b, r: g, out: o, end: end.get(b.id) === g, h: hr, x: view ? a : c, y: view ? c : a }) })
 })
 }
 2 === view && C.forEach((col, r) => col.forEach(([b, out], i) => add({ b, r, out, x: 30 + r * 36 * d, y: 24 + i * 22, full: kid.has(b.id) && kid.get(b.id) <= r + 1 })));
@@ -208,7 +206,7 @@ g.font = F(9), g.fillStyle = "#666", g.textAlign = "left";
 inProg() && g.fillText(`kolo ${S.rows.length - 1} · ` + (rdPool(S).filter(b => !b.mated).length < 2 ? "hotovo → Další kolo" : sel.length ? "vyber B" : "vyber A"), 30, 10);
 L.pos.forEach((a, r) => view ? g.fillText("G" + r, a, 24) : g.fillText("G" + r, 2, a + 12));
 tree(g, cw, ch);
-L.items.forEach(it => vis(it.x, it.y, cw, it.h) && (g.globalAlpha = on(it) ? 1 : .1, card(g, it.b, it.x, it.y, O.c, { h: it.h, out: it.out, dash: it.dash, lbl: isPool(it) && sel[0] === it.b ? "A" : "" })));
+L.items.forEach(it => vis(it.x, it.y, cw, it.h) && (g.globalAlpha = on(it) ? 1 : .1, card(g, it.b, it.x, it.y, O.c, { h: it.h, out: it.out, lbl: isPool(it) && sel[0] === it.b ? "A" : "" })));
 g.globalAlpha = 1
 }
 2 === view && lines(g, vis);
