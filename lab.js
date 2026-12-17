@@ -193,6 +193,22 @@ src = spans5(u)
 } else if (tierOf(s) === parentTier(labSt.pA, labSt.pB) && s > max(statSum(labSt.pA), statSum(labSt.pB))) src = [...cc.querySelectorAll(".sx")].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.bottom] });
 src.length && confetti(src, lv)
 }
+// chart lines: ls = [{ p: points [x, y] (null = gap), c: colour, w: width, dash }]; a segment lying exactly on a segment of other lines is shifted sideways,
+// so all of them show side by side (width + 0.5 px apart, centred on the true position); a shift change between segments is joined by a short slant
+function sideLines(g, ls) {
+const key = (a, b) => [...a, ...b].map(v => v.toFixed(1)).join(), seg = new Map();
+ls.forEach((l, i) => l.p.forEach((a, j) => { const b = l.p[j + 1]; if (a && b) { const k = key(a, b); seg.has(k) || seg.set(k, []), seg.get(k).push(i) } }));
+ls.forEach((l, i) => {
+let on = 0;
+g.strokeStyle = l.c, g.lineWidth = l.w, g.setLineDash(l.dash || []), g.beginPath();
+l.p.forEach((a, j) => {
+const b = l.p[j + 1];
+if (!a || !b) return void (on = 0);
+const s = seg.get(key(a, b)), dx = b[0] - a[0], dy = b[1] - a[1], d = hypot(dx, dy) || 1, o = (s.indexOf(i) - (s.length - 1) / 2) * (max(...s.map(x => ls[x].w)) + .5);
+g[on ? "lineTo" : "moveTo"](a[0] - dy / d * o, a[1] + dx / d * o), g.lineTo(b[0] - dy / d * o, b[1] + dx / d * o), on = 1
+}), g.stroke()
+}), g.setLineDash([])
+}
 // 5 confetti spans along the bottom edge of an element
 const spans5 = el => { const r = el.getBoundingClientRect(); return [0, 1, 2, 3, 4].map(i => [r.left + r.width * i / 5, r.left + r.width * (i + 1) / 5, r.bottom]) };
 // confetti bursts from screen spans [x0, x1, y], size level lv 1-5; the n-th show of a game uses max n spans
@@ -409,8 +425,7 @@ for (let v = 0; v <= 20; v += 5) { const y = Y0 - Hh * v / 20; g.beginPath(), g.
 for (let i = 1; i <= G; i++) g.textAlign = "center", g.fillText("G" + i, X(i), Y0 + 12);
 const agg = (T, f) => O.agg ? (1 === O.agg ? max(...T.map(f)) : T.reduce((s, b) => s + f(b), 0) / T.length) : f(T[0]);
 const data = Array.from({ length: G + 1 }, (_, i) => { const T = bugsOwned.filter(b => b.gen === i).sort(treeCmp(O.t)); return T.length ? [...SK.map(k => agg(T, b => b[k])), agg(T, statSum) / 3] : null });
-SER.forEach((_, j) => { if (hide[j]) return; g.strokeStyle = SC[j], g.lineWidth = 6 === j ? 2 : 1.3, g.setLineDash(6 === j ? [5, 3] : []), g.beginPath(), data.forEach((v, i) => v && g[data[i - 1] ? "lineTo" : "moveTo"](X(i), Y0 - Hh * v[j] / 20)), g.stroke() });
-g.setLineDash([]), g.textAlign = "left"
+sideLines(g, SER.map((_, j) => ({ p: data.map((v, i) => v && [X(i), Y0 - Hh * v[j] / 20]), c: SC[j], w: 6 === j ? 2 : 1.3, dash: 6 === j && [5, 3], j })).filter(l => !hide[l.j])), g.textAlign = "left"
 }
 const topGen = () => max(1, ...bugsOwned.map(b => b.gen));
 function summary() {
@@ -456,7 +471,7 @@ new ResizeObserver(draw).observe(el("gen"));
 ui(), layout(), draw(), treeUI = () => (layout(), draw())
 }
 // ---- Sim tab UI (built on first open): the chosen methods of inherit.js run side by side from the same start bugs ----
-// Each mating pairs the two unmated bugs with the highest Pwr; charts, new bugs per round, log, bug table, full-screen family tree with lab-style parent pick.
+// Each mating pairs the two unmated bugs with the highest Pwr; charts, new bugs per round, log, bug table.
 function simOpen() {
 if (simUI) return simUI();
 const R = $("lab-sim"), q = id => $("sm-" + id), MS = Object.keys(INHERIT), COL = {}, PAL = ["#fa4", "#4f8", "#4cf", "#c8f", "#e44"];
@@ -464,17 +479,15 @@ MS.forEach((m, i) => COL[m] = PAL[i % PAL.length]);
 const sel = (id, vals, d) => `<select id="sm-${id}">${vals.map(v => `<option${v === d ? " selected" : ""}${"max" === v ? ' value="0"' : ""}>${v}</option>`).join("")}</select>`, hb = h => `<button class="sm-q" data-h="${h}">?</button>`;
 R.innerHTML = `<div class="sm-ctl" id="sm-ctl"><label>Method ${sel("cur", MS, inhNow())}</label>${hb("hM")}<label>Max bugs ${sel("cap", [5, 10, 20, 30, 50, 100, 200], 100)}</label><label>Can mate after ${sel("mat", [0, 1, 2, 3], 0)} rounds</label><label>Mates/round ${sel("nMate", ["max", 1, 2, 3, 4, 5, 6, 8, 10], "max")}</label>
 <div class="sm-seg" id="sm-cmp"></div>
-<label><input type="checkbox" id="sm-showNb" checked>Bug stats</label><label><input type="checkbox" id="sm-showCh" checked>Charts</label><label><input type="checkbox" id="sm-allM">Other methods</label><label><input type="checkbox" id="sm-trC">Tree</label>${hb("h0")}
-<div class="sm-btns" id="sm-ctlBtns"><button id="sm-s1">m+</button><button id="sm-sR">s+</button><button id="sm-s10">s+10</button><button id="sm-play">▶</button>${sel("spd", [1, 3, 10, 30], 3)}<button id="sm-rst">Restart</button></div>
+<label><input type="checkbox" id="sm-showNb" checked>Bug stats</label><label><input type="checkbox" id="sm-showCh" checked>Charts</label><label><input type="checkbox" id="sm-allM">Other methods</label>${hb("h0")}
+<div class="sm-btns"><button id="sm-s1">m+</button><button id="sm-sR">s+</button><button id="sm-s10">s+10</button><button id="sm-play">▶</button>${sel("spd", [1, 3, 10, 30], 3)}<button id="sm-rst">Restart</button></div>
 <div class="sm-help" id="sm-h0" hidden><p>Start: a copy of the game's bugs (Restart takes them again); the Sim never changes the game. Each mating pairs the two unmated bugs with the highest Pwr (stat sum). The child is unmated and can mate in the same round.</p><p>A round ends after the set number of matings, or when fewer than 2 unmated bugs remain. Then all bugs can mate again. Can mate after N rounds: a child born in round R can mate from round R + N.</p><p>Max bugs: mating goes on, and for every new child the weakest bug (lowest Pwr, never the new child) is removed. At 200 bugs the Sim offers to delete the oldest 100.</p><p>m+ = 1 mating. s+ = finish the round. s+10 = 10 whole rounds. ▶ / ■ = start / stop automatic matings. G = generation along the longest line of ancestors (max of parents + 1), L = along the shortest (min of parents + 1).</p><p>The methods marked in the row run in parallel; cards, log and table show the chosen method. Names, looks and abilities follow the game (computeOffspring); only the stats change with the method.</p></div>
 <div class="sm-help" id="sm-hM" hidden></div><div class="sm-status" id="sm-status"></div></div>
 <section class="sm-panel" id="sm-chPanel"><div class="sm-pt">CHARTS · 1 step = <span class="sm-seg" id="sm-xMode"><button data-v="m" class="card-sel">m</button><button data-v="s">s</button></span> · zoom <button id="sm-cO">−</button><button id="sm-cI">+</button><span id="sm-cZ">1×</span> ${hb("hC")}</div>
-<div class="sm-help" id="sm-hC" hidden><p>1 step = m: x = mating number, dotted line = start of a round. 1 step = s: x = round number, each point = state at the end of the round.</p><p>Zoom: pinch with 2 fingers on a chart (or + / −, Ctrl + wheel), drag to move along the x axis. Red line = box full. Other methods: solid = average Pwr, dashed = best Pwr of each method.</p></div>
+<div class="sm-help" id="sm-hC" hidden><p>1 step = m: x = mating number, dotted line = start of a round. 1 step = s: x = round number, each point = state at the end of the round.</p><p>Zoom: pinch with 2 fingers on a chart (or + / −, Ctrl + wheel), drag to move along the x axis. Red line = box full. Other methods: solid = best Pwr, dashed = average Pwr of each method.</p></div>
 <div class="sm-charts"><div><canvas id="sm-c1"></canvas><div class="sm-leg" id="sm-l1"></div></div><div><canvas id="sm-c2"></canvas><div class="sm-leg" id="sm-l2"></div></div><div><canvas id="sm-c3"></canvas><div class="sm-leg" id="sm-l3"></div></div></div></section>
 <section class="sm-panel" id="sm-nbPanel"><div class="sm-pt">NEW BUGS <select id="sm-nbR"></select> ${hb("hN")}</div>
-<div class="sm-help" id="sm-hN" hidden><p>All children of the chosen round. Tap a child: its parents (A left, B right) take its place. Tap again to hide them.</p><p>Right of a stat bar: value, then A or B = the parent the .5 was rounded towards (green = above the parents' average, red = below), then the change from the base (+ or −). One block = 1 stat point.</p></div><div class="sm-nb" id="sm-nb"></div></section>
-<div class="sm-tree" id="sm-tree" hidden><div class="sm-tbar" id="sm-tbar"><button id="sm-trX">← Back</button><button id="sm-zO">−</button><span id="sm-zL">100%</span><button id="sm-zI">+</button><button id="sm-zF">Fit</button>${hb("hT")}<span>view</span><span class="sm-seg" id="sm-tView"><button data-v="r" class="card-sel">rows</button><button data-v="u">uncrossed</button><button data-v="a">ancestors</button><button data-v="c">chain</button></span><span>rows</span><span class="sm-seg" id="sm-tRow"><button data-v="r" class="card-sel">round</button><button data-v="G">G</button><button data-v="g">L</button><button data-v="P">Pwr</button></span><span>align</span><span class="sm-seg" id="sm-tAl"><button data-v="l" class="card-sel">left</button><button data-v="c">center</button><button data-v="p">right</button><button data-v="w">crown</button><button data-v="m">mid</button></span></div>
-<div class="sm-help" id="sm-hT" hidden><p>Family tree of the chosen method. ← Back returns. Zoom with − / + / Fit or pinch. m+, s+, s+10 and ▶ work here too.</p><p>rows = one row per round (inside a round one row per G), or per G, L, Pwr; align left / center / right / crown / mid places a child by its parents. uncrossed = fewer crossing lines. ancestors = the last tapped bug (or the best one) and its ancestors. chain = each round as one line of its children, small dotted boxes = copies of the other parent.</p><p>Tap like the lab (only bugs that have not mated in this round and are mature): 1st tap = parent A, 2nd tap on another bug = parent B. With A and B picked, m+ mates them in this method (the other methods do one automatic mating). A 3rd tap on A or B shows its line back to the start bugs. Faded = cannot mate this round, grey dashed = no longer in the box. Line colour: green = child has higher Pwr than this parent, red = lower, yellow = equal.</p></div><div class="sm-tsc" id="sm-trSc"></div></div>
+<div class="sm-help" id="sm-hN" hidden><p>All children of the chosen round. Tap a child: its parents (A left, B right) take its place. Tap again to hide them.</p><p>Right of a stat bar: value, then A or B = the parent the .5 was rounded towards (green = above the parents' average, red = below), then the change from the base (+ or −). One block = 1 stat point.</p></div><div class="pick-grid" id="sm-nb"></div></section>
 <section class="sm-panel"><div class="sm-pt">LOG</div><div class="sm-log" id="sm-log"></div></section>
 <section class="sm-panel sm-pop"><div class="sm-pt">BUGS · sort <span class="sm-seg" id="sm-pSort"><button data-v="n">Name</button><button data-v="G">G</button><button data-v="g">L</button><button data-v="P" class="card-sel">Pwr</button></span></div><div id="sm-pop"></div></section>`;
 let S, SIMS = {}, cmp = new Set(Object.keys(INHERIT)), cur = inhNow();
@@ -484,7 +497,7 @@ const K = () => +q("nMate").value || Infinity, mat = () => +q("mat").value, cap 
 const unmated = () => S.bugs.filter(b => !b.mated && b.r + mat() <= S.round), canMate = () => S.mates < K() && unmated().length >= 2;
 const runM = () => MS.filter(m => m === cur || cmp.has(m));
 function restart() {
-play(0), tA = tB = tLin = tNew = 0;
+play(0);
 const base = JSON.stringify(bugsOwned.map(b => ({ ...b, mated: 0, r: -9 }))), sd = 1 + floor(Date.now() % 1e9);
 SIMS = {};
 for (const m of MS) {
@@ -516,13 +529,6 @@ c.badge = tierOf(s) > pt ? "▲ NEW TIER" : tierOf(s) === pt && s > max(statSum(
 S.mt.push({ r: S.round, a, b, c }), S.log.push(`#${S.n} R${S.round}: ${a.name} (${statSum(a)}) × ${b.name} (${statSum(b)}) → ${c.name} (${s}) T${tierOf(s)}${c.badge ? " " + c.badge : ""}${c.abilities.length ? " [" + c.abilities.map(i => ABILITIES[i].name).join(", ") + "]" : ""}${rm}`);
 snap(c), canMate() || S.log.push(`End of round ${S.round} (${S.bugs.length} bugs).`)
 }
-const canPick = b => S.bugs.includes(b) && !b.mated && b.r + mat() <= S.round;
-function manual() {
-const [a, b] = [tA, tB].map(id => S.bugs.find(x => x.id === id));
-if (!a || !b || !canPick(a) || !canPick(b)) return;
-for (const m of runM()) S = SIMS[m], m === cur ? (canMate() || newRound(), mate(a, b), tNew = S.bugs.at(-1).id) : step();
-S = SIMS[cur], tA = tB = tLin = 0, cap200(), render()
-}
 function stepAll() { let ok = 1; for (const m of runM()) S = SIMS[m], ok = step() && ok; return S = SIMS[cur], cap200(), ok }
 // 200 bugs in a method: one question for all methods that reached it; yes = each drops its oldest 100, no = not asked again until Restart
 function cap200() {
@@ -538,55 +544,10 @@ let i = 0;
 labBatch(() => { if (!stepAll()) return 0; canMate() && ++i < 500 || (i = 0, k--); return k > 0 }, render)
 }
 // ---- views ----
-let nbR = 0, selC = 0, xm = "m", pSort = "P", tRow = "r", tAl = "l", tView = "r", tA = 0, tB = 0, cz = 1, cp = 1, tm = 0, tLin = 0, tNew = 0, tZ = 1, tW = 1, tH = 1;
-function tree() {
-const born = {}, all = [...S.start, ...S.mt.map(x => (born[x.c.id] = x.r, x.c))], alive = new Set(S.bugs.map(b => b.id)), par = {}, kids = {}, anc = new Set(), NW = 160, NH = 44, CH = 34, CWs = 76, CW = NW + 24, RH = NH + 90, N = [], E = [], at = {};
-S.mt.forEach(x => { par[x.c.id] = [x.a, x.b], [x.a, x.b].forEach(p => (kids[p.id] = kids[p.id] || []).push(x.c)) });
-const up = id => { if (anc.has(id)) return; anc.add(id), (par[id] || []).forEach(p => up(p.id)) }; tLin && up(tLin);
-const pl = (par[tLin] || []).map(p => p.id), add = (b, x, y, cp) => { const n = { b, x, y, cp, w: cp ? CWs : NW, h: cp ? CH : NH }; return N.push(n), cp || (at[b.id] = n), n }, lab = [];
-if ("a" === tView) {
-const root = all.find(b => b.id === (tLin || tA)) || S.bugs.reduce((x, y) => statSum(y) > statSum(x) ? y : x), set = new Set(), xs = { [root.id]: 0 }, walk = b => set.has(b) || (set.add(b), (par[b.id] || []).forEach(walk)); walk(root);
-const list = [...set].sort((a, b) => a.id - b.id); [...list].reverse().forEach(b => (par[b.id] || []).forEach((p, k) => xs[p.id] ??= xs[b.id] + (k ? 1 : -1) * CW / 2));
-list.forEach((b, i) => add(b, xs[b.id], 30 + i * (NH + 40))), lab.push([30 + (list.length - 1) * (NH + 40), "root"]), list.forEach(b => (par[b.id] || []).forEach(p => E.push([at[p.id], at[b.id], "j"])))
-} else if ("c" === tView) {
-let y = 30; lab.push([y, "start"]), S.start.forEach((b, i) => add(b, i * CW, y)), y += NH + 60;
-for (let r = 1; r <= S.round; r++) {
-const ms = S.mt.filter(x => x.r === r); if (!ms.length) continue; lab.push([y, "round " + r]); let prev = null;
-ms.forEach((x, i) => { const c = add(x.c, i * CW, y + CH + 30); [x.a, x.b].filter(p => p !== prev?.b).forEach((p, k) => E.push([add(p, c.x + k * (CWs + 8), y, 1), c, "v"])), prev && [x.a, x.b].includes(prev.b) && E.push([prev, c, "h"]), prev = c }), y += CH + 30 + NH + 80
-}
-} else {
-const key = "r" === tRow ? b => (born[b.id] || 0) * 1e3 + b.gen : { G: b => b.gen, g: b => b.line || b.gen, P: statSum }[tRow];
-const vals = [...new Set(all.map(key))].sort((a, b) => a - b), rows = vals.map(v => all.filter(b => key(b) === v)), idx = {};
-if ("u" === tView) for (let k = 0; k < 6; k++) {
-(k % 2 ? [...rows].reverse() : rows).forEach(row => {
-row.forEach((b, i) => idx[b.id] ??= i);
-const nb = b => (k % 2 ? kids[b.id] || [] : par[b.id] || []).filter(x => idx[x.id] != null).map(x => idx[x.id]), bc = b => { const v = nb(b); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : idx[b.id] };
-row.sort((p, x) => bc(p) - bc(x)).forEach((b, i) => idx[b.id] = i)
-})
-}
-rows.forEach((row, r) => {
-const y = 30 + r * RH, v = vals[r], used = []; let lx = -CW;
-lab.push([y, "r" === tRow ? (r && floor(vals[r - 1] / 1e3) === floor(v / 1e3) ? "" : floor(v / 1e3) ? "round " + floor(v / 1e3) + " · " : "start · ") + "G" + v % 1e3 : { G: "G", g: "L", P: "Pwr" }[tRow] + " " + v]);
-const mid = b => { const ps = (par[b.id] || []).map(p => at[p.id]).filter(Boolean); return ps.length ? ps.reduce((s, p) => s + p.x, 0) / ps.length : null }, c0 = i => (i - (row.length - 1) / 2) * CW, ct = "u" !== tView && tAl;
-if ("w" === ct) return row.map((b, i) => [b, mid(b) ?? c0(i)]).sort((p, x) => p[1] - x[1]).forEach(([b], i) => add(b, c0(i), y));
-row.forEach((b, i) => {
-const ps = (par[b.id] || []).map(p => at[p.id]).filter(Boolean), [m, o] = ps.length > 1 && ps[1].b.gen > ps[0].b.gen ? [ps[1], ps[0]] : ps;
-let x = "m" === ct ? mid(b) ?? c0(i) : "u" === tView || !m ? lx + CW : "l" === tAl ? min(...ps.map(p => p.x)) + CW : "p" === tAl ? max(...ps.map(p => p.x)) + CW : (() => { const lo = min(...N.map(n => n.x)) - CW, hi = max(...N.map(n => n.x)) + CW, cs = o ? [2 * m.x - o.x, 2 * o.x - m.x, (m.x + o.x) / 2] : [m.x]; return cs.find(v => v >= lo && v <= hi && !used.some(u => abs(u - v) < CW)) ?? clamp(cs[0], lo, hi) })();
-for (let k = 1; used.some(u => abs(u - x) < CW); k++) x += "m" === ct ? (k % 2 ? k : -k) * CW : CW;
-used.push(x), lx = max(lx, x), add(b, x, y)
-})
-});
-S.mt.forEach(x => [x.a, x.b].forEach(p => at[p.id] && E.push([at[p.id], at[x.c.id], "j"])))
-}
-const x0 = min(...N.map(n => n.x)); N.forEach(n => n.x += 8 - x0);
-const W = tW = 16 + max(...N.map(n => n.x + n.w)), H = tH = 40 + max(...N.map(n => n.y + n.h)), col = (p, c) => { const a = statSum(p.b), b = statSum(c.b); return b > a ? "#4f8" : b < a ? "#e44" : "#fd4" };
-const ln = ([p, c, t]) => { const on = anc.has(c.b.id), d = "h" === t ? `M${p.x + p.w} ${p.y + p.h / 2}L${c.x} ${c.y + c.h / 2}` : "v" === t ? `M${p.x + p.w / 2} ${p.y + p.h}L${p.x + p.w / 2} ${c.y}` : `M${p.x + p.w / 2} ${p.y + p.h}L${c.x} ${c.y}`; return `<path d="${d}" fill="none" stroke="${tLin && on ? "#4cf" : col(p, c)}" stroke-opacity="${tLin ? on ? 1 : .08 : .7}" stroke-width="${on ? 1.8 : 1.2}"/>` };
-return `<svg width="${W * tZ}" height="${H * tZ}" viewBox="0 0 ${W} ${H}" font-family="'Share Tech Mono',monospace" font-size="10">${lab.map(([y, t]) => `<text x="8" y="${y - 8}" fill="#888">${t}</text>`).join("")}${E.map(ln).join("")}${N.map(({ b, x, y, w, h, cp }) => `<g data-t="${b.id}" style="cursor:pointer"><foreignObject x="${x}" y="${y}" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" class="sm-tn${cp ? " cp" : ""}${b.id === tA ? " sa" : b.id === tB ? " sb" : b.id === tNew ? " on" : pl.includes(b.id) ? " hl" : ""}${!alive.has(b.id) ? " gone" : canPick(b) ? "" : " off"}">${cp ? `<div class="sm-chead"><div class="sm-cname">${b.name}</div><div class="sm-pw"><b>${statSum(b)}</b></div></div>` : head(b)}</div></foreignObject></g>`).join("")}</svg>`
-}
+let nbR = 0, selC = 0, xm = "m", pSort = "P", cz = 1, cp = 1, tm = 0;
 const gl = b => `G${b.gen} L${b.line || b.gen}`;
-const head = (b, fx) => { const s = statSum(b), st = "★".repeat(starsOf(s)); return `<div class="sm-chead"><div class="sm-cname">${b.name}</div><div class="sm-pw">Pwr <b>${s}</b></div></div><div class="sm-cmeta">T${tierOf(s)} · ${gl(b)}${st ? ` <span${fx && "★" === b.badge?.[0] ? ' class="sm-badge"' : ""}>${st}</span>` : ""}${fx && "▲" === b.badge?.[0] ? ` <span class="sm-badge">${b.badge}</span>` : ""}</div>` };
-// bug cards = the game's owned-bug card (bugCard, the Lab card without the kill button: a kill would play a sound and count achievements); kids show markMeta
-const card = (b, pre, lbl) => { const d = bugCard(b, pre); return d.dataset.c = b.id, lbl ? d.insertAdjacentHTML("afterbegin", `<div class="sm-code">PARENT ${lbl}</div>`) : markMeta(d, b), d };
+// bug cards = the game's owned-bug card in the Lab grid (pick-grid; bugCard, the Lab card without the kill button: a kill would play a sound and count achievements); kids show markMeta
+const card = (b, pre, lbl) => { const d = bugCard(b, pre); return d.dataset.c = b.id, lbl ? d.insertAdjacentHTML("afterbegin", `<div class="sm-code">PARENT ${lbl}</div>`) : (d.classList.add("card-meta"), markMeta(d, b)), d };
 function chart(id, legId, yT, series, yMax, yTicks, note) {
 const cv = q(id), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr, cv.height = H * dpr;
 const g = cv.getContext("2d"); g.scale(dpr, dpr);
@@ -598,8 +559,11 @@ const fp = null == S.fullAt ? -1 : "m" === xm ? S.fullAt : ia.findIndex(i => i >
 if (fp >= o && fp <= o + n) { const x = xs(fp) + .5; g.save(), g.globalAlpha = .6, g.strokeStyle = g.fillStyle = "#e44", g.beginPath(), g.moveTo(x, T), g.lineTo(x, H - B), g.stroke(), g.textAlign = x > W - 40 ? "right" : "left", g.fillText("full", x > W - 40 ? x - 3 : x + 3, T + 8), g.restore() }
 g.textAlign = "center"; const st = max(1, ceil(n / 8)); for (let i = o; i <= o + n; i += st) g.fillText(i, xs(i), H - 18);
 g.fillText("m" === xm ? "mating #" : "round #", L + (W - L - Rr) / 2, H - 3), g.textAlign = "left", g.fillText(yT, L, 10);
-series.forEach(([, col, f, dots, hist = S.hist, dash]) => { g.strokeStyle = g.fillStyle = col, g.lineWidth = 1.6, g.setLineDash(dash ? [5, 4] : []), g.beginPath(); let on = 0; idx.forEach((hi, j) => { const i = o + j, v = f(hist[hi] || hist.at(-1)); if (null == v) return; dots ? g.fillRect(xs(i) - 1.5, ys(v) - 1.5, 3, 3) : (on ? g.lineTo(xs(i), ys(v)) : g.moveTo(xs(i), ys(v)), on = 1) }), dots || g.stroke() });
-g.setLineDash([]), q(legId).innerHTML = series.filter(x => x[0]).map(([lab, col]) => `<span><i style="background:${col}"></i>${lab}</span>`).join("") + (note ? `<span>${note}</span>` : "")
+// points of a series (a missing value is skipped, the line goes on); dot series as 3 px squares, line series side by side where they overlap
+const pts = ([, , f, , hist = S.hist]) => idx.map((hi, j) => { const v = f(hist[hi] || hist.at(-1)); return null == v ? null : [xs(o + j), ys(v)] }).filter(Boolean);
+series.forEach(x => x[3] && (g.fillStyle = x[1], pts(x).forEach(([x0, y0]) => g.fillRect(x0 - 1.5, y0 - 1.5, 3, 3))));
+sideLines(g, series.filter(x => !x[3]).map(x => ({ p: pts(x), c: x[1], w: 1.6, dash: x[5] && [5, 4] })));
+q(legId).innerHTML = series.filter(x => x[0]).map(([lab, col]) => `<span><i style="background:${col}"></i>${lab}</span>`).join("") + (note ? `<span>${note}</span>` : "")
 }
 function render() {
 if (!S.hist.length) return q("status").textContent = "Needs bugs in the game.";
@@ -619,7 +583,6 @@ const sM = max(5, ...S.hist.flatMap(x => x.bs)), sY = sM <= 5 ? 5 : sM <= 10 ? 1
 chart("c2", "l2", "stat value of the best bug", SK.map((k, i) => ["best " + SN[i], ["#e44", "#fa4", "#4f8", "#4cf", "#c8f", "#fd4"][i], x => x.bs[i]]), sY, 5 === sY ? [0, 1, 2, 3, 4, 5] : 10 === sY ? [0, 2, 4, 6, 8, 10] : [0, 5, 10, 15, 20]);
 chart("c3", "l3", "number of abilities", [["best bug abil.", "#4f8", x => x.bA], ["avg abil.", "#fa4", x => x.pA], ["child abil.", "#c8f", x => x.cA, 1]], 4, [0, 1, 2, 3, 4])
 }
-[tA, tB] = [tA, tB].filter(id => id && canPick(S.bugs.find(x => x.id === id))).concat(0, 0), tA || (tLin = 0), q("tree").hidden || (q("trSc").innerHTML = tree());
 q("log").textContent = S.log.slice(-60).join("\n"), q("log").scrollTop = 1e9;
 const [sf, sd] = { n: [b => b.id, 1], G: [b => b.gen, -1], g: [b => b.line || b.gen, -1], P: [statSum, -1] }[pSort], sorted = [...S.bugs].sort((x, y) => sd * (sf(x) - sf(y)) || x.id - y.id), pp = {};
 S.mt.forEach(x => pp[x.c.id] = [statSum(x.a), statSum(x.b)]);
@@ -627,24 +590,11 @@ const vs = (b, s, p = pp[b.id]) => p ? s > max(...p) ? ' style="color:#4f8"' : s
 q("pop").innerHTML = `<table><tr><th>Name</th><th>G</th><th>Pwr</th><th>T</th>${SN.map(s => `<th>${s}</th>`).join("")}<th>Abilities</th><th></th></tr>${sorted.map(b => { const s = statSum(b); return `<tr${vs(b, s)}><td>${b.name}</td><td>${gl(b)}</td><td>${s}</td><td>${tierOf(s)}</td>${SK.map(k => `<td>${b[k]}</td>`).join("")}<td class="sm-ab">${b.abilities.map(i => ABILITIES[i].name).join(", ")}</td><td class="sm-mated">${b.mated ? "mated" : ""}</td></tr>` }).join("")}</table>`
 }
 // ---- controls ----
-q("cur").onchange = e => { cur = e.target.value, S = SIMS[cur], tA = tB = tLin = tNew = 0, render() };
+q("cur").onchange = e => { cur = e.target.value, S = SIMS[cur], render() };
 q("cmp").onclick = e => { const b = e.target.closest("[data-m]"); b && (cmp.has(b.dataset.m) ? cmp.delete(b.dataset.m) : cmp.add(b.dataset.m), restart()) };
 q("allM").onchange = render;
 const seg = (id, f) => q(id).onclick = e => { const b = e.target.closest("[data-v]"); b && (q(id).querySelectorAll("button").forEach(x => x.classList.toggle("card-sel", x === b)), f(b.dataset.v), render()) };
-seg("xMode", v => xm = v), seg("pSort", v => pSort = v), seg("tRow", v => tRow = v), seg("tAl", v => tAl = v), seg("tView", v => tView = v);
-const sc = q("trSc"), zoom = z => { z = clamp(z, .1, 4); const f = z / tZ, w = sc.clientWidth, h = sc.clientHeight, l = (sc.scrollLeft + w / 2) * f - w / 2, t = (sc.scrollTop + h / 2) * f - h / 2, v = sc.querySelector("svg"); tZ = z, q("zL").textContent = round(z * 100) + "%", v && (v.setAttribute("width", tW * z), v.setAttribute("height", tH * z)), sc.scrollLeft = l, sc.scrollTop = t };
-q("zI").onclick = () => zoom(tZ * 1.25), q("zO").onclick = () => zoom(tZ / 1.25), q("zF").onclick = () => zoom(min(sc.clientWidth / tW, sc.clientHeight / tH));
-let pz = null; const td = e => hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-sc.addEventListener("touchstart", e => { 2 === e.touches.length && (pz = [td(e), tZ]) }, { passive: !0 });
-sc.addEventListener("touchmove", e => { pz && 2 === e.touches.length && (e.preventDefault(), zoom(pz[1] * td(e) / pz[0])) }, { passive: !1 });
-sc.addEventListener("touchend", e => { e.touches.length < 2 && (pz = null) });
-sc.addEventListener("wheel", e => { e.ctrlKey && (e.preventDefault(), zoom(tZ * (e.deltaY < 0 ? 1.1 : 1 / 1.1))) }, { passive: !1 });
-q("trX").onclick = () => { q("tree").hidden = !0, q("trC").checked = !1, q("ctl").insertBefore(q("ctlBtns"), q("h0")), q("ctl").append(q("status")) };
-sc.onclick = e => {
-const g = e.target.closest("[data-t]"), id = g ? +g.dataset.t : 0, ok = id && canPick(S.bugs.find(x => x.id === id));
-tNew = 0, tA && tB ? id === tA || id === tB ? (tA = id, tB = 0, tLin = id) : tA = tB = tLin = 0 : tA ? id === tA ? tLin = id : ok ? (tB = id, tLin = 0) : tA = tLin = 0 : ok && (tA = id), render()
-};
-q("trC").onchange = () => { q("tree").hidden = !1, q("tbar").append(q("ctlBtns"), q("status")), render() };
+seg("xMode", v => xm = v), seg("pSort", v => pSort = v);
 R.querySelectorAll(".sm-q").forEach(b => b.onclick = () => { const h = q(b.dataset.h); h.hidden = !h.hidden });
 q("hM").innerHTML = MS.map(m => { const [n, b, w, p] = INHERIT[m]; return `<p><b style="color:${COL[m]}">${m}</b> ${n}: base ${{ p: "average, .5 random", r: "random between the parents" }[b]}; mutates ${{ 2: "2 random stats", 6: "all 6", xy: "x or y + 1 of z" }[w]}; −2/−1/0/+1/+2 = ${p.join("/")} %</p>` }).join("");
 q("nbR").onchange = e => { nbR = +e.target.value, render() };
@@ -662,7 +612,7 @@ cv.onpointerup = cv.onpointercancel = e => { ptr.delete(e.pointerId), g0 = gest(
 cv.onpointermove = e => { if (!ptr.has(e.pointerId)) return; set(e); const g = gest(); if (!g0 || g.n !== g0.n) return void (g0 = g); 2 === g.n && g0.d > 10 ? cZoom(g0.z * g.d / g0.d) : 1 === g.n && cN > cWn && (cp = clamp(g0.p - (g.x - g0.x) / (cv.clientWidth - 38) * (cWn - 1) / (cN - cWn), 0, 1), render()) };
 cv.addEventListener("wheel", e => { e.ctrlKey && (e.preventDefault(), cZoom(cz * (e.deltaY < 0 ? 1.2 : 1 / 1.2))) }, { passive: !1 })
 });
-q("s1").onclick = () => tA && tB ? manual() : (stepAll(), render()), q("s10").onclick = () => nextRound(10), q("sR").onclick = () => nextRound(1);
+q("s1").onclick = () => (stepAll(), render()), q("s10").onclick = () => nextRound(10), q("sR").onclick = () => nextRound(1);
 q("rst").onclick = restart, q("mat").onchange = q("cap").onchange = q("nMate").onchange = q("showNb").onchange = q("showCh").onchange = render;
 restart();
 for (let i = 0; i < 3; i++) stepAll();

@@ -93,11 +93,17 @@ const dpr = window.devicePixelRatio || 1, k = boxK(), rect = boxCv.getBoundingCl
 keep = ecsQuery("combat").length, ar = clamp(W / H, BOX_RATIO_MIN, BOX_RATIO_MAX), FW = keep ? boxLW / k : Math.sqrt(BOX_AREA * ar), FH = keep ? boxLH / k : BOX_AREA / FW;
 boxB = min(W / FW, H / FH), boxLW = k * FW, boxLH = k * FH, boxCv.width = floor(W * dpr), boxCv.height = floor(H * dpr), boxView(boxZ, boxLW / 2, boxLH / 2)
 }
-// view zoom z around the world point cx cy (kept inside the box; a box smaller than the view stays centred); pinch (input.js) and the zoom slider
-function boxView(z, cx, cy) {
+// view zoom z around the world point cx cy (kept inside the box unless free; a box smaller than the view stays centred); pinch (input.js), the zoom slider and boxFollow
+function boxView(z, cx, cy, free) {
 const dpr = window.devicePixelRatio || 1, vw = boxCv.width / dpr / (boxS = boxB * (boxZ = clamp(z, 1, 4))), vh = boxCv.height / dpr / boxS, f = dpr * boxS;
-camX = vw >= boxLW ? boxLW / 2 : clamp(cx, vw / 2, boxLW - vw / 2), camY = vh >= boxLH ? boxLH / 2 : clamp(cy, vh / 2, boxLH - vh / 2);
+camX = free ? cx : vw >= boxLW ? boxLW / 2 : clamp(cx, vw / 2, boxLW - vw / 2), camY = free ? cy : vh >= boxLH ? boxLH / 2 : clamp(cy, vh / 2, boxLH - vh / 2);
 boxOX = vw / 2 - camX, boxOY = vh / 2 - camY, boxCx.setTransform(f, 0, 0, f, f * boxOX, f * boxOY), $("box-zoom").value = boxZ
+}
+// zoom above 1×: the view keeps the focused bug or young in its centre (also beyond the box edge); zoom 1× and a bug dragged in the peaceful box: no follow
+function boxFollow() {
+if (boxZ <= 1 || !inspected || drag && !drag.fix) return;
+const e = ecsQuery("pos").find(e => (C.bug.get(e) || C.young.get(e)?.bug) === inspected), p = e != null && C.pos.get(e);
+p && boxView(boxZ, p.x, p.y, 1)
 }
 let boxW0 = 0, boxH0 = 0, boxC0 = !1;
 function rescaleBox() {

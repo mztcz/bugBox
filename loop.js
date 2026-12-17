@@ -6,7 +6,8 @@ slowT = 0; // real ms left of the last-kill slow motion (0.3×)
 // screen shake of the box canvas (panic, last kill)
 const shake = () => (boxCv.classList.remove("shake"), void boxCv.offsetWidth, boxCv.classList.add("shake"), setTimeout(() => boxCv.classList.remove("shake"), 500));
 function drawBoxBackdrop() {
-boxCx.clearRect(-boxOX, -boxOY, boxLW + 2 * boxOX, boxLH + 2 * boxOY);
+// whole canvas (a following zoom view may show beyond the box edge)
+boxCx.save(), boxCx.setTransform(1, 0, 0, 1, 0, 0), boxCx.clearRect(0, 0, boxCv.width, boxCv.height), boxCx.restore();
 if (bgOn && combatState && 3 !== bugTheme && drawBg()) return;
 boxCx.fillStyle = "#0a0809", boxCx.fillRect(0, 0, boxLW, boxLH), boxCx.fillStyle = "#120f0a";
 for (let i = 0; i < boxLW; i += 8)
@@ -27,7 +28,7 @@ while (tickDebt >= 1 && guard++ < MAX_STEPS_PER_FRAME) {
 tickDebt -= 1, tick(COMBAT_STEP_MS, combatState), combatState && fightMs >= 0 && checkFightEnd();
 }
 if (guard >= MAX_STEPS_PER_FRAME) tickDebt = 0;
-sysAnimPhase(), syncHud();
+sysAnimPhase(), syncHud(), boxFollow();
 sysRender(combatState);
 // small box frame last, so bugs at the edge never cover it
 boxK() < 1 && (boxCx.strokeStyle = combatState ? "#fa4" : "#4cf", boxCx.lineWidth = 2, boxCx.strokeRect(-1, -1, boxLW + 2, boxLH + 2))

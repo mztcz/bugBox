@@ -151,7 +151,8 @@ boxCx.strokeStyle = VIS_COL, boxCx.lineWidth = 1.5, boxCx.stroke()
 if (inCombat && sci("dmg")) {
 boxCx.textAlign = "center", boxCx.font = "bold 9px 'Courier New'";
 dmgPops.forEach(d => {
-boxCx.save(), boxCx.globalAlpha = max(0, min(1, d.t));
+// fully visible, fades out in the last 0.4 s (t runs 1 → 0 in 1.6 s)
+boxCx.save(), boxCx.globalAlpha = clamp(d.t * 4, 0, 1);
 boxCx.fillStyle = d.team === 0 ? "#f66" : "#4cf";
 boxCx.fillText(round(d.amount), d.p.x + d.x, d.p.y + d.y);
 boxCx.restore()
