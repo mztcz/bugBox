@@ -23,3 +23,11 @@ const z = "xy" === how ? shuf(SK.slice()).sort((x, y) => a[y] + b[y] - a[x] - b[
 .forEach(k => { const v = clamp(st[k] + inhMut(q), 1, 20); mu[k] = v - st[k], st[k] = v });
 return capSum(st), { st, mu, base: bs }
 }
+// possible child stat range [min, max] per stat of a and b by method m (Lab: −x +y next to the selected parents' bars); capSum can lower a stat to 60 − the other stats' max
+function inheritRange(a, b, m = "game") {
+const [, base, how, q] = INHERIT[m], mi = q.findIndex(v => v) - 2, ma = 2 - [...q].reverse().findIndex(v => v), r = {};
+SK.forEach(k => { const s = a[k] + b[k], lo = "r" === base ? min(a[k], b[k]) : floor(s / 2), hi = "r" === base ? max(a[k], b[k]) : ceil(s / 2), u = "5" !== how;
+r[k] = [clamp(lo + (u ? min(0, mi) : mi), 1, 20), clamp(hi + (u ? max(0, ma) : ma), 1, 20)] });
+SK.forEach(k => r[k][0] = max(1, min(r[k][0], STAT_SUM_MAX - SK.reduce((t, j) => t + (j !== k && r[j][1]), 0))));
+return r
+}

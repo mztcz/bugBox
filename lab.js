@@ -63,14 +63,23 @@ childRow.appendChild(cc), markMeta(cc, l);
 return
 }
 }
+// signed offset of a range end (0 gets the sign z): green above the parent, red below
+const rngD = (d, z) => `<span style="color:${d > 0 || !d && "+" === z ? "#4f8" : "#e44"}">${d > 0 ? "+" : d < 0 ? "−" : z}${abs(d)}</span>`;
 const abLbl = (card, l) => card.querySelector(".card-lbl").innerHTML = l ? ` <span style="color:#c8f">(${l})</span>` : "";
 function labApplyCard(div, b) {
 const isA = labSt.pA?.id === b.id,
 isB = labSt.pB?.id === b.id;
 abLbl(div, isA ? "A" : isB ? "B" : "");
 const old = div.querySelector(".bt-breed");
-old && old.remove();
-if (labSt.pA && labSt.pB && (isA || isB)) {
+old && old.remove(), div.querySelectorAll(".rng").forEach(e => (e.parentNode.parentNode.style.paddingRight = "", e.parentNode.remove()));
+const both = labSt.pA && labSt.pB && (isA || isB);
+div.classList.toggle("card-meta", !!both);
+// both parents selected: −x +y at each stat row = the child's possible stat range against this parent (inheritRange, method inhNow)
+if (both) {
+const r = inheritRange(labSt.pA, labSt.pB, inhNow()), rows = div.querySelectorAll(".sr");
+SK.forEach((k, i) => rows[i + 1] && (rows[i + 1].style.paddingRight = "42px", rowTag(rows[i + 1], 0, `<span class="rng" style="margin-left:6px">${rngD(r[k][0] - b[k], "−")} ${rngD(r[k][1] - b[k], "+")}</span>`, 42)))
+}
+if (both) {
 const info = div.querySelector(".card-info"),
 gb = document.createElement("button");
 gb.className = "nav-lab bt-breed", gb.style = "position:absolute;left:0;top:100%;font-size:10px;padding:1px 8px;margin-top:2px;", gb.textContent = "🧬 Breed", gb.onclick = e => { e.stopPropagation(), breedNow() };
@@ -169,7 +178,7 @@ rowTag(row, m, `<span style="display:inline-block;width:1ch;margin:0 4px 0 8px;c
 })
 }
 // text at the right end of a stat row (card-meta): green for d > 0, else red
-const rowTag = (row, d, html) => row.insertAdjacentHTML("beforeend", `<span style="position:absolute;right:0;width:25px;font-size:8px;color:${d > 0 ? "#4f8" : "#e44"}">${html}</span>`);
+const rowTag = (row, d, html, w = 25) => row.insertAdjacentHTML("beforeend", `<span style="position:absolute;right:0;width:${w}px;white-space:nowrap;font-size:8px;color:${d > 0 ? "#4f8" : "#e44"}">${html}</span>`);
 // parent card on the NEW BUG! screen: each stat bar to the lower of parent and child in its colour, then green (child higher) or red (child lower) up to the other; child − parent at the row end
 function parDiff(card, b, l) {
 const rows = card.querySelectorAll(".sr"), k = 100 / statScale();
