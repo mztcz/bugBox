@@ -77,7 +77,7 @@ div.classList.toggle("card-meta", !!both);
 // both parents selected: min–max at each stat row = the child's possible stat range (inheritRange, method inhNow)
 if (both) {
 const r = inheritRange(labSt.pA, labSt.pB, inhNow()), rows = div.querySelectorAll(".sr");
-SK.forEach((k, i) => rows[i + 1] && (rows[i + 1].style.paddingRight = "34px", rowTag(rows[i + 1], 0, `<span class="rng" style="margin-left:6px">${rngD(r[k][0], b[k])}<span style="color:#888">–</span>${rngD(r[k][1], b[k])}</span>`, 36)))
+SK.forEach((k, i) => rows[i + 1] && (rows[i + 1].style.paddingRight = "36px", rowTag(rows[i + 1], 0, `<span class="rng" style="margin-left:8px">${rngD(r[k][0], b[k])}<span style="color:#888">–</span>${rngD(r[k][1], b[k])}</span>`, 36)))
 }
 if (both) {
 const info = div.querySelector(".card-info"),
