@@ -41,9 +41,7 @@ Storage.prototype.setItem = Storage.prototype.removeItem = () => {};
 <script>
 // game environment of the tool: Dev Lab, no saving, no screen switching, room for every bug
 dev = 1, boxLv = 3, saveGame = () => 0, showScreen = () => 0, $("bt-unmate").onclick = unmateAll;
-// Breed uses the Tree's method; 6 T1 start bugs (the Tree works live on bugsOwned like in the game)
-const co = computeOffspring;
-computeOffspring = (a, b, m) => co(a, b, m || treeS?.m || "game");
+// Breed and Tree use the game's breeding method inhKey (state.js default); 6 T1 start bugs (the Tree works live on bugsOwned like in the game)
 bugsOwned = Array.from({ length: 6 }, () => makeBug(genStats(1)));
 openLab(), labTab("tree")
 </script>

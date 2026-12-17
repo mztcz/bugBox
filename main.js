@@ -12,6 +12,8 @@ drawMorphBug(ctx, m, morphColor(hues[i]), cx, 32, 0, { scale: s, shadow: !1, hue
 [190, 52]
 ].forEach(([x, y]) => ctx.fillRect(x, y, 2, 2))
 }();
+// Settings Breeding method: every INHERIT method (name + % of −2/−1/0/+1/+2)
+$("gset-inh").innerHTML = Object.entries(INHERIT).map(([k, M]) => `<option value="${k}">${M[0]} ${M[3].join("/")}</option>`).join("");
 $("bt-buy").onclick = shopDone;
 boxCv.addEventListener("pointerdown", dragStart);
 boxCv.addEventListener("pointermove", dragMove);
@@ -95,7 +97,7 @@ $("gset-mus").value = sound.mus * 100, $("gset-sfx").value = sound.sfx * 100, $(
 $("gset-sci").checked = scienceOn;
 $("gset-bg").checked = !!bgOn;
 $("gset-thm").value = bugTheme;
-$("gset-gait").value = gait, $("gset-turn").value = turnMode, $("gset-wst").value = walkMode, $("gset-turn").parentNode.style.display = $("gset-wst").parentNode.style.display = dev ? "" : "none";
+$("gset-gait").value = gait, $("gset-turn").value = turnMode, $("gset-wst").value = walkMode, $("gset-inh").value = inhKey, $("gset-turn").parentNode.style.display = $("gset-wst").parentNode.style.display = $("gset-inh").parentNode.style.display = dev ? "" : "none";
 $("gset-pal").value = palette, $("gset-fs").value = rulesKey(), $("gset-fs").disabled = combatState;
 impRow(0), ov("ov-set", 1)
 };

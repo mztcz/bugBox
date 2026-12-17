@@ -1,6 +1,6 @@
 function openLab() {
 // a new open drops the Sim and Tree simulations; the tab row (Breed | Sim | Tree) and Unmate are Dev only
-labSt = newLab(), labJob++, treeS = simUI = treeUI = null, $("lab-sim").innerHTML = $("lab-tree").innerHTML = "", $("lab-bar").style.display = dev ? "" : "none", showScreen("s-lab"), labTab("breed");
+labSt = newLab(), labJob++, simUI = treeUI = null, $("lab-sim").innerHTML = $("lab-tree").innerHTML = "", $("lab-bar").style.display = dev ? "" : "none", showScreen("s-lab"), labTab("breed");
 const lay = $("lab-layout");
 lay && (lay.scrollTop = 0)
 }
@@ -30,9 +30,9 @@ lay.innerHTML = `
         <div class="tc">${inv[44] > 0 && !l.dead ? `<button class="bt" id="bt-ray" style="height:auto;padding:6px 10px;margin-right:8px;">☢️ Reroll abilities ×${inv[44]}</button>` : ""}<button class="nav-lab bt" style="width:160px;padding:6px 28px;height:auto;">← Lab 🧬</button></div>
       </div>`;
 lay.style.cursor = "pointer", lay.onclick = labBack;
-// title pictures: larva of the new bug left, its pupa or cocoon right (the lab makes no egg)
-const y = { bug: l, lt: ri(3), pv: ri(2), eaten: 3, mv: 0, trail: [] }, pic = f => { const c = document.createElement("canvas"), g = hidpi(c, 36, 36), k = 30 / (2 * pupaGeo(l)[1] + bugLen(l)); return g.translate(18, 18), g.scale(k, k), f(g), c };
-l.dead || $("lab-new").prepend(pic(g => LARVA[y.lt](g, y, { x: 1 === y.lt ? lSize(y)[0] / 2 : 0, y: 0, dir: 0 }))), l.dead || $("lab-new").append(pic(g => drawPupa(g, y, { x: 0, y: 0, dir: 0 }, 0)));
+// title pictures: 1 random picture of the new bug (3 larva types, pupa, cocoon) shown twice, left and right (the lab makes no egg)
+const n = ri(5), y = { bug: l, lt: n % 3, pv: n - 3, eaten: 3, mv: 0, trail: [] }, pic = () => { const c = document.createElement("canvas"), g = hidpi(c, 36, 36), k = 30 / (2 * pupaGeo(l)[1] + bugLen(l)); return g.translate(18, 18), g.scale(k, k), n < 3 ? LARVA[n](g, y, { x: 1 === n ? lSize(y)[0] / 2 : 0, y: 0, dir: 0 }) : drawPupa(g, y, { x: 0, y: 0, dir: 0 }, 0), c };
+l.dead || ($("lab-new").prepend(pic()), $("lab-new").append(pic()));
 // Mutation Ray: the child's abilities are rolled again like at birth
 $("bt-ray") && ($("bt-ray").onclick = e => (e.stopPropagation(), inv[44]--, inheritAbilities(l, pA, pB), renderLab()));
 const parentsRow = $("lab-parents-row"),
@@ -53,7 +53,7 @@ isChild ? (l.dead = !0) : (pA === bug ? st.pAdead = !0 : st.pBdead = !0);
 freezeCardAsGone(cardDiv)
 }
 });
-return abLbl(card, lbl), card.classList.add("card-meta"), card
+return abLbl(card, lbl), card.classList.add("card-meta"), isChild || parDiff(card, bug, l), card
 };
 if (pA || st.pAdead) parentsRow.appendChild(mkCard(pA, st.pAdead, !1, "A"));
 if (pB || st.pBdead) parentsRow.appendChild(mkCard(pB, st.pBdead, !1, "B"));
@@ -83,7 +83,8 @@ if (boxFull()) return void toast("Box full");
 labSt.pA && labSt.pB ? (labSt.larva = makeBug({
 ...computeOffspring(labSt.pA, labSt.pB),
 wins: 0,
-losses: 0
+losses: 0,
+juv: 1
 }), labSt.pA.mated = labSt.pB.mated = 1, achKids(labSt.pA, labSt.pB), labSt.larva.dead || (bugsOwned.push(labSt.larva), achOwn(1), achChild(labSt.larva, parentTier(labSt.pA, labSt.pB)), trackDynasty(labSt.larva.gen)), SFX.hatch(), labSt.phase = "result", renderLab(), labFx()) : toast("Select two bugs!")
 }
 const bugOfCard = div => bugsOwned.find(x => String(x.id) === div.dataset.bid);
@@ -120,7 +121,8 @@ el.innerHTML = '<span style="font-size:9px;color:#888;">Sort by</span>' +
 BREED_SORT.map(([k, l]) => `<button class="bt${labSort===k?" card-sel":""}" style="min-width:0;height:auto;padding:2px 7px;font-size:9px;" onclick="setLabSort('${k}')">${l}</button>`).join("");
 return el
 }
-const sortedOwned = () => { const val = BREED_SORT.find(r => r[0] === labSort)[2]; return [...bugsOwned].sort((x, y) => { const a = val(x), b = val(y); return labDir * ((a > b) - (a < b)) }) };
+// a stat sort orders equal values by Pwr in the same direction
+const sortedOwned = () => { const val = BREED_SORT.find(r => r[0] === labSort)[2], tie = SK.includes(labSort); return [...bugsOwned].sort((x, y) => { const a = val(x), b = val(y); return labDir * ((a > b) - (a < b) || tie && statSum(x) - statSum(y)) }) };
 function renderLabGrid(grid) {
 grid.innerHTML = "", sortedOwned().forEach(b => {
 const div = labCard(b, {
@@ -149,8 +151,8 @@ bar.querySelector("button").onclick = e => { e.stopPropagation(), breedNow() }
 bar.innerHTML = '<button class="prim wide" disabled>Select Parent A and Parent B</button>'
 }
 }
-// Lab Unmate button (Dev): clears mated of all owned bugs
-const unmateAll = () => (bugsOwned.forEach(b => b.mated = 0), renderLab());
+// Lab Unmate button (Dev): clears mated and young (juv) of all owned bugs
+const unmateAll = () => (bugsOwned.forEach(b => b.mated = b.juv = 0), renderLab());
 function closeKill() {
 if (!killPh) return;
 killPhClose && killPhClose();
@@ -163,9 +165,19 @@ const rows = card.querySelectorAll(".sr");
 SK.forEach((k, i) => {
 const row = rows[i + 1], m = b.meta[k], p = b.meta[k + "P"];
 if (!row || !(m || p)) return;
-const sp = document.createElement("span");
-sp.style = "position:absolute;right:0;width:25px;font-size:8px;color:" + (m > 0 ? "#4f8" : "#e44");
-sp.innerHTML = `<span style="display:inline-block;width:1ch;margin:0 4px 0 8px;color:${p?.[1] ? "#4f8" : "#e44"}">${p ? p[0] : ""}</span>` + (m ? (m > 0 ? "+" : "") + m : ""), row.appendChild(sp)
+rowTag(row, m, `<span style="display:inline-block;width:1ch;margin:0 4px 0 8px;color:${p?.[1] ? "#4f8" : "#e44"}">${p ? p[0] : ""}</span>` + (m ? (m > 0 ? "+" : "") + m : ""))
+})
+}
+// text at the right end of a stat row (card-meta): green for d > 0, else red
+const rowTag = (row, d, html) => row.insertAdjacentHTML("beforeend", `<span style="position:absolute;right:0;width:25px;font-size:8px;color:${d > 0 ? "#4f8" : "#e44"}">${html}</span>`);
+// parent card on the NEW BUG! screen: each stat bar to the lower of parent and child in its colour, then green (child higher) or red (child lower) up to the other; child − parent at the row end
+function parDiff(card, b, l) {
+const rows = card.querySelectorAll(".sr"), k = 100 / statScale();
+SK.forEach((s, i) => {
+const d = l[s] - b[s], st = rows[i + 1]?.querySelector(".st");
+if (!d || !st) return;
+st.style.display = "flex", st.firstChild.style.width = clamp(k * min(b[s], l[s]), 0, 100) + "%";
+st.insertAdjacentHTML("beforeend", `<div class="sf" style="width:${clamp(k * abs(d), 0, 100)}%;background:${d > 0 ? "#4f8" : "#e44"}"></div>`), rowTag(rows[i + 1], d, `<span style="margin-left:6px">${d > 0 ? "+" : ""}${d}</span>`)
 })
 }
 const parentTier = (a, b) => max(tierOf(statSum(a)), tierOf(statSum(b))),
@@ -176,7 +188,7 @@ if (l.dead) return;
 let src = [], lv = starsOf(s);
 if (tierOf(s) > parentTier(labSt.pA, labSt.pB)) {
 const u = document.createElement("span");
-u.textContent = " ▲ NEW TIER", u.style = "color:#fd4;font-size:8px", cc.querySelector(".card-lbl").appendChild(u), lv = 5;
+u.textContent = " ▲", u.style = "color:#fd4;font-size:8px", cc.querySelector(".card-lbl").appendChild(u), lv = 5;
 src = spans5(u)
 } else if (tierOf(s) === parentTier(labSt.pA, labSt.pB) && s > max(statSum(labSt.pA), statSum(labSt.pB))) src = [...cc.querySelectorAll(".sx")].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.bottom] });
 src.length && confetti(src, lv)
@@ -205,8 +217,8 @@ return p.t < p.life && p.y < H + 40
 parts.length || left ? requestAnimationFrame(step) : cv.remove()
 })
 }
-// child of a and b: name, gen, line, hue, morph, abilities here; stats by inheritance method m from inherit.js (default = the game's rule)
-function computeOffspring(a, b, m = "game") {
+// child of a and b: name, gen, line, hue, morph, abilities here; stats by inheritance method m from inherit.js (default = Settings Breeding method, Pure always game)
+function computeOffspring(a, b, m = inhNow()) {
 const name = childName(a, b), child = { gen: max(a.gen, b.gen) + 1, line: min(a.gen, b.gen) + 1, name: name || "Dead", dead: !name, meta: {}, pa: a.id, pb: b.id };
 const hr = random();
 child.hue = hr < 1 / 3 ? a.hue : hr < 2 / 3 ? b.hue : ((random() < .5 ? a.hue : b.hue) + HUE_OFF[ri(4)] + 360) % 360, child.morph = mixMorph(a, b);
@@ -225,7 +237,7 @@ div && (div.scrollIntoView({ block: "center" }), tutStep || flashBlocked(div))
 // ---- Lab tabs (Dev only): Breed = the Lab above, Tree = breeding rounds on the game's own bugs, Sim = inheritance methods side by side ----
 // Tree works live on bugsOwned: any two owned bugs pair at any time, kids join the game at once (no rounds, no mated check, no deleting; no achievements, toasts or sounds).
 // Sim starts from a copy of the game's bugs and never writes back: own bug ids and own random (labIso). Leaving the Lab drops both.
-let labTabNow = "breed", labJob = 0, treeS = null, simUI = null, treeUI = null;
+let labTabNow = "breed", labJob = 0, simUI = null, treeUI = null;
 // 200 bugs or more: labCap asks whether to delete the oldest 100, labOld = their ids (lowest ids)
 const LAB_CAP = 200, labCap = n => n >= LAB_CAP && confirm(`${n} bugs: delete the oldest 100?`), labOld = bugs => new Set([...bugs].sort((a, b) => a.id - b.id).slice(0, 100).map(b => b.id));
 const labIso = (S, f) => { const b = bid, r = rng; bid = S.bid, rng = S.rng; try { return f() } finally { S.bid = bid, bid = b, rng = r } };
@@ -241,28 +253,26 @@ $("lab-layout").style.display = "breed" === t ? "" : "none", $("lab-sim").style.
 }
 // ---- Tree model: target value "pwr" = stat sum, else one stat; order: target, then Pwr, then newer ----
 const treeVal = (b, t) => "pwr" === t ? statSum(b) : b[t], treeCmp = t => (x, y) => treeVal(y, t) - treeVal(x, t) || statSum(y) - statSum(x) || y.id - x.id;
-const treeBreed = (a, b) => bugsOwned.push(makeBug({ ...computeOffspring(a, b, treeS.m), wins: 0, losses: 0 }));
+const treeBreed = (a, b) => bugsOwned.push(makeBug({ ...computeOffspring(a, b), wins: 0, losses: 0 }));
 // ---- Tree tab UI (built on first open): views Tree (rows = generations), Tree H (columns = generations), Lines (x = generation), Chart ----
 // closes the Tree Settings panel on a tap outside it and its button
 const treeSetShut = e => { const s = $("tr-set"); s && !e.target.closest("#tr-set,#tr-setb") && (s.style.display = "none") };
 function treeOpen() {
 if (treeUI) return treeUI();
-const T = $("lab-tree"), el = id => $("tr-" + id), O = treeS = { t: "pwr", m: "game", c: 2, d: 0, agg: 0 }, hide = {};
+const T = $("lab-tree"), el = id => $("tr-" + id), O = { t: "pwr", c: 2, d: 0, agg: 0 }, hide = {};
 const opt = (id, lbl, inner) => `<label>${lbl} ${inner.replace("<x", `<select id="tr-${id}"`).replace("<r", `<input type="range" id="tr-${id}"`)}</label>`;
 T.innerHTML = `<div class="tr-row"><span id="tr-sum"></span><button id="tr-setb">Settings ▾</button></div>
 <div class="tr-row" id="tr-views"><button data-v="0">Tree</button><button data-v="1" class="card-sel">Tree H</button><button data-v="2">Lines</button><button data-v="3">Chart</button></div>
-<div id="tr-set">${opt("t", "Breed for", '<x><option value="pwr">Pwr</option></select>')}${opt("m", "Method", "<x></select>")}${opt("c", "Card", '<x><option value="0">Look</option><option value="1">Stats</option><option value="2">Look | stats</option><option value="3">Look over stats</option></select>')}${opt("d", "Density", '<span><r min="-100" max="100" step="10"> <b id="tr-dv"></b></span>')}</div>
+<div id="tr-set">${opt("t", "Breed for", '<x><option value="pwr">Pwr</option></select>')}${opt("c", "Card", '<x><option value="0">Look</option><option value="1">Stats</option><option value="2">Look | stats</option><option value="3">Look over stats</option></select>')}${opt("d", "Density", '<span><r min="-100" max="100" step="10"> <b id="tr-dv"></b></span>')}</div>
 <div id="tr-gen"><canvas id="tr-cv"></canvas><div id="tr-leg"><select id="tr-agg"><option value="0">best bug</option><option value="1">max</option><option value="2">average</option></select></div></div>
 <div class="tr-row" id="tr-bot"><span></span><span><button id="tr-zo">−</button><span id="tr-zl"></span><button id="tr-zi">+</button><button id="tr-zf">Fit</button></span></div>`;
 let view = 1, sel = [], anc = null, L = null;
 const V = { s: 1, x: 8, y: 8 }, cv = el("cv"), dpr = () => devicePixelRatio || 1;
 // ---- settings ----
 SK.forEach(k => el("t").add(new Option(k.toUpperCase(), k)));
-Object.entries(INHERIT).forEach(([k, M]) => el("m").add(new Option(`${M[0]} ${M[3].join("/")}`, k)));
 // density: slider −100…+100 %, 0 % = spacing 2× (factor 0.25…3.75)
 const ui = () => el("dv").textContent = (O.d > 0 ? "+" : "") + O.d + " %", dz = () => 2 + O.d * .0175;
-[["t"], ["m"], ["c", 1], ["d", 1], ["agg", 1]].forEach(([k, num]) => {
-// method = for the next kids
+[["t"], ["c", 1], ["d", 1], ["agg", 1]].forEach(([k, num]) => {
 const e = el(k); e.value = O[k], e.oninput = () => { O[k] = num ? +e.value : e.value, ui(), layout(), draw() }
 });
 el("setb").onclick = () => { const s = el("set").style; s.display = "block" === s.display ? "none" : "block" };
@@ -406,7 +416,7 @@ g.setLineDash([]), g.textAlign = "left"
 const topGen = () => max(1, ...bugsOwned.map(b => b.gen));
 function summary() {
 const v = bugsOwned.map(tgt).sort((a, b) => b - a);
-el("sum").textContent = `${v.length} bugs · ${O.m} · best ${tLbl()} ${v[0] ?? "-"} · avg ${v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : "-"}`
+el("sum").textContent = `${v.length} bugs · ${inhNow()} · best ${tLbl()} ${v[0] ?? "-"} · avg ${v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : "-"}`
 }
 // ---- taps: a tap on any card or dot of an owned bug selects A, the tap on another owned bug B pairs at once; holding a bug shows only it and its ancestors until the next tap ----
 function hit(sx, sy) { const x = (sx - V.x) / V.s, y = (sy - V.y) / V.s, w = cs()[0]; return !L ? null : 2 === view ? L.items.find(i => hypot(i.x - x, i.y - y) < 9) : view < 2 ? L.items.find(i => x >= i.x && x <= i.x + w && y >= i.y && y <= i.y + i.h) : null }
@@ -453,7 +463,7 @@ if (simUI) return simUI();
 const R = $("lab-sim"), q = id => $("sm-" + id), MS = Object.keys(INHERIT), COL = {}, PAL = ["#fa4", "#4f8", "#4cf", "#c8f", "#e44"];
 MS.forEach((m, i) => COL[m] = PAL[i % PAL.length]);
 const sel = (id, vals, d) => `<select id="sm-${id}">${vals.map(v => `<option${v === d ? " selected" : ""}${"max" === v ? ' value="0"' : ""}>${v}</option>`).join("")}</select>`, hb = h => `<button class="sm-q" data-h="${h}">?</button>`;
-R.innerHTML = `<div class="sm-ctl" id="sm-ctl"><label>Method ${sel("cur", MS, "game")}</label>${hb("hM")}<label>Max bugs ${sel("cap", [5, 10, 20, 30, 50, 100, 200], 100)}</label><label>Can mate after ${sel("mat", [0, 1, 2, 3], 0)} rounds</label><label>Mates/round ${sel("nMate", ["max", 1, 2, 3, 4, 5, 6, 8, 10], "max")}</label>
+R.innerHTML = `<div class="sm-ctl" id="sm-ctl"><label>Method ${sel("cur", MS, inhNow())}</label>${hb("hM")}<label>Max bugs ${sel("cap", [5, 10, 20, 30, 50, 100, 200], 100)}</label><label>Can mate after ${sel("mat", [0, 1, 2, 3], 0)} rounds</label><label>Mates/round ${sel("nMate", ["max", 1, 2, 3, 4, 5, 6, 8, 10], "max")}</label>
 <div class="sm-seg" id="sm-cmp"></div>
 <label><input type="checkbox" id="sm-showNb" checked>Bug stats</label><label><input type="checkbox" id="sm-showCh" checked>Charts</label><label><input type="checkbox" id="sm-allM">Other methods</label><label><input type="checkbox" id="sm-trC">Tree</label>${hb("h0")}
 <div class="sm-btns" id="sm-ctlBtns"><button id="sm-s1">m+</button><button id="sm-sR">s+</button><button id="sm-s10">s+10</button><button id="sm-play">▶</button>${sel("spd", [1, 3, 10, 30], 3)}<button id="sm-rst">Restart</button></div>
@@ -468,7 +478,7 @@ R.innerHTML = `<div class="sm-ctl" id="sm-ctl"><label>Method ${sel("cur", MS, "g
 <div class="sm-help" id="sm-hT" hidden><p>Family tree of the chosen method. ← Back returns. Zoom with − / + / Fit or pinch. m+, s+, s+10 and ▶ work here too.</p><p>rows = one row per round (inside a round one row per G), or per G, L, Pwr; align left / center / right / crown / mid places a child by its parents. uncrossed = fewer crossing lines. ancestors = the last tapped bug (or the best one) and its ancestors. chain = each round as one line of its children, small dotted boxes = copies of the other parent.</p><p>Tap like the lab (only bugs that have not mated in this round and are mature): 1st tap = parent A, 2nd tap on another bug = parent B. With A and B picked, m+ mates them in this method (the other methods do one automatic mating). A 3rd tap on A or B shows its line back to the start bugs. Faded = cannot mate this round, grey dashed = no longer in the box. Line colour: green = child has higher Pwr than this parent, red = lower, yellow = equal.</p></div><div class="sm-tsc" id="sm-trSc"></div></div>
 <section class="sm-panel"><div class="sm-pt">LOG</div><div class="sm-log" id="sm-log"></div></section>
 <section class="sm-panel sm-pop"><div class="sm-pt">BUGS · sort <span class="sm-seg" id="sm-pSort"><button data-v="n">Name</button><button data-v="G">G</button><button data-v="g">L</button><button data-v="P" class="card-sel">Pwr</button></span></div><div id="sm-pop"></div></section>`;
-let S, SIMS = {}, cmp = new Set(Object.keys(INHERIT)), cur = "game";
+let S, SIMS = {}, cmp = new Set(Object.keys(INHERIT)), cur = inhNow();
 // ---- model: one simulation per method on a copy of the game's bugs, each with its own bug ids (from the game's next id) and own random ----
 const scaleOf = (o, s) => max(s, ...SK.map(k => o[k] >= 11 ? 20 : o[k] >= 6 ? 10 : 5));
 const K = () => +q("nMate").value || Infinity, mat = () => +q("mat").value, cap = () => +q("cap").value;
@@ -637,7 +647,7 @@ tNew = 0, tA && tB ? id === tA || id === tB ? (tA = id, tB = 0, tLin = id) : tA 
 };
 q("trC").onchange = () => { q("tree").hidden = !1, q("tbar").append(q("ctlBtns"), q("status")), render() };
 R.querySelectorAll(".sm-q").forEach(b => b.onclick = () => { const h = q(b.dataset.h); h.hidden = !h.hidden });
-q("hM").innerHTML = MS.map(m => { const [n, b, w, p] = INHERIT[m]; return `<p><b style="color:${COL[m]}">${m}</b> ${n}: base ${{ p: "average, .5 random", r: "random between the parents" }[b]}; mutates ${{ 2: "2 random stats", 6: "all 6", xy: "x or y + 1 of z" }[w]}; −1/0/+1/+2 = ${p.join("/")} %</p>` }).join("");
+q("hM").innerHTML = MS.map(m => { const [n, b, w, p] = INHERIT[m]; return `<p><b style="color:${COL[m]}">${m}</b> ${n}: base ${{ p: "average, .5 random", r: "random between the parents" }[b]}; mutates ${{ 2: "2 random stats", 6: "all 6", xy: "x or y + 1 of z" }[w]}; −2/−1/0/+1/+2 = ${p.join("/")} %</p>` }).join("");
 q("nbR").onchange = e => { nbR = +e.target.value, render() };
 q("nb").onclick = e => { const c = e.target.closest("[data-c]"); c && (selC = selC === +c.dataset.c ? 0 : +c.dataset.c, render()) };
 // automatic matings stop and the simulation is dropped when the Lab is left or reopened

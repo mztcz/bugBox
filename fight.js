@@ -47,7 +47,7 @@ showScreen("s-box"), resizeBoxCV(), spawnBox()
 }
 function endFight() {
 resultTimer && (clearTimeout(resultTimer), resultTimer = null);
-dev && combatState && bugsOwned.forEach(b => b.mated = 0), keepHp(), buryDead(bugsInBoxView().filter(f => 0 === f.team && f.dead)), fxEnd(), fightFx = {};
+dev && combatState && bugsOwned.forEach(b => b.mated = b.juv = 0), keepHp(), buryDead(bugsInBoxView().filter(f => 0 === f.team && f.dead)), fxEnd(), fightFx = {};
 combatState = !1, tickDebt = 0, simSpd = speedBeforePause, ecsQuery("team").forEach(ecsKill), ov("ov-res", 0), syncHud(!0)
 }
 const tallyFight = (lb, f) => (lb.fights = (lb.fights || 0) + 1, lb.killsTotal = (lb.killsTotal || 0) + (f.killsThis || 0)),
@@ -88,7 +88,7 @@ updateMoney();
 // game win = first BOSS T5 win of this game
 const first = won && "boss" === fightMode && 5 === enemyTier && !run.won;
 first && (runTick(), run.won = 1, run.fast = run.ms, records.won++, records.fast = records.fast ? min(records.fast, run.ms) : run.ms);
-achFight(won, dead0.length, alive0.length), achOwn(0), bugsOwned.forEach(b => b.mated = 0);
+achFight(won, dead0.length, alive0.length), achOwn(0), bugsOwned.forEach(b => b.mated = b.juv = 0);
 match.ms += fightMs, match.kills += kills, saveGame();
 if (won && "mc" === fightMode && enemyTier < 5) {
 match.foes.push(...allEnemy);
