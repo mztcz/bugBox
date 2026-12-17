@@ -1,6 +1,6 @@
 function statColor(v) {
 const n = round(v);
-return TIER_COL[n <= 4 ? 1 : n <= 9 ? 2 : 4]
+return TIER_COL[n <= 4 ? 1 : n <= 9 ? 2 : n <= 14 ? 3 : 4]
 }
 const TIER_COL = ["", "#cc7722", "#cccc22", "#00ff66", "#22dddd", "#aa44ff"];
 const statSum = o => SK.reduce((s, k) => s + o[k], 0);
