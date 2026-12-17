@@ -152,7 +152,7 @@ bar.innerHTML = '<button class="prim wide" disabled>Select Parent A and Parent B
 }
 }
 // Lab Unmate button (Dev): clears mated and young (juv) of all owned bugs
-const unmateAll = () => (bugsOwned.forEach(b => b.mated = b.juv = 0), renderLab());
+const unmateAll = () => (bugsOwned.forEach(b => b.mated = b.juv = 0), labTab(labTabNow));
 function closeKill() {
 if (!killPh) return;
 killPhClose && killPhClose();
@@ -235,7 +235,7 @@ const div = document.querySelector(`.pick-grid .card[data-bid="${newId}"]`);
 div && (div.scrollIntoView({ block: "center" }), tutStep || flashBlocked(div))
 }
 // ---- Lab tabs (Dev only): Breed = the Lab above, Tree = breeding rounds on the game's own bugs, Sim = inheritance methods side by side ----
-// Tree works live on bugsOwned: any two owned bugs pair at any time, kids join the game at once (no rounds, no mated check, no deleting; no achievements, toasts or sounds).
+// Tree works live on bugsOwned: any two unmated owned bugs pair (both become mated, Unmate frees them), kids join the game at once (no deleting; no achievements, toasts or sounds).
 // Sim starts from a copy of the game's bugs and never writes back: own bug ids and own random (labIso). Leaving the Lab drops both.
 let labTabNow = "breed", labJob = 0, simUI = null, treeUI = null;
 // 200 bugs or more: labCap asks whether to delete the oldest 100, labOld = their ids (lowest ids)
@@ -248,12 +248,12 @@ const id = labJob;
 }
 function labTab(t) {
 labTabNow = t, document.querySelectorAll("#lab-tabs [data-t]").forEach(b => b.classList.toggle("card-sel", b.dataset.t === t));
-$("lab-layout").style.display = "breed" === t ? "" : "none", $("lab-sim").style.display = "sim" === t ? "flex" : "none", $("lab-tree").style.display = "tree" === t ? "flex" : "none", $("bt-unmate").style.visibility = "breed" === t ? "" : "hidden";
+$("lab-layout").style.display = "breed" === t ? "" : "none", $("lab-sim").style.display = "sim" === t ? "flex" : "none", $("lab-tree").style.display = "tree" === t ? "flex" : "none", $("bt-unmate").style.visibility = "sim" === t ? "hidden" : "";
 "sim" === t ? simOpen() : "tree" === t ? treeOpen() : renderLab()
 }
 // ---- Tree model: target value "pwr" = stat sum, else one stat; order: target, then Pwr, then newer ----
 const treeVal = (b, t) => "pwr" === t ? statSum(b) : b[t], treeCmp = t => (x, y) => treeVal(y, t) - treeVal(x, t) || statSum(y) - statSum(x) || y.id - x.id;
-const treeBreed = (a, b) => bugsOwned.push(makeBug({ ...computeOffspring(a, b), wins: 0, losses: 0 }));
+const treeBreed = (a, b) => (a.mated = b.mated = 1, bugsOwned.push(makeBug({ ...computeOffspring(a, b), wins: 0, losses: 0 })));
 // ---- Tree tab UI (built on first open): views Tree (rows = generations), Tree H (columns = generations), Lines (x = generation), Chart ----
 // closes the Tree Settings panel on a tap outside it and its button
 const treeSetShut = e => { const s = $("tr-set"); s && !e.target.closest("#tr-set,#tr-setb") && (s.style.display = "none") };
@@ -418,12 +418,12 @@ function summary() {
 const v = bugsOwned.map(tgt).sort((a, b) => b - a);
 el("sum").textContent = `${v.length} bugs · ${inhNow()} · best ${tLbl()} ${v[0] ?? "-"} · avg ${v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : "-"}`
 }
-// ---- taps: a tap on any card or dot of an owned bug selects A, the tap on another owned bug B pairs at once; holding a bug shows only it and its ancestors until the next tap ----
+// ---- taps: a tap on any card or dot of an owned unmated bug selects A, the tap on another owned bug B pairs at once; holding a bug shows only it and its ancestors until the next tap ----
 function hit(sx, sy) { const x = (sx - V.x) / V.s, y = (sy - V.y) / V.s, w = cs()[0]; return !L ? null : 2 === view ? L.items.find(i => hypot(i.x - x, i.y - y) < 9) : view < 2 ? L.items.find(i => x >= i.x && x <= i.x + w && y >= i.y && y <= i.y + i.h) : null }
 function tap(sx, sy) {
 if (anc) return anc = null, draw();
 const it = hit(sx, sy);
-if (!it || !bugsOwned.includes(it.b)) return;
+if (!it || !bugsOwned.includes(it.b) || it.b.mated) return;
 sel[0] === it.b ? sel = [] : sel.length ? (treeBreed(sel[0], it.b), sel = [], layout()) : sel = [it.b], draw()
 }
 function ancestors(b, s = new Set()) { return s.has(b.id) || (s.add(b.id), [b.pa, b.pb].forEach(p => p != null && byId.get(p) && ancestors(byId.get(p), s))), s }

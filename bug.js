@@ -37,8 +37,8 @@ const sylSplit = n => { const p = SYL1.find(s => n.startsWith(s)) || SYL1[0]; re
 function childName(a, b) {
 const [a1, a2] = sylSplit(a.name), [b1, b2] = sylSplit(b.name),
 used = n => bugsOwned.some(x => x.name === n) || youngAll().some(y => y.bug.name === n);
-// 2nd syllable from parent A first
-for (const f of [() => b1 + a2, () => a1 + b2, () => b1 + rnd(SYL2), () => a1 + rnd(SYL2), genName])
+// a parent's 2nd syllable first (A before B): with the other parent's 1st syllable, then with a random 1st syllable
+for (const f of [() => b1 + a2, () => a1 + b2, () => rnd(SYL1) + a2, () => rnd(SYL1) + b2, genName])
 for (let i = 5; i--;) { const n = f(); if (!used(n)) return n }
 }
 function makeBug(o = {}) {
