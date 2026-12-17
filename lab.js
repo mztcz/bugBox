@@ -53,7 +53,8 @@ isChild ? (l.dead = !0) : (pA === bug ? st.pAdead = !0 : st.pBdead = !0);
 freezeCardAsGone(cardDiv)
 }
 });
-return abLbl(card, lbl), card.classList.add("card-meta"), isChild || parDiff(card, bug, l), card
+// all stat bars of the NEW BUG! screen in one orange (stat colour 1–4), so the green and red differences stand out
+return abLbl(card, lbl), card.classList.add("card-meta"), card.querySelectorAll(".sf").forEach(f => f.style.background = TIER_COL[1]), isChild || parDiff(card, bug, l), card
 };
 if (pA || st.pAdead) parentsRow.appendChild(mkCard(pA, st.pAdead, !1, "A"));
 if (pB || st.pBdead) parentsRow.appendChild(mkCard(pB, st.pBdead, !1, "B"));
