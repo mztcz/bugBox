@@ -60,6 +60,9 @@ if (pA || st.pAdead) parentsRow.appendChild(mkCard(pA, st.pAdead, !1, "A"));
 if (pB || st.pBdead) parentsRow.appendChild(mkCard(pB, st.pBdead, !1, "B"));
 const cc = mkCard(l.dead ? null : l, l.dead, !0);
 childRow.appendChild(cc), markMeta(cc, l);
+// child Pwr (sum row): green above the stronger parent, red below the weaker one
+const ps = [pA, pB].filter(Boolean).map(statSum), cs = statSum(l), sv = cc.querySelector(".sr .sv");
+sv && ps.length && (cs > max(...ps) ? sv.style.color = "#4f8" : cs < min(...ps) && (sv.style.color = "#e44"));
 return
 }
 }
@@ -74,7 +77,7 @@ const old = div.querySelector(".bt-breed");
 old && old.remove(), div.querySelectorAll(".rng").forEach(e => e.parentNode.remove());
 const both = labSt.pA && labSt.pB && (isA || isB), rows = div.querySelectorAll(".sr");
 // every Lab card keeps the 36 px range column (card-meta + row padding), so selecting never moves the bars or numbers
-div.classList.add("card-meta"), rows.forEach((w, i) => i && (w.style.paddingRight = "36px"));
+div.classList.add("card-meta"), rows.forEach(w => w.style.paddingRight = "36px");
 // both parents selected: min–max at each stat row = the child's possible stat range (inheritRange, method inhNow)
 if (both) {
 const r = inheritRange(labSt.pA, labSt.pB, inhNow());
