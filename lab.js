@@ -66,6 +66,8 @@ sv && ps.length && (cs > max(...ps) ? sv.style.color = "#4f8" : cs < min(...ps) 
 return
 }
 }
+// range column width: widest possible "lo–hi" of the owned bugs (highest stat + 2 below 10: 3 chars, else 5) × 4.32 px per char (Share Tech Mono 8 px) + 5 px gap
+const rngW = () => ceil((max(0, ...bugsOwned.flatMap(b => SK.map(k => b[k]))) + 2 < 10 ? 3 : 5) * 4.32) + 5;
 // range end v against the parent's stat p: green above, red below, grey equal
 const rngD = (v, p) => `<span style="color:${v > p ? "#4f8" : v < p ? "#e44" : "#888"}">${v}</span>`;
 const abLbl = (card, l) => card.querySelector(".card-lbl").innerHTML = l ? ` <span style="color:#c8f">(${l})</span>` : "";
@@ -76,12 +78,13 @@ abLbl(div, isA ? "A" : isB ? "B" : "");
 const old = div.querySelector(".bt-breed");
 old && old.remove(), div.querySelectorAll(".rng").forEach(e => e.parentNode.remove());
 const both = labSt.pA && labSt.pB && (isA || isB), rows = div.querySelectorAll(".sr");
-// every Lab card keeps the 28 px range column ("20–20" = 22 px + 6 px gap) (card-meta + row padding), so selecting never moves the bars or numbers
-div.classList.add("card-meta"), rows.forEach(w => w.style.paddingRight = "28px");
+// every Lab card keeps the range column rngW (card-meta + row padding), so selecting never moves the bars or numbers
+const w = rngW();
+div.classList.add("card-meta"), rows.forEach(r => r.style.paddingRight = w + "px");
 // both parents selected: min–max at each stat row = the child's possible stat range (inheritRange, method inhNow)
 if (both) {
 const r = inheritRange(labSt.pA, labSt.pB, inhNow());
-SK.forEach((k, i) => rows[i + 1] && (rowTag(rows[i + 1], 0, `<span class="rng" style="display:block;text-align:right">${rngD(r[k][0], b[k])}<span style="color:#888">–</span>${rngD(r[k][1], b[k])}</span>`, 28)))
+SK.forEach((k, i) => rows[i + 1] && (rowTag(rows[i + 1], 0, `<span class="rng" style="display:block;text-align:right">${rngD(r[k][0], b[k])}<span style="color:#888">–</span>${rngD(r[k][1], b[k])}</span>`, w)))
 }
 if (both) {
 const info = div.querySelector(".card-info"),
