@@ -63,8 +63,8 @@ childRow.appendChild(cc), markMeta(cc, l);
 return
 }
 }
-// signed offset of a range end (0 gets the sign z): green above the parent, red below
-const rngD = (d, z) => `<span style="color:${d > 0 || !d && "+" === z ? "#4f8" : "#e44"}">${d > 0 ? "+" : d < 0 ? "−" : z}${abs(d)}</span>`;
+// range end v against the parent's stat p: green above, red below, grey equal
+const rngD = (v, p) => `<span style="color:${v > p ? "#4f8" : v < p ? "#e44" : "#888"}">${v}</span>`;
 const abLbl = (card, l) => card.querySelector(".card-lbl").innerHTML = l ? ` <span style="color:#c8f">(${l})</span>` : "";
 function labApplyCard(div, b) {
 const isA = labSt.pA?.id === b.id,
@@ -74,10 +74,10 @@ const old = div.querySelector(".bt-breed");
 old && old.remove(), div.querySelectorAll(".rng").forEach(e => (e.parentNode.parentNode.style.paddingRight = "", e.parentNode.remove()));
 const both = labSt.pA && labSt.pB && (isA || isB);
 div.classList.toggle("card-meta", !!both);
-// both parents selected: −x +y at each stat row = the child's possible stat range against this parent (inheritRange, method inhNow)
+// both parents selected: min–max at each stat row = the child's possible stat range (inheritRange, method inhNow)
 if (both) {
 const r = inheritRange(labSt.pA, labSt.pB, inhNow()), rows = div.querySelectorAll(".sr");
-SK.forEach((k, i) => rows[i + 1] && (rows[i + 1].style.paddingRight = "42px", rowTag(rows[i + 1], 0, `<span class="rng" style="margin-left:6px">${rngD(r[k][0] - b[k], "−")} ${rngD(r[k][1] - b[k], "+")}</span>`, 42)))
+SK.forEach((k, i) => rows[i + 1] && (rows[i + 1].style.paddingRight = "34px", rowTag(rows[i + 1], 0, `<span class="rng" style="margin-left:6px">${rngD(r[k][0], b[k])}<span style="color:#888">–</span>${rngD(r[k][1], b[k])}</span>`, 36)))
 }
 if (both) {
 const info = div.querySelector(".card-info"),
