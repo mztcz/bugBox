@@ -71,13 +71,14 @@ const isA = labSt.pA?.id === b.id,
 isB = labSt.pB?.id === b.id;
 abLbl(div, isA ? "A" : isB ? "B" : "");
 const old = div.querySelector(".bt-breed");
-old && old.remove(), div.querySelectorAll(".rng").forEach(e => (e.parentNode.parentNode.style.paddingRight = "", e.parentNode.remove()));
-const both = labSt.pA && labSt.pB && (isA || isB);
-div.classList.toggle("card-meta", !!both);
+old && old.remove(), div.querySelectorAll(".rng").forEach(e => e.parentNode.remove());
+const both = labSt.pA && labSt.pB && (isA || isB), rows = div.querySelectorAll(".sr");
+// every Lab card keeps the 36 px range column (card-meta + row padding), so selecting never moves the bars or numbers
+div.classList.add("card-meta"), rows.forEach((w, i) => i && (w.style.paddingRight = "36px"));
 // both parents selected: min–max at each stat row = the child's possible stat range (inheritRange, method inhNow)
 if (both) {
-const r = inheritRange(labSt.pA, labSt.pB, inhNow()), rows = div.querySelectorAll(".sr");
-SK.forEach((k, i) => rows[i + 1] && (rows[i + 1].style.paddingRight = "36px", rowTag(rows[i + 1], 0, `<span class="rng" style="margin-left:8px">${rngD(r[k][0], b[k])}<span style="color:#888">–</span>${rngD(r[k][1], b[k])}</span>`, 36)))
+const r = inheritRange(labSt.pA, labSt.pB, inhNow());
+SK.forEach((k, i) => rows[i + 1] && (rowTag(rows[i + 1], 0, `<span class="rng" style="margin-left:8px">${rngD(r[k][0], b[k])}<span style="color:#888">–</span>${rngD(r[k][1], b[k])}</span>`, 36)))
 }
 if (both) {
 const info = div.querySelector(".card-info"),
