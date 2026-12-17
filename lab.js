@@ -109,7 +109,6 @@ const BREED_SORT = [
 ["str", "Str", b => b.str],
 ["arm", "Arm", b => b.arm],
 ["agi", "Agi", b => b.agi],
-["int", "Int", b => b.int],
 ["per", "Per", b => b.per],
 ["abi", "Abi", b => b.abilities.length + b.abilities.map(id => ABILITIES[id].name).join()],
 ["pwr", "Pwr", statSum]
@@ -298,7 +297,7 @@ document.addEventListener("pointerdown", treeSetShut, !0);
 el("views").onclick = e => { const b = e.target.closest("[data-v]"); b && (view = +b.dataset.v, el("views").querySelectorAll("button").forEach(x => x.classList.toggle("card-sel", x === b)), anc = null, layout(), draw()) };
 const byId = new Map();
 // ---- card: mode 0 look, 1 stats, 2 look | stats side by side, 3 look over stats: [width, height without abilities] ----
-const CW = 76, CS = [[CW, 72], [CW, 80], [146, 80], [CW, 125]], IMG = new Map(), MUC = { 0: "#fa4", 1: "#4f8", 2: "#4cf", "-1": "#e44" }, F = px => px + "px 'Share Tech Mono',monospace";
+const CW = 76, CS = [[CW, 72], [CW, 71], [146, 71], [CW, 116]], IMG = new Map(), MUC = { 0: "#fa4", 1: "#4f8", 2: "#4cf", "-1": "#e44" }, F = px => px + "px 'Share Tech Mono',monospace";
 const tgt = b => treeVal(b, O.t), tLbl = () => "pwr" === O.t ? "Pwr" : O.t.toUpperCase(), cs = () => csOf(O.c);
 // all cards one fixed size: content + room for the most abilities a bug can have (ABIL_MAX)
 const csOf = m => [CS[m][0], CS[m][1] + 9 * ceil(ABIL_MAX / (2 === m ? 4 : 2))];
@@ -416,8 +415,8 @@ it.out && (g.strokeStyle = "#e33", g.lineWidth = 1.2, g.beginPath(), g.moveTo(it
 });
 g.globalAlpha = 1
 }
-// Chart: 6 stats (left axis 0–20) and Pwr (right axis 0–60, dashed) of the owned bugs of each generation (none = gap)
-const SC = ["#e44", "#fa4", "#fd4", "#4f8", "#4cf", "#c8f", "#fff"], SER = [...SN, "Pwr"];
+// Chart: 5 stats (left axis 0–20) and Pwr (right axis 0–60, dashed) of the owned bugs of each generation (none = gap)
+const SC = ["#e44", "#fa4", "#fd4", "#4f8", "#c8f", "#fff"], SER = [...SN, "Pwr"];
 SER.forEach((n, i) => { const b = document.createElement("button"); b.textContent = n, b.style.color = SC[i], b.onclick = () => (hide[i] = !hide[i], b.style.opacity = hide[i] ? .35 : 1, draw()), el("leg").appendChild(b) });
 function chart(g) {
 const d = dz(), G = topGen(), X = i => 30 + i * 24 * d, Y0 = 290, Hh = 240, x1 = X(G);
@@ -426,7 +425,7 @@ for (let v = 0; v <= 20; v += 5) { const y = Y0 - Hh * v / 20; g.beginPath(), g.
 for (let i = 1; i <= G; i++) g.textAlign = "center", g.fillText("G" + i, X(i), Y0 + 12);
 const agg = (T, f) => O.agg ? (1 === O.agg ? max(...T.map(f)) : T.reduce((s, b) => s + f(b), 0) / T.length) : f(T[0]);
 const data = Array.from({ length: G + 1 }, (_, i) => { const T = bugsOwned.filter(b => b.gen === i).sort(treeCmp(O.t)); return T.length ? [...SK.map(k => agg(T, b => b[k])), agg(T, statSum) / 3] : null });
-sideLines(g, SER.map((_, j) => ({ p: data.map((v, i) => v && [X(i), Y0 - Hh * v[j] / 20]), c: SC[j], w: 6 === j ? 2 : 1.3, dash: 6 === j && [5, 3], j })).filter(l => !hide[l.j])), g.textAlign = "left"
+sideLines(g, SER.map((_, j) => ({ p: data.map((v, i) => v && [X(i), Y0 - Hh * v[j] / 20]), c: SC[j], w: SN.length === j ? 2 : 1.3, dash: SN.length === j && [5, 3], j })).filter(l => !hide[l.j])), g.textAlign = "left"
 }
 const topGen = () => max(1, ...bugsOwned.map(b => b.gen));
 function summary() {
@@ -581,7 +580,7 @@ if (q("showCh").checked) {
 const yM = min(60, ceil((max(...ms.map(m => SIMS[m].hist.at(-1).best)) + 2) / 10) * 10);
 chart("c1", "l1", "Pwr (stat sum)", all ? ms.flatMap(m => [[m, COL[m], x => x.best, 0, SIMS[m].hist], ["", COL[m], x => x.avg, 0, SIMS[m].hist, 1]]) : [["best Pwr", "#4f8", x => x.best], ["avg Pwr", "#fa4", x => x.avg], ["child", "#fff", x => x.child, 1]], yM, [0, 10, 20, 30, 40, 50, 60].filter(v => v <= yM), all ? "solid best, dashed avg" : "");
 const sM = max(5, ...S.hist.flatMap(x => x.bs)), sY = sM <= 5 ? 5 : sM <= 10 ? 10 : 20;
-chart("c2", "l2", "stat value of the best bug", SK.map((k, i) => ["best " + SN[i], ["#e44", "#fa4", "#4f8", "#4cf", "#c8f", "#fd4"][i], x => x.bs[i]]), sY, 5 === sY ? [0, 1, 2, 3, 4, 5] : 10 === sY ? [0, 2, 4, 6, 8, 10] : [0, 5, 10, 15, 20]);
+chart("c2", "l2", "stat value of the best bug", SK.map((k, i) => ["best " + SN[i], ["#e44", "#fa4", "#4f8", "#4cf", "#fd4"][i], x => x.bs[i]]), sY, 5 === sY ? [0, 1, 2, 3, 4, 5] : 10 === sY ? [0, 2, 4, 6, 8, 10] : [0, 5, 10, 15, 20]);
 chart("c3", "l3", "number of abilities", [["best bug abil.", "#4f8", x => x.bA], ["avg abil.", "#fa4", x => x.pA], ["child abil.", "#c8f", x => x.cA, 1]], 4, [0, 1, 2, 3, 4])
 }
 q("log").textContent = S.log.slice(-60).join("\n"), q("log").scrollTop = 1e9;
@@ -597,7 +596,7 @@ q("allM").onchange = render;
 const seg = (id, f) => q(id).onclick = e => { const b = e.target.closest("[data-v]"); b && (q(id).querySelectorAll("button").forEach(x => x.classList.toggle("card-sel", x === b)), f(b.dataset.v), render()) };
 seg("xMode", v => xm = v), seg("pSort", v => pSort = v);
 R.querySelectorAll(".sm-q").forEach(b => b.onclick = () => { const h = q(b.dataset.h); h.hidden = !h.hidden });
-q("hM").innerHTML = MS.map(m => { const [n, b, w, p] = INHERIT[m]; return `<p><b style="color:${COL[m]}">${m}</b> ${n}: base ${{ p: "average, .5 random", r: "random between the parents" }[b]}; mutates ${{ 2: "2 random stats", 6: "all 6", xy: "x or y + 1 of z" }[w]}; −2/−1/0/+1/+2 = ${p.join("/")} %</p>` }).join("");
+q("hM").innerHTML = MS.map(m => { const [n, b, w, p] = INHERIT[m]; return `<p><b style="color:${COL[m]}">${m}</b> ${n}: base ${{ p: "average, .5 random", r: "random between the parents" }[b]}; mutates ${{ 2: "2 random stats", 5: "all 5", xy: "x or y + 1 of z" }[w]}; −2/−1/0/+1/+2 = ${p.join("/")} %</p>` }).join("");
 q("nbR").onchange = e => { nbR = +e.target.value, render() };
 q("nb").onclick = e => { const c = e.target.closest("[data-c]"); c && (selC = selC === +c.dataset.c ? 0 : +c.dataset.c, render()) };
 // automatic matings stop and the simulation is dropped when the Lab is left or reopened

@@ -159,7 +159,7 @@ if (!(target != null && dOf(target) <= engageDist)) target = cb.avengeE;
 if (target === cb.avengeE && dOf(cb.avengeE) <= engageDist) cb.avengeE = -1
 }
 }
-if (rules.smart || b.int >= rules.smartInt) {
+if (rules.smart || b.per >= rules.smartInt) {
 if ((cb.swT -= dt) <= 0) {
 cb.swT = 3000;
 let pick = -1, pickHp = 1 / 0, n = 0;
@@ -170,7 +170,7 @@ if (ocb.dead || ocb.curTarget !== e || C.team.get(oe).team === tm.team) return;
 const os = snap.get(oe);
 hypot(os.x - myS.x, os.y - myS.y) < near && (n++, ocb.curHp < pickHp && (pickHp = ocb.curHp, pick = oe))
 });
-cb.pickE = n > 1 && (!rules.smart || random() < statLin(b, "int", ...rules.smart)) ? pick : -1
+cb.pickE = n > 1 && (!rules.smart || random() < statLin(b, "per", ...rules.smart)) ? pick : -1
 }
 if (cb.pickE >= 0) {
 liveE(cb.pickE) ? target = cb.pickE : cb.pickE = -1

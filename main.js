@@ -73,8 +73,7 @@ if (saved && !go && !dv && !confirm("Start a new game?")) return;
 if (go) try { gameOn = 1, loadGame(saved) } catch (err) { return dropSave(JSON.stringify(saved)), location.reload() }
 else dev = dv ? 1 : 0;
 dev || ($("bt-des").style.display = "none");
-// new game: Legacy screen first when there is DNA or a bought level
-go ? openBox() : dna.n || dna.lv.some(l => l) ? (renderLegacy(), $("bt-leg").onclick = () => legGo(tut), showScreen("s-leg")) : legGo(tut)
+go ? openBox() : gameGo(tut)
 };
 // autosave every 5 s in a fight, every 10 s in the peaceful box
 let saveN = 0;

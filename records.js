@@ -25,30 +25,16 @@ Object.assign(records, RECORDS0, { games: 1 }), saveRecords(), renderRecords()
 // play time of this game (run.ms): real time with the page visible, counted in steps of max 6 s
 let runT = Date.now();
 const runTick = () => { const n = Date.now(); gameOn && !document.hidden && (run.ms += min(n - runT, 6e3)), runT = n };
-// DNA (kept across games, key bugbox_dna): n = points, lv = Legacy levels in LEGACY order
-const dna = { n: 0, lv: [0, 0, 0] },
-LEGACY = [["Start money", l => "+$" + 150 * l], ["Shop stock", l => 6 + l + " bugs per tab"], ["Fight food", l => 3 + l + " food per fight"]];
-try { Object.assign(dna, JSON.parse(localStorage.getItem("bugbox_dna"))) } catch (e) {}
-const saveDna = () => { try { localStorage.setItem("bugbox_dna", JSON.stringify(dna)) } catch (e) {} };
-// Game end screen: game over (no next) or game won (next = what follows Continue). DNA = 1 per open tier above T0 + 2 for the win + 1 per 10 achievements; a game pays only what it has not paid yet (run.dna)
+// Game end screen: game over (no next) or game won (next = what follows Continue)
 function gameEnd(next) {
-const due = tierMax + 2 * run.won + floor(ACHIEVEMENTS.filter(a => achSt.done[a[0]]).length / 10), d = due - run.dna, t = $("over-title"), col = next ? "#44ff88" : "#ff4444";
-run.dna = due, dna.n += d, saveDna(), saveGame();
+const t = $("over-title"), col = next ? "#44ff88" : "#ff4444";
+saveGame();
 t.textContent = next ? "GAME WON" : "GAME OVER", t.style.color = col, t.style.textShadow = `0 0 16px ${col}88`;
-$("over-body").innerHTML = (next ? `Time ${fmtT(run.ms)} \u00b7 Fights ${fightNum} \u00b7 Kills ${run.kills}<br>Best bug: ${run.bestSumName} (${run.bestSum})` : "Looks like you have ran out of bugs to kill... Good!") + `<br><b style="color:#4cf;">+${d} DNA</b>`;
+$("over-body").innerHTML = next ? `Time ${fmtT(run.ms)} \u00b7 Fights ${fightNum} \u00b7 Kills ${run.kills}<br>Best bug: ${run.bestSumName} (${run.bestSum})` : "Looks like you have ran out of bugs to kill... Good!";
 $("bt-cont").style.display = next ? "" : "none", $("bt-cont").onclick = () => (ov("ov-over", 0), next());
 ov("ov-over", 1), next && confetti(spans5(t), 5)
 }
-// Legacy screen (new game, after the intro): permanent bonuses, level n costs n DNA
-function renderLegacy() {
-$("leg-dna").textContent = dna.n;
-$("leg-body").innerHTML = '<p style="font-size:9px;color:#555566;margin-bottom:10px;">\u25b8 Permanent bonuses for every new game. Paid with DNA from finished games.</p><div class="shop-grid">' + LEGACY.map(([n, f], i) => {
-const l = dna.lv[i];
-return `<div class="card"><div class="card-name">${n} ${"\u25cf".repeat(l)}${"\u25cb".repeat(3 - l)}</div><div class="card-line">${f(l)}</div>${l < 3 ? `<button class="card-bt" style="width:100%;margin-top:8px;" ${dna.n > l ? "" : "disabled"} onclick="legBuy(${i})">${f(l + 1)} \u00b7 ${l + 1} DNA</button>` : ""}</div>`
-}).join("") + "</div>"
-}
-const legBuy = i => (dna.n -= ++dna.lv[i], saveDna(), renderLegacy());
-// New game start (after Legacy, or straight from the intro when there is nothing to show)
-function legGo(tut) {
-gameOn = 1, records.games++, saveRecords(), money += 150 * dna.lv[0], updateMoney(), openShop(), tut && tutGo(2)
+// New game start (from the intro): Shop, tutorial
+function gameGo(tut) {
+gameOn = 1, records.games++, saveRecords(), updateMoney(), openShop(), tut && tutGo(2)
 }

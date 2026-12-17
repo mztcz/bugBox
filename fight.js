@@ -10,7 +10,7 @@ try { localStorage.setItem("bugbox_wb", JSON.stringify({ v: SAVE_VER, week: wbWe
 function buildEnemies(T) {
 const m = BOSS[fightMode], k = fightMode + T, w = weekOf(), c = "chaos" === fightMode;
 // tutorial first fight: all stats 1, half HP; CHAOS: player count ±33 %, each enemy tier T±1
-if (!m) return Array.from({ length: c ? max(1, round(fightTeam.length * rf(.67, 1.33))) : fightTeam.length }, () => makeBug([12, 14].includes(tutStep) ? { con: 1, str: 1, arm: 1, agi: 1, int: 1, per: 1, hue: rf(0, 45), hpMul: .5, abilities: [] } : { ...genStats(c ? clamp(T + ri(3) - 1, 0, 5) : T), hue: rf(0, 45) }));
+if (!m) return Array.from({ length: c ? max(1, round(fightTeam.length * rf(.67, 1.33))) : fightTeam.length }, () => makeBug([12, 14].includes(tutStep) ? { con: 1, str: 1, arm: 1, agi: 1, per: 1, hue: rf(0, 45), hpMul: .5, abilities: [] } : { ...genStats(c ? clamp(T + ri(3) - 1, 0, 5) : T), hue: rf(0, 45) }));
 wbWeek !== w && (Object.keys(bosses).forEach(x => "w" === x[0] && delete bosses[x]), wbWeek = w);
 const S = min(bossSum(T), SK.length * tierLim(T));
 if (!bosses[k] || statSum(bosses[k]) !== S || bosses[k].hpMul !== m[1]) {
@@ -41,7 +41,7 @@ decoys = plain ? [50, 60, 61].flatMap((i, n) => useArmed(i) ? [makeBug({ ...look
 fightTeam.forEach(b => b.fx && !b.fx.on && (b.fx.on = 1, b.str += b.fx.d = b.fx.str ? min(20, b.str + 1) - b.str : 0, b.arm += b.fx.a = b.fx.pol ? min(20, b.arm + 1) - b.arm : 0));
 // one match = one fight, or all steps of one MC
 "mc" === fightMode && T > 1 && match || (match = { foes: [], prize: 0, kills: 0, ms: 0 });
-bgPick(), bet || fightNum++, enemies = foes, groundMarks = [], dmgPops = [], fightDone = !1, foodLeft = 3 + dna.lv[2], combatState = !0, simSpd = 1, tickDebt = 0, syncSpeedLabel();
+bgPick(), bet || fightNum++, enemies = foes, groundMarks = [], dmgPops = [], fightDone = !1, foodLeft = 3, combatState = !0, simSpd = 1, tickDebt = 0, syncSpeedLabel();
 youngReady(1);
 showScreen("s-box"), resizeBoxCV(), spawnBox()
 }

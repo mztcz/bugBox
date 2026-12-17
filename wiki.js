@@ -10,7 +10,7 @@ return `<div class="panel"><b style="color:#c8f;">\u2b22 ${a.name}</b> <span sty
         <span style="color:#9ab;">${a.txt.replaceAll("{d}", a.dur / 1e3)}</span></div>`
 }).join("")).join("")
 }
-const STAT_FULL = { con: "Constitution", str: "Strength", arm: "Armor", agi: "Agility", int: "Intelligence", per: "Perception" };
+const STAT_FULL = { con: "Constitution", str: "Strength", arm: "Armor", agi: "Agility", per: "Perception" };
 function renderInfoWiki() {
 const el = $("itab-info");
 if (el.dataset.done) return;
@@ -19,7 +19,7 @@ el.innerHTML +=
 `<p><b class="c-hdr">ABILITIES</b><br>
       Max <b>4</b> per bug, passive or active alike. Gained at birth if the required stat is <b>5 or higher</b> (~15% chance each). Inherited with ~50% chance from one parent, ~85% if both parents share it.</p>
      <p><b class="c-hdr">VISION</b><br>
-      A bug sees a cone in front of it and nothing else. PER sets both how far and how wide: <b>${rules.fov[0]}&deg; wide at PER 1</b>, <b>${rules.fov[1]}&deg; at PER 20</b>, reaching <b>${rules.sight[0]} px at PER 1</b> to <b>${rules.sight[1]} px at PER 20</b>. Nothing behind that cone exists for it &mdash; but a bite in the side or the back makes it turn on whoever bit it. It remembers an enemy it has lost for <b>3s at INT 1</b> to <b>12s at INT 20</b>.</p>
+      A bug sees a cone in front of it and nothing else. PER sets both how far and how wide: <b>${rules.fov[0]}&deg; wide at PER 1</b>, <b>${rules.fov[1]}&deg; at PER 20</b>, reaching <b>${rules.sight[0]} px at PER 1</b> to <b>${rules.sight[1]} px at PER 20</b>. Nothing behind that cone exists for it &mdash; but a bite in the side or the back makes it turn on whoever bit it. It remembers an enemy it has lost for <b>3s at PER 1</b> to <b>12s at PER 20</b>.</p>
      <p><b class="c-hdr">SPEED</b><br>
       Walking is <b>${BASE_WALK} px/s at AGI 1</b> to <b>${10 * BASE_WALK} px/s at AGI 20</b>, a half turn while walking takes <b>${(PI / turningOf({ agi: 1 })).toFixed(1)}s at AGI 1</b> down to <b>${(PI / turningOf({ agi: 20 })).toFixed(2)}s at AGI 20</b>. Free walking and turning on the spot follow the bug's style (inherited like the mandibles), a half turn on the spot at AGI 1 / AGI 20:</p><ul>${TURN_KEYS.map(k => { const s = TURN_STYLES[k], w = WALK_STYLES[k]; return `<li><b>${s[0]}</b>: ${s[1] < 180 ? `smooth up to ${s[1]}&deg;, then equal steps of up to ${s[2]}&deg; at max ${s[6]}&deg;/s (ease ${s[11]}) with pauses of ${s[4]} ms to ${s[5]} ms` : "always smooth"}; pivot ${s[7]} % of the length from the head; inner legs ${s[8] < 0 ? "step back" : "step forward"} &times;${abs(s[8])}${s[9] ? `; moves ${abs(s[9])} &times; length ${s[9] > 0 ? "forward" : "back"}${s[10] ? ` over ${s[10]}&deg;` : ""}` : ""}; half turn <b>${halfTurnS({ agi: 1 }, k).toFixed(2)}s / ${halfTurnS({ agi: 20 }, k).toFixed(2)}s</b>; walks at <b>&times;${w[0]}</b> speed for ${w[1] / 1e3}–${w[2] / 1e3}s${Array.isArray(w[7]) ? ` or ${w[7][1] / 1e3}–${w[7][2] / 1e3}s` : ""}, ${{ sg: "stops every 0.3–0.8 s for 150–300 ms and turns up to 45&deg;", dance: "after 30 % of the walks (also at a wall) dances a full turn on the spot and walks on the same way" }[w[7]] || (w[7] ? "half of the walks straight, half in loops" : `new direction up to ${w[4]}&deg;`)}${w[5] - 1 ? `, thinks &times;${w[5]}` : ""}</li>` }).join("")}</ul><p> Every walk in the game is that speed or a plain multiple of it: <b>&times;2</b> dashing, <b>&times;0.5</b> dragging a grabbed bug.</p>
      <p><b class="c-hdr">BITE WIND-UP</b><br>
@@ -47,12 +47,12 @@ const sections = [
 ["Head gear (PER 1 / 20)", GEAR_KEYS.flatMap(g => [0, 9].map(z => [`${GEAR_LABEL[g]} ${z + 1}`, { headGear: g, headGearSize: z }]))],
 ["Mandibles (STR 20)", MAND_KEYS.map(t => [MAND_LABEL[t], { mandType: t, mand: 20 }])],
 ["Legs (AGI 20)", LEG_KEYS.map(t => [LEG_LABEL[t], { legType: t, legLen: 14 }])],
-["Head size (INT)", [2, 3, 4, 5, 6].map(v => [`Size ${v}`, { headSize: v }])],
+["Head size (PER)", [2, 3, 4, 5, 6].map(v => [`Size ${v}`, { headSize: v }])],
 ["Body (CON \u00d7 STR)", [["Short thin", { bodyLength: 9, bodyWidth: 2 }], ["Mid", { bodyLength: 17, bodyWidth: 6 }], ["Long", { bodyLength: 27, bodyWidth: 6 }], ["Long wide", { bodyLength: 27, bodyWidth: 11 }]]],
 ["Segment gradient", [1, 2, 3, 4, 5].map(v => [`Grad ${v}`, { segmentGradient: v, bodySegments: 3, bodyLength: 24 }])],
 ["Legs (AGI)", [5, 9, 14].map(v => [`Len ${v}`, { legLen: v }])]
 ];
-el.innerHTML = '<p>Length follows CON, width ARM, head INT, legs AGI, mandibles STR, head gear size PER. Segments, gradient, gear type, mandible type, leg type and hue are independent; gear, mandible and leg types are inherited.</p>' + sections.map(([t, items]) => row(t, items)).join("");
+el.innerHTML = '<p>Length follows CON, width ARM, head and head gear size PER, legs AGI, mandibles STR. Segments, gradient, gear type, mandible type, leg type and hue are independent; gear, mandible and leg types are inherited.</p>' + sections.map(([t, items]) => row(t, items)).join("");
 sections.forEach(([t, items]) => items.forEach(([lbl, mod], i) => {
 const cv = el.querySelector(`[data-r="${t}-${i}"]`), ctx = hidpi(cv, 86, 86);
 drawMorphCentered(ctx, { hue: 140, morph: { ...baseCfg, ...mod } }, 86, 86)

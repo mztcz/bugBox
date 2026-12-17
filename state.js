@@ -3,16 +3,16 @@ function setAct(e, act, ms = 1 / 0) {
 const t = C.walk.get(e);
 return t.slide = null, t.ws = t.sgS = 0, t.act = act, t.actT = ms
 }
-const intMs = e => statLin(C.bug.get(e), "int", 5e3, 500);
+const intMs = e => statLin(C.bug.get(e), "per", 5e3, 500);
 const think = (e, k = 1) => setAct(e, "thinking", k * intMs(e) + rf(-250, 250));
 const aiAct = t => "fighting" === t.act || "fleeing" === t.act;
 const newDir = (e, a = TAU / 3) => C.vel.get(e).wanderAngle = C.pos.get(e).dir + rsign() * rf(0, a);
 // Fight rules (Settings Fight system): trilobit1 = the first fight rules of the game, trilobit2, trilobit3 = default. [a, z] = value at stat 1 → stat 20 (statLin).
 // hp CON max HP; dmg STR bite damage; armMax max armor cut; arm trilobit1 flat cut ARM; armK trilobit2 armor A = k0 · ARM, cut = A / (A + k1 + k2 · damage);
-// crit PER chance per bite, critK damage ×, a crit ignores armor; dodge chance by the dodge stat INT · dodgeW + AGI · (1 − dodgeW), dodgePer attacker PER cuts it relatively, dodgeSee only
+// crit PER chance per bite, critK damage ×, a crit ignores armor; dodge chance by the dodge stat PER · dodgeW + AGI · (1 − dodgeW), dodgePer attacker PER cuts it relatively, dodgeSee only
 // when the victim sees the biter; dodgeAgi trilobit1 [base, × AGI difference, max]; dodgeMax with Learn; prep AGI bite delay ms; fov PER full view angle °; sight PER view range px;
-// walkK / turnK speed × (1 − k · (CON + ARM − 2) / 38); smart INT chance: revenge turn 1 − smart, weakest-attacker switch smart; smartInt trilobit1 INT gate
-// (revenge below, switch from); hunt INT hunt tier limits; kickArm Kick Back uses (CON + ARM) / 2 instead of CON; honey Honey Drop HP; shelter Bark Shelter HP/s
+// walkK / turnK speed × (1 − k · (CON + ARM − 2) / 38); smart PER chance: revenge turn 1 − smart, weakest-attacker switch smart; smartInt trilobit1 PER gate
+// (revenge below, switch from); hunt PER hunt tier limits; kickArm Kick Back uses (CON + ARM) / 2 instead of CON; honey Honey Drop HP; shelter Bark Shelter HP/s
 const RULES = {
 trilobit1: { hp: [12, 120], dmg: [1, 10], armMax: .75, arm: [0, 5], armK: null, crit: null, critK: 1, dodge: null, dodgePer: null, dodgeSee: 0, dodgeAgi: [.12, .02, .25], dodgeMax: .5,
 prep: [2000, 1000], fov: [90, 94.5], sight: [75, 300], walkK: 0, turnK: 0, smart: null, smartInt: 5, hunt: [3, 6, 8], kickArm: 0, honey: 5, shelter: 1 },
@@ -36,9 +36,9 @@ let rules = RULES.trilobit3;
 const setRules = k => { const all = [...bugsOwned, ...youngAll().map(y => y.bug), ...Object.values(bosses)], f = all.map(hpFrac); rules = RULES[k]; all.forEach((b, i) => b.curHp = max(1, round(f[i] * maxHpOf(b)))) },
 rulesKey = () => Object.keys(RULES).find(k => RULES[k] === rules);
 // breeding method (inherit.js INHERIT key) from Settings, saved in set[6]; Pure always breeds by "game"
-let inhKey = "r6m12";
+let inhKey = "r5m12";
 const inhNow = () => dev ? inhKey : "game";
-const SN = ["CON", "STR", "ARM", "AGI", "INT", "PER"];
+const SN = ["CON", "STR", "ARM", "AGI", "PER"];
 let dzAnim = 0,
 money = 500,
 bugsOwned = [],

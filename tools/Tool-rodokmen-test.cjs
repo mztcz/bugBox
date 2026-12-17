@@ -6,7 +6,7 @@ const { load, seed } = require("../.claude/tool-fight-sim.cjs");
 const ctx = load(), n = +process.argv[2] || 300, run = s => vm.runInContext(s, ctx);
 run("tutStep = -1");
 let bad = 0;
-const REF = ["game", "r6m1"];
+const REF = ["game", "r5m1"];
 // 1. v75.53 rule: its mutQ4 and computeOffspring, with the applied mutation per stat recorded as meta.mu
 const old = execSync("git show 5f96f9e:lab.js", { cwd: __dirname + "/..", encoding: "utf8" }), line = s => old.slice(old.indexOf(s), old.indexOf("\n", old.indexOf(s)));
 run(line("const mutQ4").replace("const mutQ4", "var mutQ4o") + "\n" + old.slice(old.indexOf("function computeOffspring"), old.indexOf("\n}\n", old.indexOf("function computeOffspring")) + 3)

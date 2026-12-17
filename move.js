@@ -65,7 +65,7 @@ const SLIDE_K = .25;
 const CORPSE_SLOW = .5;
 const PULL_STRONG = PI / 9, PULL_WEAK = PI / 36, WALL_NEAR = .15;
 const COMBAT_STEP_MS = 16, MAX_STEPS_PER_FRAME = 64;
-const wallNext = e => { const b = C.bug.get(e); return random() < statLin(b, "int", .5, .05) && think(e, walkOf(b)[5]) || decide(e) };
+const wallNext = e => { const b = C.bug.get(e); return random() < statLin(b, "per", .5, .05) && think(e, walkOf(b)[5]) || decide(e) };
 // end of a walk (timer, or the turn after a wall or a stuck check): dung dance (30 %), else f
 const danceOr = (e, f) => "dance" === walkOf(C.bug.get(e))[7] && random() < .3 ? (C.walk.get(e).dance = 2, danceTurn(e)) : f(e),
 walkEnd = e => { const t = C.walk.get(e), w = "walking" === t.act && t.ws; w ? danceOr(e, () => think(e, w[5])) : think(e) },
@@ -82,7 +82,7 @@ function decide(e) {
 const b = C.bug.get(e), t = C.walk.get(e);
 if (t.turnA != null) return setAct(e, "turning");
 if (combatState || hpFrac(b) < 1 || random() < .7) return walkGo(e);
-setAct(e, RARE_ACT[b.int > 4 ? ri(hasAbil(b, "flanking") ? 4 : 3) : 0], RARE_MIN + random() * RARE_SPAN), t.rareA = PI / 3, t.rareS = rsign(), t.rareE = null
+setAct(e, RARE_ACT[b.per > 4 ? ri(hasAbil(b, "flanking") ? 4 : 3) : 0], RARE_MIN + random() * RARE_SPAN), t.rareA = PI / 3, t.rareS = rsign(), t.rareE = null
 }
 function sysSteer(dt, ents) {
 const dtS = dt / 1e3, foods = ecsQuery("food", "pos"), obs = ecsQuery("obstacle", "pos");
