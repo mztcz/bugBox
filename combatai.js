@@ -41,6 +41,7 @@ p.dir += cb.spinDir * st, cb.spinRemain -= st;
 for (const k in cb.cd) cb.cd[k] -= dt;
 cb.stunT > 0 && (cb.stunT -= dt);
 cb.loudT > 0 && (cb.loudT -= dt);
+cb.tauntT > 0 && (cb.tauntT -= dt);
 cb.scutT > 0 && (cb.scutT -= dt);
 cb.clampT > 0 && (cb.clampT -= dt);
 cb.abT > 0 && (cb.abT -= dt);
@@ -69,7 +70,7 @@ t = C.walk.get(e);
 const sk = cb.scutT > 0 ? 2 : 1, bodyL = bugLen(b), engageDist = engageDistOf(b), spd = spdOf(b) * sk, turn = turningOf(b) * dtS * sk * (cb.clampT > 0 ? .5 : 1), tier = huntTierOf(b), go = a => (turnToward(e, a, turn), cb.mvA = p.dir, cb.mvSpd = spd);
 if (cb.decoy || fightMs < cb.legT) return void tickTimers(cb, p, dt);
 // hidden from this bug: Fake Death, or a decoy it has bitten enough
-const fake = ocb => ocb.fakeT > 0 || ocb.bit?.[e] >= ocb.decoy;
+const fake = ocb => ocb.fakeT > 0 || ocb.bit?.[e] >= ocb.decoy, foe = oe => { const ocb = C.combat.get(oe); return C.team.get(oe).team !== tm.team && !ocb.dead && ocb.curHp > 0 && !fake(ocb) };
 if (cb.dead && !(cb.phoenixT > 0)) { cb.alarmT > 0 && (cb.alarmT -= dt), clearActionState(cb); return }
 tickTimers(cb, p, dt);
 cb.muted = ents.some(oe => { const ocb = C.combat.get(oe), op = C.pos.get(oe); return ocb.loudT > 0 && !ocb.dead && C.team.get(oe).team !== tm.team && hypot(op.x - p.x, op.y - p.y) < loudRadius(C.bug.get(oe)) });
@@ -107,12 +108,7 @@ const ob = C.bug.get(oe), op = C.pos.get(oe);
 return !C.combat.get(oe).dead && C.team.get(oe).team !== tm.team && hypot(op.x - p.x, op.y - p.y) <= max(engageDist + bugRadius(ob), engageDistOf(ob) + bugRadius(b))
 });
 if (!aiAct(t)) {
-const spotted = "rushing" === t.act ? melee() : ents.some(oe => {
-const ocb = C.combat.get(oe);
-if (C.team.get(oe).team === tm.team || ocb.dead || ocb.curHp <= 0 || fake(ocb)) return !1;
-const op = C.pos.get(oe);
-return seesPoint(b, p, op.x, op.y)
-});
+const spotted = cb.tauntT > 0 || ("rushing" === t.act ? melee() : ents.some(oe => { const op = C.pos.get(oe); return foe(oe) && seesPoint(b, p, op.x, op.y) }));
 if (!spotted && ("rushing" === t.act || !callFor(e, p, tm.team, ents, cb))) return;
 wakeToFight(e)
 }
@@ -177,9 +173,16 @@ liveE(cb.pickE) ? target = cb.pickE : cb.pickE = -1
 }
 }
 bossAI && (cb.lockE = target = cb.pickE >= 0 && inCone(cb.pickE) ? cb.pickE : lockOk ? cb.lockE : target);
+// Taunt: forced target, beats everything above; Focus ignores it, a muted or feigning taunter holds no one
+if (cb.tauntT > 0 && !focusOn) { const ocb = C.combat.get(cb.tauntE); !liveE(cb.tauntE) ? cb.tauntT = 0 : ocb.muted || fake(ocb) || (target = cb.tauntE) }
 cb.flyE >= 0 && (liveE(cb.flyE) ? target = cb.flyE : cb.flyE = -1);
 let minD = 1 / 0;
 cb.curTarget = target == null ? -1 : target;
+// Taunt fires when it sees an enemy standing still or heading more than 45 degrees away from it
+if (abilReady(e, "taunt") && ents.some(oe => { const op = C.pos.get(oe); return foe(oe) && seesPoint(b, p, op.x, op.y) && (C.vel.get(oe).v < .05 || abs(norm(atan2(p.y - op.y, p.x - op.x) - op.dir)) > PI / 4) })) {
+ents.forEach(oe => { const op = C.pos.get(oe), ocb = C.combat.get(oe); foe(oe) && hypot(op.x - p.x, op.y - p.y) <= tauntRadius(b) && seesPoint(C.bug.get(oe), op, p.x, p.y) && (ocb.tauntE = e, ocb.tauntT = ABILITIES.taunt.dur) });
+abilFire(e, "taunt")
+}
 if (target) { const ts = snap.get(target); minD = hypot(ts.x - myS.x, ts.y - myS.y) }
 if (abilReady(e, "flee") && "fleeing" !== t.act && !cb.fled && cb.curHp < .25 * (cb.maxHp || 1)) cb.fled = 1, flee(e, p.dir + rf(45, 110) * PI / 180 * rsign()), cb.aimLock = 0, cb.aimTarget = -1, abilFire(e, "flee");
 if ("fleeing" === t.act) {
