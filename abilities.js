@@ -1,5 +1,5 @@
 const bugLen = b => b ? ensureMorph(b).bodyLength : 22;
-const callRadius = b => bugLen(b) * 7, loudRadius = b => bugLen(b) * 3, dashRange = b => bugLen(b) * 7, flankRange = b => bugLen(b) * 2, flankEnd = cb => { cb.flankA = 0, cb.cd.flanking = ABILITIES.flanking.cd };
+const callRadius = b => bugLen(b) * 7, loudRadius = b => bugLen(b) * 3, tauntRadius = loudRadius, dashRange = b => bugLen(b) * 7, flankRange = b => bugLen(b) * 2, flankEnd = cb => { cb.flankA = 0, cb.cd.flanking = ABILITIES.flanking.cd };
 const GRAB_HOLD_MS = 2500, FRONT_CONE = 20 * PI / 180, KB_DAMP = .72;
 const ABILITIES = {};
 [
@@ -37,7 +37,8 @@ const ABILITIES = {};
 ["wary", "Wary", "per", 0, 0, `Passive. Does not target an enemy whose STR beats its CON by 5 or more while it sees another one.`],
 ["learn", "Learn", "per", 0, 0, `Passive. Every bite it takes from an enemy raises its dodge chance against that enemy by 5 points, up to +25 (dodge up to 50%).`],
 ["scuttle", "Scuttle", "agi", 5e3, 1500, `When bitten, walks and turns at double speed for {d}s.`],
-["clamp", "Clamp", "str", 7e3, 2e3, `On a bite, holds on: the target turns at half speed for {d}s.`]
+["clamp", "Clamp", "str", 7e3, 2e3, `On a bite, holds on: the target turns at half speed for {d}s.`],
+["taunt", "Taunt", "arm", 8e3, 3e3, `When it sees an enemy that stands still or does not head its way (more than 45 degrees off), every enemy within 3 body lengths that sees it must target it for {d}s. Beats the closest-enemy choice, Wary, revenge, the weakest-attacker switch and a boss lock; ignored by Focus. Muted by Loud: cannot use it, and its running Taunt holds no one while muted.`]
 ].forEach(([id, name, stat, cd, dur, txt]) => ABILITIES[id] = { name, stat, cd, dur, txt });
 const ABIL_IDS = Object.keys(ABILITIES);
 const ABIL_MAX = 4, ABIL_INHERIT_ONE = .5, ABIL_INHERIT_BOTH = .75;
@@ -144,7 +145,7 @@ memT: 0, memX: 0, memY: 0, memA: 0, searchPhase: 0, fleeA: 0, fleeX: 0, fleeY: 0
 mvA: 0, mvSpd: 0,
 imX: 0, imY: 0,
 prepK: 1, scutT: 0, clampT: 0, alarmT: 0, trailE: -1, trailT: 0,
-phoenixUsed: 0, phoenixT: 0, fakeUsed: 0, fakeT: 0, muted: 0, abT: 0, abTxt: ""
+phoenixUsed: 0, phoenixT: 0, fakeUsed: 0, fakeT: 0, tauntE: -1, tauntT: 0, muted: 0, abT: 0, abTxt: ""
 };
 const newCombat = (b, curHp, maxHp, w = bitePrepOf(b)) => ({ ...COMBAT_DEFAULTS, cd: {}, learn: {}, curHp, maxHp, bitePrep: w, bitePrepMax: w });
 const abilOrder = b => SK.filter(k => b[k] >= 5).sort((x, y) => b[y] - b[x] || (x < y ? -1 : 1));
