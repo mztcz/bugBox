@@ -132,7 +132,8 @@ const sc = wary && C.bug.get(oe).str - b.con >= 5 ? 1 : 0;
 if (sc > scary) return void(skip = 1);
 sc < scary && (scary = sc, skip = target != null, minD2 = focusHp = 1 / 0);
 if (focusOn) { const hp = C.combat.get(oe).curHp; if (hp < focusHp) { focusHp = hp; target = oe; minD2 = d2 } }
-else if (d2 < minD2) { minD2 = d2; target = oe }
+// Bulk: its distance counts as half (squared: a quarter)
+else if ((d2 /= hasAbil(C.bug.get(oe), "bulk") ? 4 : 1) < minD2) { minD2 = d2; target = oe }
 };
 ents.forEach(oe => {
 const otm = C.team.get(oe), ocb = C.combat.get(oe);
