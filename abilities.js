@@ -38,6 +38,7 @@ const ABILITIES = {};
 ["learn", "Learn", "per", 0, 0, `Passive. Every bite it takes from an enemy raises its dodge chance against that enemy by 5 points, up to +25 (dodge up to 50%).`],
 ["scuttle", "Scuttle", "agi", 5e3, 1500, `When bitten, walks and turns at double speed for {d}s.`],
 ["clamp", "Clamp", "str", 7e3, 2e3, `On a bite, holds on: the target turns at half speed for {d}s.`],
+["bulk", "Bulk", "arm", 0, 0, `Passive. An enemy choosing the closest target counts its distance as half: it picks this bug even when it is up to 2x farther than the closest other bug of its team. Focus ignores it.`],
 ["taunt", "Taunt", "arm", 8e3, 3e3, `When it sees an enemy that stands still or does not head its way (more than 45 degrees off), every enemy within 3 body lengths that sees it must target it for {d}s. Beats the closest-enemy choice, Wary, revenge, the weakest-attacker switch and a boss lock; ignored by Focus. Muted by Loud: cannot use it, and its running Taunt holds no one while muted.`]
 ].forEach(([id, name, stat, cd, dur, txt]) => ABILITIES[id] = { name, stat, cd, dur, txt });
 const ABIL_IDS = Object.keys(ABILITIES);
