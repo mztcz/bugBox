@@ -186,14 +186,15 @@ rowTag(row, m, `<span style="display:inline-block;width:1ch;margin:0 4px 0 8px;c
 }
 // text at the right end of a stat row (card-meta): green for d > 0, else red
 const rowTag = (row, d, html, w = 25) => row.insertAdjacentHTML("beforeend", `<span style="position:absolute;right:0;width:${w}px;white-space:nowrap;font-size:8px;color:${d > 0 ? "#4f8" : "#e44"}">${html}</span>`);
-// parent card on the NEW BUG! screen: each stat bar to the lower of parent and child in its colour, then green (child higher) or red (child lower) up to the other; child − parent at the row end
+// parent card on the NEW BUG! screen: each stat bar to the lower of parent and child in its colour, then green (child higher) or red (child lower) up to the other; child − parent at the row end of every stat and of the Pwr row
 function parDiff(card, b, l) {
-const rows = card.querySelectorAll(".sr"), k = 100 / statScale();
+const rows = card.querySelectorAll(".sr"), k = 100 / statScale(), tag = (row, d) => d && row && rowTag(row, d, `<span style="margin-left:6px">${d > 0 ? "+" : ""}${d}</span>`);
+tag(rows[0], statSum(l) - statSum(b));
 SK.forEach((s, i) => {
 const d = l[s] - b[s], st = rows[i + 1]?.querySelector(".st");
 if (!d || !st) return;
 st.style.display = "flex", st.firstChild.style.width = clamp(k * min(b[s], l[s]), 0, 100) + "%";
-st.insertAdjacentHTML("beforeend", `<div class="sf" style="width:${clamp(k * abs(d), 0, 100)}%;background:${d > 0 ? "#4f8" : "#e44"}"></div>`), rowTag(rows[i + 1], d, `<span style="margin-left:6px">${d > 0 ? "+" : ""}${d}</span>`)
+st.insertAdjacentHTML("beforeend", `<div class="sf" style="width:${clamp(k * abs(d), 0, 100)}%;background:${d > 0 ? "#4f8" : "#e44"}"></div>`), tag(rows[i + 1], d)
 })
 }
 const parentTier = (a, b) => max(tierOf(statSum(a)), tierOf(statSum(b))),
