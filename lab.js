@@ -435,7 +435,7 @@ L.items.forEach(it => {
 if (!vis(it.x - 10, it.y - 10, 20, 20)) return;
 const r = 2 + 7 * tgt(it.b) / mx, c = it.b.gone ? "#555" : morphColor(it.b.hue);
 A(it), g.beginPath(), g.arc(it.x, it.y, r, 0, TAU), it.full ? (g.fillStyle = c, g.fill()) : (g.strokeStyle = c, g.lineWidth = 1.2, g.stroke());
-it.out && (g.strokeStyle = "#e33", g.lineWidth = 1.2, g.beginPath(), g.moveTo(it.x - 4, it.y - 4), g.lineTo(it.x + 4, it.y + 4), g.moveTo(it.x + 4, it.y - 4), g.lineTo(it.x - 4, it.y + 4), g.stroke())
+it.out && (g.strokeStyle = "#811", g.lineWidth = 1.2, g.beginPath(), g.moveTo(it.x - 4, it.y - 4), g.lineTo(it.x + 4, it.y + 4), g.moveTo(it.x + 4, it.y - 4), g.lineTo(it.x - 4, it.y + 4), g.stroke())
 });
 g.globalAlpha = 1
 }
