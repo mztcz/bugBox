@@ -66,10 +66,8 @@ sv && ps.length && (cs > max(...ps) ? sv.style.color = "#4f8" : cs < min(...ps) 
 return
 }
 }
-// range column width: widest possible "lo–hi" of the owned bugs (highest stat + 2 below 10: 3 chars, else 5) × 4.32 px per char (Share Tech Mono 8 px) + 5 px gap
-const rngW = () => ceil((max(0, ...bugsOwned.flatMap(b => SK.map(k => b[k]))) + 2 < 10 ? 3 : 5) * 4.32) + 5;
-// range end v against the parent's stat p: green above, red below, grey equal
-const rngD = (v, p) => `<span style="color:${v > p ? "#4f8" : v < p ? "#e44" : "#888"}">${v}</span>`;
+// range column width: "lo–hi" of the Pwr row, 5 chars × 4.32 px (Share Tech Mono 8 px) + 9 px gap (the brackets of (sum) reach 4 px into it)
+const RNG_W = 31;
 const abLbl = (card, l) => card.querySelector(".card-lbl").innerHTML = l ? ` <span style="color:#c8f">(${l})</span>` : "";
 function labApplyCard(div, b) {
 const isA = labSt.pA?.id === b.id,
@@ -78,13 +76,12 @@ abLbl(div, isA ? "A" : isB ? "B" : "");
 const old = div.querySelector(".bt-breed");
 old && old.remove(), div.querySelectorAll(".rng").forEach(e => e.parentNode.remove());
 const both = labSt.pA && labSt.pB && (isA || isB), rows = div.querySelectorAll(".sr");
-// every Lab card keeps the range column rngW (card-meta + row padding), so selecting never moves the bars or numbers
-const w = rngW();
-div.classList.add("card-meta"), rows.forEach(r => r.style.paddingRight = w + "px");
-// both parents selected: min–max at each stat row = the child's possible stat range (inheritRange, method inhNow)
+// every Lab card keeps the range column RNG_W (card-meta + row padding), so selecting never moves the bars or numbers
+div.classList.add("card-meta"), rows.forEach(r => r.style.paddingRight = RNG_W + "px");
+// both parents selected: grey min–max at the Pwr row and each stat row = the child's possible range (inheritRange, method inhNow)
 if (both) {
 const r = inheritRange(labSt.pA, labSt.pB, inhNow());
-SK.forEach((k, i) => rows[i + 1] && (rowTag(rows[i + 1], 0, `<span class="rng" style="display:block;text-align:right">${rngD(r[k][0], b[k])}<span style="color:#888">–</span>${rngD(r[k][1], b[k])}</span>`, w)))
+["pwr", ...SK].forEach((k, i) => rowTag(rows[i], `<span class="rng" style="display:block;text-align:right">${r[k].join("–")}</span>`, RNG_W))
 }
 if (both) {
 const info = div.querySelector(".card-info"),
@@ -139,14 +136,24 @@ return el
 }
 // a stat sort orders equal values by Pwr in the same direction
 const sortedOwned = () => { const val = BREED_SORT.find(r => r[0] === labSort)[2], tie = SK.includes(labSort); return [...bugsOwned].sort((x, y) => { const a = val(x), b = val(y); return labDir * ((a > b) - (a < b) || tie && statSum(x) - statSum(y)) }) };
+// Lab kill: bugs bs leave the game, their cards stay as "gone"
+function labKill(bs, grid) {
+const s = new Set(bs);
+["pA", "pB"].forEach(k => s.has(labSt[k]) && (labSt[k] = null));
+grid.querySelectorAll(".card").forEach(d => s.has(bugOfCard(d)) && freezeCardAsGone(d)), bugsDrop(b => s.has(b)), labApplyAll(grid)
+}
 function renderLabGrid(grid) {
 grid.innerHTML = "", sortedOwned().forEach(b => {
 const div = labCard(b, {
 uid: "lab",
 onImgTap: cardDiv => { cardDiv.dataset.gone || labPick(b, cardDiv, grid, !0) },
-onKill: cardDiv => {
-bugsDrop(x => x.id === b.id), labSt.pA?.id === b.id && (labSt.pA = null), labSt.pB?.id === b.id && (labSt.pB = null), labBar();
-freezeCardAsGone(cardDiv), labApplyAll(grid)
+onKill: () => labKill([b], grid),
+// skull held: kill this bug and all after it in the shown order
+onHold: () => {
+const all = sortedOwned(), bs = all.slice(all.indexOf(b)), d = popup(`KILL ${b.name.toUpperCase()} AND ALL BUGS BELOW?`), n = bs.length;
+d.insertAdjacentHTML("beforeend", `<div>${n} bug${n > 1 ? "s" : ""} will die</div><div style="display:flex;gap:12px"><button class="warn">Yes</button><button>No</button></div>`);
+const [yes, no] = d.querySelectorAll("button");
+no.onclick = () => d.remove(), yes.onclick = () => (d.remove(), culled(n > 1 ? `${b.name} and ${n - 1} more` : b.name), labKill(bs, grid))
 }
 });
 const btn = document.createElement("button");
@@ -181,14 +188,14 @@ const rows = card.querySelectorAll(".sr");
 SK.forEach((k, i) => {
 const row = rows[i + 1], m = b.meta[k], p = b.meta[k + "P"];
 if (!row || !(m || p)) return;
-rowTag(row, m, `<span style="display:inline-block;width:1ch;margin:0 4px 0 8px;color:${p?.[1] ? "#4f8" : "#e44"}">${p ? p[0] : ""}</span>` + (m ? (m > 0 ? "+" : "") + m : ""))
+rowTag(row, `<span style="display:inline-block;width:1ch;margin:0 4px 0 8px;color:${p?.[1] ? "#4f8" : "#e44"}">${p ? p[0] : ""}</span>` + (m ? (m > 0 ? "+" : "") + m : ""), 25, m > 0 ? "#4f8" : "#e44")
 })
 }
-// text at the right end of a stat row (card-meta): green for d > 0, else red
-const rowTag = (row, d, html, w = 25) => row.insertAdjacentHTML("beforeend", `<span style="position:absolute;right:0;width:${w}px;white-space:nowrap;font-size:8px;color:${d > 0 ? "#4f8" : "#e44"}">${html}</span>`);
-// parent card on the NEW BUG! screen: each stat bar to the lower of parent and child in its colour, then green (child higher) or red (child lower) up to the other; child − parent at the row end of every stat and of the Pwr row
+// text at the right end of a stat row (card-meta)
+const rowTag = (row, html, w = 25, col = "#888") => row.insertAdjacentHTML("beforeend", `<span style="position:absolute;right:0;width:${w}px;white-space:nowrap;font-size:8px;color:${col}">${html}</span>`);
+// parent card on the NEW BUG! screen: each stat bar to the lower of parent and child in its colour, then green (child higher) or red (child lower) up to the other; child − parent in grey at the row end of every stat and of the Pwr row
 function parDiff(card, b, l) {
-const rows = card.querySelectorAll(".sr"), k = 100 / statScale(), tag = (row, d) => d && row && rowTag(row, d, `<span style="margin-left:6px">${d > 0 ? "+" : ""}${d}</span>`);
+const rows = card.querySelectorAll(".sr"), k = 100 / statScale(), tag = (row, d) => d && row && rowTag(row, `<span style="margin-left:6px">${d > 0 ? "+" : ""}${d}</span>`);
 tag(rows[0], statSum(l) - statSum(b));
 SK.forEach((s, i) => {
 const d = l[s] - b[s], st = rows[i + 1]?.querySelector(".st");
@@ -323,11 +330,11 @@ let c = IMG.get(b.id);
 if (!c) { c = document.createElement("canvas"), c.width = 136, c.height = 92; const g = c.getContext("2d"); g.scale(2, 2), drawMorphCentered(g, b, 68, 46, PI / 4), IMG.set(b.id, c) }
 return c
 }
-// o: out = eliminated, dash = far copy, lbl = A
+// o: out = eliminated, dash = far copy, lbl = A; green frame = the last born bug (own column only); stat bars in the scale of all bug cards (statScale)
 function card(g, b, x, y, mode, o = {}) {
 const w = csOf(mode)[0], h = o.h || csOf(mode)[1], pa = byId.get(b.pa), pb = byId.get(b.pb), pp = pa && pb && !pa.gone && !pb.gone, mu = b.meta?.mu || {}, s = statSum(b), ab = b.abilities, n = w > 100 ? 4 : 2, rows = ceil(ab.length / n);
 if (b.gone) return g.fillStyle = "#0d0d1a", g.fillRect(x, y, w, h), g.strokeStyle = "#444", g.lineWidth = 1, g.setLineDash([4, 3]), g.strokeRect(x + .5, y + .5, w - 1, h - 1), g.setLineDash([]), g.font = F(9), g.fillStyle = "#666", g.textAlign = "center", g.fillText("— gone —", x + w / 2, y + h / 2), void (g.textAlign = "left");
-g.fillStyle = "#0d0d1a", g.fillRect(x, y, w, h), g.lineWidth = 1, g.strokeStyle = o.lbl ? "#c8f" : o.dash ? "#666" : b.mated ? "#644" : "#2a2a4a", g.setLineDash(o.dash && !o.lbl ? [4, 3] : []), g.strokeRect(x + .5, y + .5, w - 1, h - 1), g.setLineDash([]);
+g.fillStyle = "#0d0d1a", g.fillRect(x, y, w, h), g.lineWidth = 1, g.strokeStyle = o.lbl ? "#c8f" : o.dash ? "#666" : b === L.last ? (g.lineWidth = 2, "#4f8") : b.mated ? "#644" : "#2a2a4a", g.setLineDash(o.dash && !o.lbl ? [4, 3] : []), g.strokeRect(x + .5, y + .5, w - 1, h - 1), g.setLineDash([]);
 g.textBaseline = "alphabetic", g.textAlign = "left", g.font = F(9), g.fillStyle = "#fff", g.fillText(b.name, x + 3, y + 10, o.lbl ? w - 18 : w - 6);
 o.lbl && (g.fillStyle = "#c8f", g.fillText(o.lbl, x + w - 10, y + 10));
 g.font = F(8), g.fillStyle = TIER_COL[tierOf(s)] || "#888", g.fillText("G" + b.gen, x + 3, y + 20), g.fillStyle = pp && s > statSum(pa) && s > statSum(pb) ? "#4f8" : pp && s < statSum(pa) && s < statSum(pb) ? "#e44" : "#888", g.textAlign = "right", g.fillText(s, x + w - 3, y + 20), g.textAlign = "left";
@@ -335,11 +342,11 @@ g.font = F(8), g.fillStyle = TIER_COL[tierOf(s)] || "#888", g.fillText("G" + b.g
 const sx = x + (2 === mode ? 70 : 0), sy = y + (3 === mode ? 71 : 26);
 mode && SK.forEach((k, i) => {
 const yy = sy + 9 * i, v = b[k], hi = pp && v > pa[k] && v > pb[k], lo = pp && v < pa[k] && v < pb[k];
-g.font = F(7), g.fillStyle = MUC[mu[k]] || "#888", g.fillText(SN[i], sx + 3, yy + 6), g.fillStyle = "#222", g.fillRect(sx + 20, yy, 38, 6), g.fillStyle = "#cc7722", g.fillRect(sx + 20, yy, 38 * v / 20, 6);
+g.font = F(7), g.fillStyle = MUC[mu[k]] || "#888", g.fillText(SN[i], sx + 3, yy + 6), g.fillStyle = "#222", g.fillRect(sx + 20, yy, 38, 6), g.fillStyle = "#cc7722", g.fillRect(sx + 20, yy, 38 * min(1, v / L.sc), 6);
 g.fillStyle = hi ? "#4f8" : lo ? "#e44" : "#ccc", g.textAlign = "right", g.fillText(v, sx + CW - 3, yy + 6), g.textAlign = "left"
 });
 g.font = F(7), g.fillStyle = "#c8f", ab.forEach((id, i) => g.fillText(ABILITIES[id].name, x + 3 + i % n * (w - 6) / n, y + h - 3 - 9 * (rows - 1 - floor(i / n)), (w - 6) / n - 2));
-o.out && (g.strokeStyle = "#e33", g.lineWidth = 2, g.beginPath(), g.moveTo(x + 4, y + 4), g.lineTo(x + w - 4, y + h - 4), g.moveTo(x + w - 4, y + 4), g.lineTo(x + 4, y + h - 4), g.stroke())
+o.out && (g.strokeStyle = "#811", g.lineWidth = 2, g.beginPath(), g.moveTo(x + 4, y + 4), g.lineTo(x + w - 4, y + h - 4), g.moveTo(x + w - 4, y + 4), g.lineTo(x + 4, y + h - 4), g.stroke())
 }
 // ---- layout per view: items {b, r, x, y, h, out} in world units ----
 // column g = generation g (Tree, Lines); a bug with a kid of generation n > its own + 1 gets a copy in column n − 1,
@@ -361,7 +368,7 @@ else it.x = a, it.y = 30 + i * (hr + 6) + (it.out ? 14 : 0)
 items.push(it), map.set(g + ":" + b.id, it)
 })
 });
-L = { items, map, pos }
+L = { items, map, pos, sc: statScale(), last: bugsOwned.filter(b => b.gen > 1).at(-1) }
 }
 const inst = (r, id) => L.map.get(r - 1 + ":" + id) || L.map.get(r + ":" + id), on = it => !anc || anc.has(it.b.id);
 // world bounds of the drawing (pan stops at its top-left, Fit fits it)

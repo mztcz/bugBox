@@ -2,7 +2,7 @@ function hpColor(frac) {
 const p = clamp(frac, 0, 1) * 100;
 return p >= 75 ? "#00ff66" : p >= 50 ? "#cccc22" : p >= 25 ? "#cc7722" : "#cc3333"
 }
-const hpBar = frac => `<div style="width:50%;margin:0 auto;height:3px;border:1px solid #555566;background:#0a0a12;"><div style="width:${clamp(frac, 0, 1) * 100}%;height:100%;background:${hpColor(frac)};"></div></div>`;
+const hpBar = frac => `<div style="width:60%;margin-left:25%;height:3px;border:1px solid #555566;background:#0a0a12;"><div style="width:${clamp(frac, 0, 1) * 100}%;height:100%;background:${hpColor(frac)};"></div></div>`;
 function abilLine(b, dead) {
 const col = dead ? "#555" : "#c8f";
 const txt = (b.abilities && b.abilities.length) ? b.abilities.map(id => "\u2b22" + ABILITIES[id].name).join(" ") : "";
@@ -33,7 +33,9 @@ return div
 }
 // owned bug card: Booker, held bug in the peaceful box, Lab (labCard)
 const bugCard = (b, pre, style) => makeBugCard({ name: b.name, line3: gkfLine(b), statsObj: b, abilB: b, dead: !1, showHp: !0, hpFrac: hpFrac(b), imgId: pre + b.id, img: b, style });
-// Lab card with the kill (skull) button
+// bug(s) killed in the Lab: sound, achievements, Last loss
+const culled = name => (SFX.die(), achieve("cull"), achieve("kill"), run.end = name + " culled");
+// Lab card with the kill (skull) button; holding the skull 0.5 s = opts.onHold
 function labCard(bug, opts) {
 opts = opts || {};
 const div = bugCard(bug, "lc-ph-" + (opts.uid || "") + "-", "position:relative;" + (opts.extraStyle || ""));
@@ -57,8 +59,13 @@ killPhClose = () => { infoKids().forEach(k => k.style.visibility = ""), skullWra
 opts.onImgTap && opts.onImgTap(div)
 }
 }
+let holdSk = 0;
+skullWrap.onpointerdown = e => { e.stopPropagation(), clearTimeout(holdSk), opts.onHold && (holdSk = setTimeout(() => (closeKill(), opts.onHold()), 500)) };
+skullWrap.onpointerup = skullWrap.onpointercancel = skullWrap.onpointerleave = () => clearTimeout(holdSk);
 skullWrap.onclick = e2 => {
-e2.stopPropagation(), flashBlocked(div), SFX.die(), achieve("cull"), achieve("kill"), run.end = bug.name + " culled", setTimeout(() => {
+// the release after a hold also clicks: the skull is closed by then
+if (e2.stopPropagation(), killPh !== phEl) return;
+flashBlocked(div), culled(bug.name), setTimeout(() => {
 killPh = null, killPhClose = null;
 opts.onKill && opts.onKill(div)
 }, 150)

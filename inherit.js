@@ -23,11 +23,15 @@ const z = "xy" === how ? shuf(SK.slice()).sort((x, y) => a[y] + b[y] - a[x] - b[
 .forEach(k => { const v = clamp(st[k] + inhMut(q), 1, 20); mu[k] = v - st[k], st[k] = v });
 return capSum(st), { st, mu, base: bs }
 }
-// possible child stat range [min, max] per stat of a and b by method m (Lab: −x +y next to the selected parents' bars); capSum can lower a stat to 60 − the other stats' max
+// possible child range [min, max] per stat and of the stat sum (pwr) of a and b by method m (Lab: next to the selected parents' bars); capSum can lower a stat to 60 − the other stats' max
 function inheritRange(a, b, m = "game") {
-const [, base, how, q] = INHERIT[m], mi = q.findIndex(v => v) - 2, ma = 2 - [...q].reverse().findIndex(v => v), r = {};
+const [, base, how, q] = INHERIT[m], mi = q.findIndex(v => v) - 2, ma = 2 - [...q].reverse().findIndex(v => v), r = {}, sum = [0, 0], d = {};
 SK.forEach(k => { const s = a[k] + b[k], lo = "r" === base ? min(a[k], b[k]) : floor(s / 2), hi = "r" === base ? max(a[k], b[k]) : ceil(s / 2), u = "5" !== how;
+sum[0] += lo, sum[1] += hi, d[k] = [clamp(lo + mi, 1, 20) - lo, clamp(hi + ma, 1, 20) - hi];
 r[k] = [clamp(lo + (u ? min(0, mi) : mi), 1, 20), clamp(hi + (u ? max(0, ma) : ma), 1, 20)] });
+// stat sum: all stats mutate, or the 2 that change it most (xy: one of the 2 highest by the parents' sum + one of the others)
+const v = SK.map(k => a[k] + b[k]).sort((x, y) => y - x), ps = SK.flatMap(x => SK.filter(y => y !== x && ("xy" !== how || a[x] + b[x] >= v[1] && a[y] + b[y] <= v[2])).map(y => [x, y]));
+r.pwr = [min, max].map((f, i) => min(STAT_SUM_MAX, sum[i] + ("5" === how ? SK.reduce((t, k) => t + d[k][i], 0) : f(...ps.map(([x, y]) => d[x][i] + d[y][i])))));
 SK.forEach(k => r[k][0] = max(1, min(r[k][0], STAT_SUM_MAX - SK.reduce((t, j) => t + (j !== k && r[j][1]), 0))));
 return r
 }
