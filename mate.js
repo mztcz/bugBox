@@ -12,6 +12,12 @@ const a = C.bug.get(x), t = C.bug.get(y), raw = statLin(a, "str", ...rules.dmg) 
 C.walk.get(y).hitT = 1, t.curHp = max(1, hpNow(t) - cut);
 hasAbil(t, "spikes") && raw > cut && (C.walk.get(x).hitT = 1, a.curHp = max(1, hpNow(a) - .4 * (raw - cut)))
 }
+// clears mated and young (juv) of all owned bugs; a grown bug gets its full max HP and keeps its HP share (also in the fight box)
+const growUp = () => bugsOwned.forEach(b => {
+const f = hpFrac(b), c = C.combat.get(entOf(b));
+if (b.mated = 0, !b.juv) return;
+b.juv = 0, b.curHp = max(1, round(f * maxHpOf(b))), c && (c.curHp *= maxHpOf(b) / c.maxHp, c.maxHp = maxHpOf(b))
+});
 const canParent = b => hpFrac(b) >= 1 && !b.mated && !b.juv && !b.away;
 function interactEligible(e) {
 const b = C.bug.get(e);
@@ -182,6 +188,6 @@ k > 0 && (p.x += s.vx * dtS * k, p.y += s.vy * dtS * k, s.rot += s.vr * dtS * k)
 // the bug joins bugsOwned only now
 function emerge(e, y, p) {
 const nb = y.bug, [x, yy, d] = bugAt(y, p, 1.8), be = ecsSpawn(bugEntity(nb, x, yy, p.dir, -1));
-nb.curHp = maxHpOf(nb), nb.juv = 1, bugsOwned.push(nb), achOwn(1), achChild(nb, y.pT), achStep("hatched", [1, 10], "hatch"), trackDynasty(nb.gen);
+nb.juv = 1, nb.curHp = maxHpOf(nb), bugsOwned.push(nb), achOwn(1), achChild(nb, y.pT), achStep("hatched", [1, 10], "hatch"), trackDynasty(nb.gen);
 C.walk.get(be).stride = .32 * d, think(be), shellAdd(p, { k: "husk", o: y }), ecsKill(e), saveGame()
 }

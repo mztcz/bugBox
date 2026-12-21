@@ -145,6 +145,7 @@ legDraw(t, cfg.legType, i, s, s * hx, ly, c - s * sw * sin(x) * (cfg.legA ? cfg.
 }
 }
 so && t.translate(so[0], so[1]);
+cfg.pull && t.translate(0, cfg.pull);
 const grad = cfg.segmentGradient ?? 3,
 hy = -bl / 2, hs = cfg.headSize, gk = GEAR_LABEL[cfg.headGear] ? cfg.headGear : "eyes", mt = MAND[cfg.mandType] ? cfg.mandType : "sickle", S = cfg.mand ?? 1,
 gf = clamp(cfg.headGearSize ?? 0, 0, 9) * 2 / 9, gs = sh ? strokeShades(sh.hue, sh.gear) : null;
@@ -172,7 +173,7 @@ xm = mandXm(hs), pn = drawPen(t, hy, hs, gk === "eyes" ? 1 : esK(gk, gf, hs, xm)
 for (const s of [-1, 1]) gearSide(pn, gk, gf, hy, hs, xm, S, s)
 }
 function drawMorphBug(ctx, cfg, color, x, y, rot, { alpha = 1, scale = 1, walk = null, shadow = !0, glow = null, hue = null, flat = !1, jaw = null } = {}) {
-jaw && (cfg = { ...cfg, jaw });
+jaw && (cfg = { ...cfg, jaw, pull: pullOf(jaw) });
 // walk = [[left, right] leg phases, [left, right] swing amplitudes] after a turn in place (posPhase): per-side legs as cfg.legW / cfg.legA
 walk?.length && (cfg = { ...cfg, legW: walk[0], legA: walk[1] }, walk = 0);
 const nl = !flat && 3 === bugTheme, sh = hue != null && SHADE[bugTheme] ? { hue, ...SHADE[bugTheme] } : null;
@@ -244,6 +245,8 @@ function mandTheta(mt, S, hs, e, [p, bt] = [0, 0]) {
 const [c, o] = mandPose(mt, S, hs, e), W = lerp(c, o, .33), u = 500 - bt;
 return p = clamp(p, 0, 1), bt > 0 ? u < 60 ? lerp(o, c, u / 60) : u < 300 ? c : lerp(c, W, (u - 300) / 200) : lerp(W, o, p * p * (3 - 2 * p))
 }
+// bite wind-up: the body (not the legs) moves slowly back up to 14/3 px, the bite throws it forward to its place in 60 ms
+const pullOf = ([p, bt]) => (p = clamp(p, 0, 1), 14 / 3 * max(p * p * (3 - 2 * p), bt > 440 ? (bt - 440) / 60 : 0));
 const gearAt = (gk, f) => { const T = GEAR[gk], i = min(1, floor(f)), k = f - i, o = {}; for (const q in T[i]) o[q] = lerp(T[i][q], T[i + 1][q], k); return o };
 // one head gear on one side (s = 1 right, −1 left) through a pen; G = 4 px base size, m and D grow with PER, xm = mandible zone
 function gearSide(pn, gk, f, hy, hs, xm, str, s) {

@@ -72,8 +72,7 @@ const abLbl = (card, l) => card.querySelector(".card-lbl").innerHTML = l ? ` <sp
 function labApplyCard(div, b) {
 const isA = labSt.pA?.id === b.id,
 isB = labSt.pB?.id === b.id;
-abLbl(div, isA ? "A" : isB ? "B" : "");
-const old = div.querySelector(".bt-breed");
+const old = div.querySelector(".ab-row");
 old && old.remove(), div.querySelectorAll(".rng").forEach(e => e.parentNode.remove());
 const both = labSt.pA && labSt.pB && (isA || isB), rows = div.querySelectorAll(".sr");
 // every Lab card keeps the range column RNG_W (card-meta + row padding), so selecting never moves the bars or numbers
@@ -83,11 +82,12 @@ if (both) {
 const r = inheritRange(labSt.pA, labSt.pB, inhNow());
 ["pwr", ...SK].forEach((k, i) => rowTag(rows[i], `<span class="rng" style="display:block;text-align:right">${r[k].join("–")}</span>`, RNG_W))
 }
-if (both) {
-const info = div.querySelector(".card-info"),
-gb = document.createElement("button");
-gb.className = "nav-lab bt-breed", gb.style = "position:absolute;left:0;top:100%;font-size:10px;padding:1px 8px;margin-top:2px;", gb.textContent = "🧬 Breed", gb.onclick = e => { e.stopPropagation(), breedNow() };
-info && info.appendChild(gb)
+// parent letter + Breed button: absolute, so selecting never moves the card content; z-index 1 = above the stat rows (tap area), below the skull
+if (isA || isB) {
+const row = document.createElement("div"), gb = document.createElement("button");
+row.className = "ab-row", row.style = "position:absolute;left:0;top:calc(100% - 6px);z-index:1;display:flex;align-items:center;gap:4px;white-space:nowrap;", row.innerHTML = `<span style="color:#c8f;font-size:10px">${isA ? "A" : "B"}</span>`;
+gb.className = "nav-lab bt-breed", gb.style = "font-size:10px;padding:1px 8px;", gb.textContent = "🧬 Breed", gb.onclick = e => { e.stopPropagation(), breedNow() };
+both && row.append(gb), div.querySelector(".card-info")?.append(row)
 }
 const btn = div.querySelector(".bt-sel");
 btn && (btn.textContent = isA || isB ? "Deselect" : "Select"), div.classList.toggle("card-sel", isA || isB), div.classList.toggle("card-off", !canParent(b))
@@ -175,7 +175,7 @@ bar.innerHTML = '<button class="prim wide" disabled>Select Parent A and Parent B
 }
 }
 // Lab Unmate button (Dev): clears mated and young (juv) of all owned bugs
-const unmateAll = () => (bugsOwned.forEach(b => b.mated = b.juv = 0), labTab(labTabNow));
+const unmateAll = () => (growUp(), labTab(labTabNow));
 function closeKill() {
 if (!killPh) return;
 killPhClose && killPhClose();

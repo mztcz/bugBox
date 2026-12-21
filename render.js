@@ -46,10 +46,10 @@ boxCx.fillText(`${ABILITIES[id].name}${has?" "+(cd<=0?"\u2713":(cd/1000).toFixed
 })
 }
 // red hit flash; tutorial: blue tint with blue glow fading in 0.35 s
-const tint = (b, col, a, x, y, dir) => a > 0 && a <= 1 && drawMorphBug(boxCx, ensureMorph(b), col, x, y, dir + HALF_PI, { alpha: a, shadow: !1, glow: "#4cf" === col ? col : null }),
-lungeOf = t => 14 / 3 * max(0, (t.biteT || 0) - 300) / 200, // mandible state [wind-up progress 0–1, biteT ms]: fight wind-up cb.bitePrep, love-bite wind-up t.prepT
+const tint = (b, col, a, x, y, dir, jaw) => a > 0 && a <= 1 && drawMorphBug(boxCx, ensureMorph(b), col, x, y, dir + HALF_PI, { alpha: a, shadow: !1, jaw, glow: "#4cf" === col ? col : null }),
+// mandible state [wind-up progress 0–1, biteT ms]: fight wind-up cb.bitePrep, love-bite wind-up t.prepT
 jawOf = (t, cb) => [cb ? 1 - cb.bitePrep / cb.bitePrepMax : t.prepT > 0 ? 1 - t.prepT / t.prepMax : 0, t.biteT || 0],
-drawHit = (b, t, x, y, dir) => (tint(b, "#ff2828", t.hitT, x, y, dir), tutTint?.b === b && tint(b, "#4cf", 1 - (performance.now() - tutTint.at) / 350, x, y, dir));
+drawHit = (b, t, x, y, dir, jaw) => (tint(b, "#ff2828", t.hitT, x, y, dir, jaw), tutTint?.b === b && tint(b, "#4cf", 1 - (performance.now() - tutTint.at) / 350, x, y, dir, jaw));
 const drawFood = (p, c1, c2) => {
 boxCx.fillStyle = c1, boxCx.beginPath(), boxCx.arc(p.x, p.y, 4, 0, 7), boxCx.fill();
 boxCx.fillStyle = c2, boxCx.beginPath(), boxCx.arc(p.x - 1, p.y - 1, 1.5, 0, 7), boxCx.fill()
@@ -84,9 +84,9 @@ drawOrder.forEach(e => {
 const b = C.bug.get(e),
 p = C.pos.get(e), t = C.walk.get(e);
 if (!inCombat) {
-const lg = lungeOf(t), lx = p.x + lg * cos(p.dir), ly = p.y + lg * sin(p.dir);
-drawBugStyled(boxCx, b, lx, ly, p.dir, 1, b === inspected, posPhase(t), null, !0, jawOf(t));
-drawHit(b, t, lx, ly, p.dir);
+const jaw = jawOf(t);
+drawBugStyled(boxCx, b, p.x, p.y, p.dir, 1, b === inspected, posPhase(t), null, !0, jaw);
+drawHit(b, t, p.x, p.y, p.dir, jaw);
 const r = morphR(b);
 post.push(() => {
 (!fow && (b === inspected || hpFrac(b) < 1 || scienceOn && sci("hp"))) && drawHpBar(p, hpFrac(b), r);
@@ -106,21 +106,20 @@ drawMorphBug(boxCx, cfg, "#6e6e76", p.x, p.y, p.dir + HALF_PI, { alpha: k, flat:
 return;
 }
 cb.greyAt = 0;
-const hitFrac = t.hitT || 0;
-const lg = lungeOf(t);
-let offX = 7 * hitFrac * (cb.hitDx || 0) + lg * cos(p.dir),
-offY = 7 * hitFrac * (cb.hitDy || 0) + lg * sin(p.dir);
+const hitFrac = t.hitT || 0, jaw = jawOf(t, cb);
+let offX = 7 * hitFrac * (cb.hitDx || 0),
+offY = 7 * hitFrac * (cb.hitDy || 0);
 if (cb.loudT > 0) { const amp = (cfg.legLen * 0.5 / 3) * sin(cb.loudT / 20), sa = p.dir + HALF_PI; offX += cos(sa) * amp, offY += sin(sa) * amp }
 boxCx.globalAlpha = 1;
-// drop-in (dr): shadow alone grows from 0.2×, at 35 % the bug appears 2× big and high, shrinks and sinks, both 1× at landing; legs (lf) snap in, wait, slide out before legT
-const dr = cb.dropT > fightMs, u = dr ? 1 - cb.airT / dropMs() : 1, ld = fightMs - cb.dropT, lf = ld < 0 || fightMs >= cb.legT ? 1 : clamp(max(1 - ld / DROP_LEG[0], 1 - (cb.legT - fightMs) / DROP_LEG[1]), 0, 1),
+// drop-in (dr): shadow alone grows from 0.2×, at 35 % the bug appears 2× big and high, shrinks and sinks, both 1× at landing; legs (lf) snap in to 2/3 of their length, wait, slide out before legT
+const dr = cb.dropT > fightMs, u = dr ? 1 - cb.airT / dropMs() : 1, ld = fightMs - cb.dropT, lf = ld < 0 || fightMs >= cb.legT ? 1 : lerp(2 / 3, 1, clamp(max(1 - ld / DROP_LEG[0], 1 - (cb.legT - fightMs) / DROP_LEG[1]), 0, 1)),
 k = dr ? 1 - clamp((u - .35) / .65, 0, 1) : cb.airT > 0 ? sin(PI * (1 - cb.airT / cb.airMs)) * (cb.dashT > 0 ? .5 : 1) : 0, by = p.y + offY - bugLen(b) * k * (dr ? 2 : cb.dashT > 0 ? .5 : 1), s = 1 + (dr ? 1 : .15) * k;
 k && 3 !== bugTheme && morphShadow(boxCx, cfg, p.x + offX, p.y + offY, p.dir + HALF_PI, dr ? .2 + .8 * u : 1 - .7 * k);
 if (u < .35) return;
 boxCx.save(), boxCx.translate(p.x + offX, by), boxCx.scale(s, s);
-drawBugStyled(boxCx, lf < 1 ? { ...b, morph: { ...cfg, legLen: cfg.legLen * round(20 * lf) / 20 } } : b, 0, 0, p.dir, 1, b === inspected, k ? null : posPhase(t), sci("col") ? TEAM_HUE[tm.team] : null, !k, jawOf(t, cb));
+drawBugStyled(boxCx, lf < 1 ? { ...b, morph: { ...cfg, legLen: cfg.legLen * round(30 * lf) / 30 } } : b, 0, 0, p.dir, 1, b === inspected, k ? null : posPhase(t), sci("col") ? TEAM_HUE[tm.team] : null, !k, jaw);
 boxCx.restore();
-drawHit(b, t, p.x + offX, by, p.dir);
+drawHit(b, t, p.x + offX, by, p.dir, jaw);
 post.push(() => {
 if (cb.stunT > 0) drawLabel("\u2726", p.x, p.y - r - 13, "#fd4", 9)
 const f = max(0, cb.curHp / cb.maxHp);
@@ -160,7 +159,7 @@ boxCx.restore()
 }
 drawCooldowns();
 if (inCombat && scienceOn) { const [a0, a1, h0, h1] = teamAlive(ents); boxCx.save(), boxCx.fillStyle = "#fff", boxCx.font = "9px 'Courier New'", boxCx.textAlign = "center", boxCx.textBaseline = "top";
-const y = boxK() < 1 ? -24 : 4;
+const y = boxOY > 24 ? -24 : 4; // above the box when there is room
 boxCx.fillText(`${a0} (${h0}%) : ${a1} (${h1}%)`, boxLW / 2, y), boxCx.fillText(fmtT(max(0, fightMs)), boxLW / 2, y + 11), boxCx.restore() }
 const infoEl = $("box-info");
 if (inspected) { infoEl.innerHTML = inspectLine(inspected); return }
