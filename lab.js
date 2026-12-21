@@ -53,7 +53,7 @@ isChild ? (l.dead = !0) : (pA === bug ? st.pAdead = !0 : st.pBdead = !0);
 freezeCardAsGone(cardDiv)
 }
 });
-// all stat bars of the NEW BUG! screen in one orange (stat colour 1–4), so the green and red differences stand out
+// all stat bars of the NEW BUG! screen in one orange (stat colour 1–4), so the white marks of the child's values stand out
 return abLbl(card, lbl), card.classList.add("card-meta"), card.querySelectorAll(".sf").forEach(f => f.style.background = TIER_COL[1]), isChild || parDiff(card, bug, l), card
 };
 if (pA || st.pAdead) parentsRow.appendChild(mkCard(pA, st.pAdead, !1, "A"));
@@ -193,15 +193,15 @@ rowTag(row, `<span style="display:inline-block;width:1ch;margin:0 4px 0 8px;colo
 }
 // text at the right end of a stat row (card-meta)
 const rowTag = (row, html, w = 25, col = "#888") => row.insertAdjacentHTML("beforeend", `<span style="position:absolute;right:0;width:${w}px;white-space:nowrap;font-size:8px;color:${col}">${html}</span>`);
-// parent card on the NEW BUG! screen: each stat bar to the lower of parent and child in its colour, then green (child higher) or red (child lower) up to the other; child − parent in grey at the row end of every stat and of the Pwr row
+// parent card on the NEW BUG! screen: 5 px stat bars of the parent, a white mark on every bar = the child's value; child − parent in grey at the row end of every stat and of the Pwr row
 function parDiff(card, b, l) {
-const rows = card.querySelectorAll(".sr"), k = 100 / statScale(), tag = (row, d) => d && row && rowTag(row, `<span style="margin-left:6px">${d > 0 ? "+" : ""}${d}</span>`);
-tag(rows[0], statSum(l) - statSum(b));
-SK.forEach((s, i) => {
-const d = l[s] - b[s], st = rows[i + 1]?.querySelector(".st");
-if (!d || !st) return;
-st.style.display = "flex", st.firstChild.style.width = clamp(k * min(b[s], l[s]), 0, 100) + "%";
-st.insertAdjacentHTML("beforeend", `<div class="sf" style="width:${clamp(k * abs(d), 0, 100)}%;background:${d > 0 ? "#4f8" : "#e44"}"></div>`), tag(rows[i + 1], d)
+const k = 100 / statScale();
+["", ...SK].forEach((s, i) => {
+const row = card.querySelectorAll(".sr")[i], d = s ? l[s] - b[s] : statSum(l) - statSum(b);
+d && rowTag(row, `<span style="margin-left:6px">${d > 0 ? "+" : ""}${d}</span>`);
+if (!s) return;
+const st = row.querySelector(".st");
+st.style = "position:relative;height:5px;overflow:visible", st.insertAdjacentHTML("beforeend", `<div style="position:absolute;left:calc(${min(100, k * l[s])}% - 1px);top:-2px;width:2px;height:9px;background:#fff"></div>`)
 })
 }
 const parentTier = (a, b) => max(tierOf(statSum(a)), tierOf(statSum(b))),
