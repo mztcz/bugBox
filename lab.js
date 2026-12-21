@@ -31,7 +31,7 @@ lay.innerHTML = `
       </div>`;
 lay.style.cursor = "pointer", lay.onclick = labBack;
 // title pictures of the new bug's young stages, turned 45° like the bugs on the cards: left = larva (random of 3 types), right = pupa or cocoon (random)
-const n = ri(3), y = { bug: l, lt: n, pv: ri(2), eaten: 3, mv: 0, trail: [] }, pic = larva => { const c = document.createElement("canvas"), g = hidpi(c, 36, 36), k = 30 / (2 * pupaGeo(l)[1] + bugLen(l)); return g.translate(18, 18), g.rotate(-PI / 4), g.scale(k, k), larva ? LARVA[n](g, y, { x: 1 === n ? lSize(y)[0] / 2 : 0, y: 0, dir: 0 }) : drawPupa(g, y, { x: 0, y: 0, dir: 0 }, 0), c };
+const n = ri(3), y = { bug: l, lt: n, pv: ri(2), eaten: 3, mv: 0, trail: [] }, pic = larva => { const c = document.createElement("canvas"), g = hidpi(c, 48, 48), k = 40 / (2 * pupaGeo(l)[1] + bugLen(l)); return g.translate(24, 24), g.rotate(-PI / 4), g.scale(k, k), larva ? LARVA[n](g, y, { x: 1 === n ? lSize(y)[0] / 2 : 0, y: 0, dir: 0 }) : drawPupa(g, y, { x: 0, y: 0, dir: 0 }, 0), c };
 l.dead || ($("lab-new").prepend(pic(1)), $("lab-new").append(pic()));
 // Mutation Ray: the child's abilities are rolled again like at birth
 $("bt-ray") && ($("bt-ray").onclick = e => (e.stopPropagation(), inv[44]--, inheritAbilities(l, pA, pB), renderLab()));
