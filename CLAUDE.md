@@ -20,6 +20,9 @@
 - Smoke test (`node .claude/tool-smoke-test.cjs`) se smí pouštět jenom když uživatel napíše okp. Vlastní jiné testy (např. headless prohlížeč) jsou povolené kdykoliv.
 - Uživatele nikdy nežádej, aby četl nebo upravoval kód.
 - Před každým měřením, testem nebo botem ověř zadání proti pravidlům hry v kódu (kdo smí do kterého módu, kdy má brouk schopnosti, co se ukládá mezi zápasy). Nereálné scénáře neměř.
+- Před každou prací, která podle odhadu potrvá déle než 60 s (měření, testy, boti, větší úpravy kódu), napiš odhad času. Nad 2 min se nejdřív zeptej.
+- Měření: nejdřív nejlevnější ukazatel (např. cílení, frekvence schopnosti, dosah) na zhruba 30 soubojích; výhry měř až potom a jen tam, kde se efekt ukázal.
+- Měření počítej po dávkách 50 soubojů a skonči, jakmile je výsledek jasný (efekt větší než dvojnásobek šumu, nebo zjevně nulový).
 - Když najdeš chybu nebo slepou uličku, rovnou přidej hotový návrh opravy, aby uživatel jen schválil.
 - Metody dědičnosti statů jen v inherit.js; hra, záložky i nástroje je odtud načítají, nikdy nekopírují.
 - Přejmenování = všude: zobrazený text, id, proměnné, nástroje (`tools/`) i načítaná uložená data. Nikdy jen zobrazený text s jiným názvem v kódu.
