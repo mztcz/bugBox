@@ -30,9 +30,9 @@ lay.innerHTML = `
         <div class="tc">${inv[44] > 0 && !l.dead ? `<button class="bt" id="bt-ray" style="height:auto;padding:6px 10px;margin-right:8px;">☢️ Reroll abilities ×${inv[44]}</button>` : ""}<button class="nav-lab bt" style="width:160px;padding:6px 28px;height:auto;">← Lab 🧬</button></div>
       </div>`;
 lay.style.cursor = "pointer", lay.onclick = labBack;
-// title pictures: 1 random picture of the new bug (3 larva types, pupa, cocoon) shown twice, left and right (the lab makes no egg)
-const n = ri(5), y = { bug: l, lt: n % 3, pv: n - 3, eaten: 3, mv: 0, trail: [] }, pic = () => { const c = document.createElement("canvas"), g = hidpi(c, 36, 36), k = 30 / (2 * pupaGeo(l)[1] + bugLen(l)); return g.translate(18, 18), g.scale(k, k), n < 3 ? LARVA[n](g, y, { x: 1 === n ? lSize(y)[0] / 2 : 0, y: 0, dir: 0 }) : drawPupa(g, y, { x: 0, y: 0, dir: 0 }, 0), c };
-l.dead || ($("lab-new").prepend(pic()), $("lab-new").append(pic()));
+// title pictures of the new bug's young stages, turned 45° like the bugs on the cards: left = larva (random of 3 types), right = pupa or cocoon (random)
+const n = ri(3), y = { bug: l, lt: n, pv: ri(2), eaten: 3, mv: 0, trail: [] }, pic = larva => { const c = document.createElement("canvas"), g = hidpi(c, 36, 36), k = 30 / (2 * pupaGeo(l)[1] + bugLen(l)); return g.translate(18, 18), g.rotate(-PI / 4), g.scale(k, k), larva ? LARVA[n](g, y, { x: 1 === n ? lSize(y)[0] / 2 : 0, y: 0, dir: 0 }) : drawPupa(g, y, { x: 0, y: 0, dir: 0 }, 0), c };
+l.dead || ($("lab-new").prepend(pic(1)), $("lab-new").append(pic()));
 // Mutation Ray: the child's abilities are rolled again like at birth
 $("bt-ray") && ($("bt-ray").onclick = e => (e.stopPropagation(), inv[44]--, inheritAbilities(l, pA, pB), renderLab()));
 const parentsRow = $("lab-parents-row"),
@@ -94,7 +94,7 @@ btn && (btn.textContent = isA || isB ? "Deselect" : "Select"), div.classList.tog
 }
 function breedNow() {
 if (boxFull()) return void toast("Box full");
-labSt.pA && labSt.pB ? (labSt.larva = makeBug({
+labSt.pA && labSt.pB ? (labSt.scale = statScale(), labSt.larva = makeBug({
 ...computeOffspring(labSt.pA, labSt.pB),
 wins: 0,
 losses: 0,
@@ -215,7 +215,10 @@ const u = document.createElement("span");
 u.textContent = " ▲", u.style = "color:#fd4;font-size:8px", cc.querySelector(".card-lbl").appendChild(u), lv = 5;
 src = spans5(u)
 } else if (tierOf(s) === parentTier(labSt.pA, labSt.pB) && s > max(statSum(labSt.pA), statSum(labSt.pB))) src = [...cc.querySelectorAll(".sx")].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.bottom] });
-src.length && confetti(src, lv)
+src.length && confetti(src, lv);
+// the child raised the stat bar scale (5 → 10 → 20): top level confetti from the middle of each bar above the old scale, 1 s later when the name has confetti too
+const bars = statScale() > labSt.scale ? [...cc.querySelectorAll(".st")].filter((_, i) => l[SK[i]] > labSt.scale) : [];
+bars.length && setTimeout(() => cc.isConnected && confetti(spans5(cc).flatMap(() => bars.map(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2; return [x, x, r.top + r.height / 2] })), 5), src.length ? 1e3 : 0)
 }
 // chart lines: ls = [{ p: points [x, y] (null = gap), c: colour, w: width, dash }]; a segment lying exactly on a segment of other lines is shifted sideways,
 // so all of them show side by side (width + 0.5 px apart, centred on the true position); a shift change between segments is joined by a short slant
