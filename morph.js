@@ -137,7 +137,7 @@ return [x, y]
 function legDraw(t, type, i, s, a, ly, w, L, k, so, nl, tuck = 0, pull = 0) {
 const g = (LEG[type] || LEG.standard)(i), G = tuck ? foldLeg(type, g.p, i, tuck) : g.p, [f, tw] = LEG_TU[type] || [1, 1], lw = t.lineWidth * tw;
 L *= f;
-const P = G.map(([x, y], j) => [a + s * x * L + (so ? k[j] * so[0] : 0), ly + (j ? w * (1 - tuck) : 0) + pull * max(0, 1 - j / 2) + y * L + (so ? k[j] * so[1] : 0)]);
+const P = G.map(([x, y], j) => [a + s * x * L + (so ? k[j] * so[0] : 0), ly + (j ? w * (1 - tuck) : 0) + pull * CV[cvMode][1][j] + y * L + (so ? k[j] * so[1] : 0)]);
 if (g.w) for (let j = 0; j < 3; j++) pl(t, [P[j], P[j + 1]], lw * g.w[j]);
 else pl(t, P, lw);
 t.lineWidth = lw, g.x && g.x(t, P, s, L, nl), t.lineWidth = lw / tw
@@ -262,7 +262,22 @@ return p = clamp(p, 0, 1), bt > 0 ? u < 60 ? lerp(o, c, u / 60) : u < 300 ? c : 
 // the jaws shut there (60 ms), 100 ms after the bite the body goes back to its place in 200 ms
 // LUNGE = also the hit recoil of the bitten bug (render.js), so both move together
 const LUNGE = 5;
-const pullOf = ([p, bt, left = 1 / 0]) => (p = clamp(p, 0, 1), lerp(-LUNGE, LUNGE * 2 / 3 * p * p * (3 - 2 * p), bt > 0 ? clamp((400 - bt) / 200, 0, 1) : clamp(left / 100, 0, 1)));
+const biteK = p => p * p * (3 - 2 * p),
+lungePull = (back, fwd, ms) => (p, bt, left) => lerp(-fwd, back * biteK(p), bt > 0 ? clamp((400 - bt) / 200, 0, 1) : clamp(left / ms, 0, 1));
+// TEMP bite look switch #cv-sel (box bottom bar, not saved): 0 = off (= cv7), 1–7 = looks of v76.10, .11, .14, .17, .18, .19, .20; any but off: bites take no HP (applyBite).
+// Rows [hit recoil px, share of the body shift per leg joint, body shift (wind-up 0–1, biteT ms, wind-up ms left)]. Remove: CV, cvMode, #cv-sel, keep row 0
+let cvMode = 0;
+const CV = [
+[LUNGE, [1, .5, 0, 0], lungePull(LUNGE * 2 / 3, LUNGE, 100)],
+[7, [1, 1, 1, 1], (p, bt) => -14 / 3 * max(0, bt - 300) / 200],
+[7, [0, 0, 0, 0], (p, bt) => 14 / 3 * max(biteK(p), (bt - 440) / 60)],
+[7, [0, 0, 0, 0], (p, bt, left) => 14 / 3 * biteK(p) * clamp(left / 80, 0, 1)],
+[7, [1, .5, 0, 0], lungePull(14 / 3, 7, 100)],
+[7, [1, .5, 0, 0], lungePull(14 / 3, 5, 100)],
+[5, [1, .5, 0, 0], lungePull(14 / 3, 5, 83)]
+];
+CV.push(CV[0]);
+const pullOf = ([p, bt, left = 1 / 0]) => CV[cvMode][2](clamp(p, 0, 1), bt, left);
 const gearAt = (gk, f) => { const T = GEAR[gk], i = min(1, floor(f)), k = f - i, o = {}; for (const q in T[i]) o[q] = lerp(T[i][q], T[i + 1][q], k); return o };
 // one head gear on one side (s = 1 right, −1 left) through a pen; G = 4 px base size, m and D grow with PER, xm = mandible zone
 function gearSide(pn, gk, f, hy, hs, xm, str, s) {

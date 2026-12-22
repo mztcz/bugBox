@@ -74,6 +74,7 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <button id="bt-bg" class="bt" style="display:none;">🖼 BG</button>
 <button id="bt-des" class="bt">🎨 DESIGN</button>
 <button class="bt" id="bt-inf" onclick="openInfoTab('tut')">📖 INFO</button>
+<select id="cv-sel" class="bt" style="background:#0d0d1a;color:#fa4;border-color:#fa4;" onchange="cvMode=+this.value" title="TEMP: bite look; any but off = no bug loses HP by bites"><option value="0">CV off</option><option value="1">cv1</option><option value="2">cv2</option><option value="3">cv3</option><option value="4">cv4</option><option value="5">cv5</option><option value="6">cv6</option><option value="7">cv7</option></select>
 <button id="bt-speed" class="bt">Speed 1×</button>
 <button id="bt-pause" class="bt" style="display:none;" title="pause the fight, then step it one 16 ms tick at a time">❚❚ PAUSE</button>
 <input type="range" id="box-zoom" min="1" max="4" step=".05" value="1" style="width:80px;" title="zoom the box (also two fingers on the box)">
