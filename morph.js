@@ -133,11 +133,11 @@ if (j) { const dx = q[0] - p[j - 1][0], dy = q[1] - p[j - 1][1], l = hypot(dx, d
 return [x, y]
 })
 }
-// one leg: pair i 1..3, side s, root (a, ly), swing offset w (all joints but the root), leg length L, shadow factors k / offset so
-function legDraw(t, type, i, s, a, ly, w, L, k, so, nl, tuck = 0) {
+// one leg: pair i 1..3, side s, root (a, ly), swing offset w (all joints but the root), leg length L, shadow factors k / offset so, body shift pull (root fully, first joint by half)
+function legDraw(t, type, i, s, a, ly, w, L, k, so, nl, tuck = 0, pull = 0) {
 const g = (LEG[type] || LEG.standard)(i), G = tuck ? foldLeg(type, g.p, i, tuck) : g.p, [f, tw] = LEG_TU[type] || [1, 1], lw = t.lineWidth * tw;
 L *= f;
-const P = G.map(([x, y], j) => [a + s * x * L + (so ? k[j] * so[0] : 0), ly + (j ? w * (1 - tuck) : 0) + y * L + (so ? k[j] * so[1] : 0)]);
+const P = G.map(([x, y], j) => [a + s * x * L + (so ? k[j] * so[0] : 0), ly + (j ? w * (1 - tuck) : 0) + pull * max(0, 1 - j / 2) + y * L + (so ? k[j] * so[1] : 0)]);
 if (g.w) for (let j = 0; j < 3; j++) pl(t, [P[j], P[j + 1]], lw * g.w[j]);
 else pl(t, P, lw);
 t.lineWidth = lw, g.x && g.x(t, P, s, L, nl), t.lineWidth = lw / tw
@@ -154,7 +154,7 @@ ph = gait ? (i % 2 ? 0 : PI) : i, sw = still ? 0 : min(L * .28 * (m ? 1.35 : .6)
 // by s * fan before adding the swing: dx' = dx * cos(fan) + s * dy * sin(fan), dy' = dy * cos(fan) - s * dx * sin(fan)
 for (const s of [-1, 1]) {
 const j = s > 0 ? 1 : 0, x = (cfg.legW ? cfg.legW[j] : wp) + ph, lf = still ? 0 : max(0, s * cos(x));
-legDraw(t, cfg.legType, i, s, s * hx, ly, c - s * sw * sin(x) * (cfg.legA ? cfg.legA[j] : 1), L, so ? [1, .6 + .4 * lf, .3 + .7 * lf, lf] : null, so, nl, tuckOf(cfg.tuck, 2 * i - 2 + j))
+legDraw(t, cfg.legType, i, s, s * hx, ly, c - s * sw * sin(x) * (cfg.legA ? cfg.legA[j] : 1), L, so ? [1, .6 + .4 * lf, .3 + .7 * lf, lf] : null, so, nl, tuckOf(cfg.tuck, 2 * i - 2 + j), cfg.pull)
 }
 }
 so && t.translate(so[0], so[1]);
@@ -198,7 +198,7 @@ const shCv = Object.assign(document.createElement("canvas"), { width: 0, height:
 function morphShadow(ctx, cfg, x, y, rot, scale = 1, walk = null) {
 // light from the top left: offset = body height above ground (0.3 × legs + 0.25 × width) × 0.71 per axis, grows with scale
 const c = cos(rot), s = sin(rot), o = (.3 * cfg.legLen + .25 * cfg.bodyWidth) * Math.SQRT1_2, M = ctx.getTransform(), z = hypot(M.a, M.b), [, y0, x1, y1] = morphBox(cfg),
-R = (hypot(x1, max(-y0, y1)) + .12 * cfg.bodyLength + 2 * o) * scale, n = Math.ceil(2 * R * z);
+R = (hypot(x1, max(-y0, y1)) + .12 * cfg.bodyLength + 2 * o + abs(cfg.pull || 0)) * scale, n = Math.ceil(2 * R * z);
 shCv.height < n && (shCv.width = shCv.height = n), shCx.setTransform(1, 0, 0, 1, 0, 0), shCx.clearRect(0, 0, n, n);
 shCx.setTransform(z, 0, 0, z, n / 2, n / 2), shCx.rotate(rot), shCx.scale(scale, scale), shCx.fillStyle = shCx.strokeStyle = "#000";
 renderMorphParts(shCx, cfg, walk, null, !1, [o * (c + s), o * (c - s)]);
@@ -258,8 +258,9 @@ function mandTheta(mt, S, hs, e, [p, bt] = [0, 0]) {
 const [c, o] = mandPose(mt, S, hs, e), W = lerp(c, o, .33), u = 500 - bt;
 return p = clamp(p, 0, 1), bt > 0 ? u < 60 ? lerp(o, c, u / 60) : u < 300 ? c : lerp(c, W, (u - 300) / 200) : lerp(W, o, p * p * (3 - 2 * p))
 }
-// bite wind-up: the body (not the legs) moves slowly back up to 14/3 px, the last 80 ms of the wind-up (left) throw it forward to its place, then the jaws shut
-const pullOf = ([p, , left = 1 / 0]) => (p = clamp(p, 0, 1), 14 / 3 * p * p * (3 - 2 * p) * clamp(left / 80, 0, 1));
+// body shift along the bug (+ back), the feet stay, the leg roots follow the body: wind-up slowly back to 14/3 px, its last 100 ms (left) lunge to 7 px in front of the legs,
+// the jaws shut there (60 ms), 100 ms after the bite the body goes back to its place in 200 ms
+const pullOf = ([p, bt, left = 1 / 0]) => (p = clamp(p, 0, 1), lerp(-7, 14 / 3 * p * p * (3 - 2 * p), bt > 0 ? clamp((400 - bt) / 200, 0, 1) : clamp(left / 100, 0, 1)));
 const gearAt = (gk, f) => { const T = GEAR[gk], i = min(1, floor(f)), k = f - i, o = {}; for (const q in T[i]) o[q] = lerp(T[i][q], T[i + 1][q], k); return o };
 // one head gear on one side (s = 1 right, −1 left) through a pen; G = 4 px base size, m and D grow with PER, xm = mandible zone
 function gearSide(pn, gk, f, hy, hs, xm, str, s) {
