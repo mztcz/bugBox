@@ -2,7 +2,7 @@ function hpColor(frac) {
 const p = clamp(frac, 0, 1) * 100;
 return p >= 75 ? "#00ff66" : p >= 50 ? "#cccc22" : p >= 25 ? "#cc7722" : "#cc3333"
 }
-const hpBar = frac => `<div style="width:60%;margin-left:25%;height:3px;border:1px solid #555566;background:#0a0a12;"><div style="width:${clamp(frac, 0, 1) * 100}%;height:100%;background:${hpColor(frac)};"></div></div>`;
+const hpBar = frac => `<div style="width:60%;margin-left:25%;height:3px;border:1px solid #555566;background:#0a0a12;"><div class="hpb" style="width:${clamp(frac, 0, 1) * 100}%;height:100%;background:${hpColor(frac)};"></div></div>`;
 function abilLine(b, dead) {
 const col = dead ? "#555" : "#c8f";
 const txt = (b.abilities && b.abilities.length) ? b.abilities.map(id => "\u2b22" + ABILITIES[id].name).join(" ") : "";
@@ -24,7 +24,7 @@ return `<div class="card-head"><div style="flex:1;min-width:0;align-self:flex-st
 }
 function makeBugCard(o) {
 const div = document.createElement("div");
-div.className = "card";
+div.className = "card", div.bug = o.img;
 o.style && (div.style = o.style);
 div.innerHTML = bugCardBody(o);
 const ph = div.querySelector("#" + o.imgId);
@@ -44,7 +44,7 @@ const infoEl = div.querySelector(".card-info");
 infoEl.style.position = "relative";
 infoEl.style.minHeight = "30px";
 const skullWrap = document.createElement("div");
-skullWrap.style = "display:none;align-items:center;justify-content:center;cursor:pointer;position:absolute;inset:0;border:1px solid #2a2a4a;background:#0a0a12;box-sizing:border-box;";
+skullWrap.style = "display:none;align-items:center;justify-content:center;cursor:pointer;position:absolute;inset:0;z-index:2;border:1px solid #2a2a4a;background:#0a0a12;box-sizing:border-box;";
 skullWrap.innerHTML = '<span style="font-size:20px;">💀</span>';
 infoEl.appendChild(skullWrap);
 const infoKids = () => Array.from(infoEl.children).filter(k => k !== skullWrap);
@@ -95,6 +95,12 @@ function liveHp(b) {
 const cb = C.combat.get(entOf(b));
 return cb ? [cb.dead ? 0 : max(1, round(cb.curHp)), cb.maxHp] : [round(b.curHp == null ? maxHpOf(b) : b.curHp), maxHpOf(b)]
 }
+// every frame: HP bars of the held card and the result cards follow the live HP (bugs of earlier MC steps are not in the box: kept)
+const liveBars = () => document.querySelectorAll("#hold-card .card, #res-body .card").forEach(d => {
+if (entOf(d.bug) == null) return;
+const [hp, mhp] = liveHp(d.bug), s = d.querySelector(".hpb").style;
+s.width = 100 * hp / mhp + "%", s.background = hpColor(hp / mhp)
+});
 function inspectLine(b) {
 const [hp, mhp] = liveHp(b);
 return `${b.name} | Gen${b.gen} | K${b.killsTotal||0}/F${b.fights||0} | ` +

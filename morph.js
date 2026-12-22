@@ -120,11 +120,24 @@ const [x, y] = P[3], dx = x - P[2][0], dy = y - P[2][1], l = hypot(dx, dy) || 1,
 LW(t, .55), teeth(t, P[1], P[2], s, 3, L * .1, .5), teeth(t, P[0], P[1], -s, 1, L * .08, .5), pl(t, [[x, y], [x + ux + vx, y + uy - vy]], .5), pl(t, [[x, y], [x + ux - vx, y + uy + vy]], .5) } }),
 strider: i => ({ p: i === 1 ? [[0, 0], [.25, -.1], [.4, -.3], [.45, -.45]] : i === 2 ? [[0, 0], [.6, -.05], [1.3, .05], [1.9, .2]] : [[0, 0], [.5, .15], [1.1, .55], [1.6, 1]], w: [.7, .6, .55] })
 }, LEG_KEYS = Object.keys(LEG), LEG_LABEL = Object.fromEntries(LEG_KEYS.map(k => [k, k[0].toUpperCase() + k.slice(1)])), LEG_TU = { runner: [1.9, 1], digger: [1.15, 1.4] };
-// one leg: pair i 1..3, side s, root (a, ly), swing offset w (all joints but the root), leg length L, shadow factors k / offset so
-function legDraw(t, type, i, s, a, ly, w, L, k, so, nl) {
-const g = (LEG[type] || LEG.standard)(i), [f, tw] = LEG_TU[type] || [1, 1], lw = t.lineWidth * tw;
+// cfg.tuck 0–1 = all legs fold at once, 1–2 = they unfold one after another from the front; fold 0–1 of leg n (0–5): each takes half of the time
+const tuckOf = (q = 0, n) => q > 1 ? clamp(1 - (q - 1 - n / 10) * 2, 0, 1) : q;
+// legs pulled under the body (k 0–1): segments keep their length and turn at the joints; the first one towards the body end (front pair: towards the head), the next ones back under the body
+// FOLD [first segment turn, knee turn] °, chosen per type so that about 1/3 of the leg stays visible
+const FOLD = { runner: [70, 160], swimmer: [25, 125] };
+function foldLeg(type, p, i, k) {
+const [f, n] = FOLD[type] || [25, 145];
+let x = 0, y = 0;
+return p.map((q, j) => {
+if (j) { const dx = q[0] - p[j - 1][0], dy = q[1] - p[j - 1][1], l = hypot(dx, dy), a = atan2(dy, dx), b = a + k * norm((i > 1 ? 1 : -1) * (f + (j > 1 ? n : 0) + (j > 2 ? 10 : 0)) * PI / 180 - a); x += l * cos(b), y += l * sin(b) }
+return [x, y]
+})
+}
+// one leg: pair i 1..3, side s, root (a, ly), swing offset w (all joints but the root), leg length L, shadow factors k / offset so, body shift pull (root fully, first joint by half)
+function legDraw(t, type, i, s, a, ly, w, L, k, so, nl, tuck = 0, pull = 0) {
+const g = (LEG[type] || LEG.standard)(i), G = tuck ? foldLeg(type, g.p, i, tuck) : g.p, [f, tw] = LEG_TU[type] || [1, 1], lw = t.lineWidth * tw;
 L *= f;
-const P = g.p.map(([x, y], j) => [a + s * x * L + (so ? k[j] * so[0] : 0), ly + (j ? w : 0) + y * L + (so ? k[j] * so[1] : 0)]);
+const P = G.map(([x, y], j) => [a + s * x * L + (so ? k[j] * so[0] : 0), ly + (j ? w * (1 - tuck) : 0) + pull * max(0, 1 - j / 2) + y * L + (so ? k[j] * so[1] : 0)]);
 if (g.w) for (let j = 0; j < 3; j++) pl(t, [P[j], P[j + 1]], lw * g.w[j]);
 else pl(t, P, lw);
 t.lineWidth = lw, g.x && g.x(t, P, s, L, nl), t.lineWidth = lw / tw
@@ -141,10 +154,11 @@ ph = gait ? (i % 2 ? 0 : PI) : i, sw = still ? 0 : min(L * .28 * (m ? 1.35 : .6)
 // by s * fan before adding the swing: dx' = dx * cos(fan) + s * dy * sin(fan), dy' = dy * cos(fan) - s * dx * sin(fan)
 for (const s of [-1, 1]) {
 const j = s > 0 ? 1 : 0, x = (cfg.legW ? cfg.legW[j] : wp) + ph, lf = still ? 0 : max(0, s * cos(x));
-legDraw(t, cfg.legType, i, s, s * hx, ly, c - s * sw * sin(x) * (cfg.legA ? cfg.legA[j] : 1), L, so ? [1, .6 + .4 * lf, .3 + .7 * lf, lf] : null, so, nl)
+legDraw(t, cfg.legType, i, s, s * hx, ly, c - s * sw * sin(x) * (cfg.legA ? cfg.legA[j] : 1), L, so ? [1, .6 + .4 * lf, .3 + .7 * lf, lf] : null, so, nl, tuckOf(cfg.tuck, 2 * i - 2 + j), cfg.pull)
 }
 }
 so && t.translate(so[0], so[1]);
+cfg.pull && t.translate(0, cfg.pull);
 const grad = cfg.segmentGradient ?? 3,
 hy = -bl / 2, hs = cfg.headSize, gk = GEAR_LABEL[cfg.headGear] ? cfg.headGear : "eyes", mt = MAND[cfg.mandType] ? cfg.mandType : "sickle", S = cfg.mand ?? 1,
 gf = clamp(cfg.headGearSize ?? 0, 0, 9) * 2 / 9, gs = sh ? strokeShades(sh.hue, sh.gear) : null;
@@ -172,7 +186,7 @@ xm = mandXm(hs), pn = drawPen(t, hy, hs, gk === "eyes" ? 1 : esK(gk, gf, hs, xm)
 for (const s of [-1, 1]) gearSide(pn, gk, gf, hy, hs, xm, S, s)
 }
 function drawMorphBug(ctx, cfg, color, x, y, rot, { alpha = 1, scale = 1, walk = null, shadow = !0, glow = null, hue = null, flat = !1, jaw = null } = {}) {
-jaw && (cfg = { ...cfg, jaw });
+jaw && (cfg = { ...cfg, jaw, pull: pullOf(jaw) });
 // walk = [[left, right] leg phases, [left, right] swing amplitudes] after a turn in place (posPhase): per-side legs as cfg.legW / cfg.legA
 walk?.length && (cfg = { ...cfg, legW: walk[0], legA: walk[1] }, walk = 0);
 const nl = !flat && 3 === bugTheme, sh = hue != null && SHADE[bugTheme] ? { hue, ...SHADE[bugTheme] } : null;
@@ -184,7 +198,7 @@ const shCv = Object.assign(document.createElement("canvas"), { width: 0, height:
 function morphShadow(ctx, cfg, x, y, rot, scale = 1, walk = null) {
 // light from the top left: offset = body height above ground (0.3 × legs + 0.25 × width) × 0.71 per axis, grows with scale
 const c = cos(rot), s = sin(rot), o = (.3 * cfg.legLen + .25 * cfg.bodyWidth) * Math.SQRT1_2, M = ctx.getTransform(), z = hypot(M.a, M.b), [, y0, x1, y1] = morphBox(cfg),
-R = (hypot(x1, max(-y0, y1)) + .12 * cfg.bodyLength + 2 * o) * scale, n = Math.ceil(2 * R * z);
+R = (hypot(x1, max(-y0, y1)) + .12 * cfg.bodyLength + 2 * o + abs(cfg.pull || 0)) * scale, n = Math.ceil(2 * R * z);
 shCv.height < n && (shCv.width = shCv.height = n), shCx.setTransform(1, 0, 0, 1, 0, 0), shCx.clearRect(0, 0, n, n);
 shCx.setTransform(z, 0, 0, z, n / 2, n / 2), shCx.rotate(rot), shCx.scale(scale, scale), shCx.fillStyle = shCx.strokeStyle = "#000";
 renderMorphParts(shCx, cfg, walk, null, !1, [o * (c + s), o * (c - s)]);
@@ -244,6 +258,11 @@ function mandTheta(mt, S, hs, e, [p, bt] = [0, 0]) {
 const [c, o] = mandPose(mt, S, hs, e), W = lerp(c, o, .33), u = 500 - bt;
 return p = clamp(p, 0, 1), bt > 0 ? u < 60 ? lerp(o, c, u / 60) : u < 300 ? c : lerp(c, W, (u - 300) / 200) : lerp(W, o, p * p * (3 - 2 * p))
 }
+// body shift along the bug (+ back), the feet stay, the leg roots follow the body: wind-up slowly back to 14/3 px, its last 83 ms (left) lunge to LUNGE px in front of the legs,
+// the jaws shut there (60 ms), 100 ms after the bite the body goes back to its place in 200 ms
+// LUNGE = also the hit recoil of the bitten bug (render.js), so both move together
+const LUNGE = 3;
+const pullOf = ([p, bt, left = 1 / 0]) => (p = clamp(p, 0, 1), lerp(-LUNGE, 14 / 3 * p * p * (3 - 2 * p), bt > 0 ? clamp((400 - bt) / 200, 0, 1) : clamp(left / 83, 0, 1)));
 const gearAt = (gk, f) => { const T = GEAR[gk], i = min(1, floor(f)), k = f - i, o = {}; for (const q in T[i]) o[q] = lerp(T[i][q], T[i + 1][q], k); return o };
 // one head gear on one side (s = 1 right, −1 left) through a pen; G = 4 px base size, m and D grow with PER, xm = mandible zone
 function gearSide(pn, gk, f, hy, hs, xm, str, s) {
@@ -325,7 +344,7 @@ function morphBox(m) {
 return memo("b" + BOX_K.map(k => m[k]).join(), () => {
 const b = [0, 0, 0, 0], ad = (x, y, r = 0) => { b[0] = min(b[0], x - r), b[1] = min(b[1], y - r), b[2] = max(b[2], x + r), b[3] = max(b[3], y + r) },
 rec = { beginPath() {}, closePath() {}, stroke() {}, fill() {}, moveTo: ad, lineTo: ad, bezierCurveTo: (a, c, d, e, x, y) => (ad(a, c), ad(d, e), ad(x, y)), arc: ad, ellipse: (x, y, rx, ry) => ad(x, y, max(rx, ry)) };
-for (const jaw of [[1, 0], [0, 300]]) renderMorphParts(rec, { ...m, jaw }, null, null, !1);
+for (const jaw of [[1, 0], [0, 300]]) renderMorphParts(rec, { ...m, jaw, pull: 0, tuck: 0 }, null, null, !1);
 return b.map((v, i) => v + (i < 2 ? -1 : 1))
 })
 }

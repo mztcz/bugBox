@@ -93,6 +93,8 @@ function loadGame(s) {
 ({ dev, money, bid, fightNum, tierMax, statCap, obstKinds, achSt, bugs: bugsOwned, gone: bugsGone = [], world: savedWorld } = s);
 Object.assign(run, s.run), Object.assign(bosses, s.bosses), Object.values(bosses).forEach(b => b.id = bid++), scienceOn = s.sci[0], s.sci[1].forEach((o, i) => Object.keys(sciSt[i]).forEach(k => k in o && (sciSt[i][k] = o[k])));
 s.set && ([sound.sfx, bgOn, bugTheme, gait, palette] = s.set, rules = RULES[s.set[5]] || rules, inhKey = INHERIT[s.set[6]] ? s.set[6] : "game", sound.sfx.length ? [sound.sfx, sound.mus, sound.mv] = sound.sfx : sound.sfx = sound.sfx ? .8 : 0), s.items && ([inv, armed, boxLv, trophy] = s.items);
+// saves before v76.11: young bugs had full max HP
+bugsOwned.forEach(b => b.juv && (b.curHp = min(b.curHp, maxHpOf(b))));
 const F = s.fight;
-F && (fxEnd(), enemyTier = F.T, F.d || achieve("abandon"), dev && bugsOwned.forEach(b => b.mated = b.juv = 0), F.f.forEach(f => { const b = ownedById(f.b.id); b && !f.dead && (b.curHp = max(1, round(f.curHp))) }), buryDead(F.f.filter(f => f.dead)))
+F && (fxEnd(), enemyTier = F.T, F.d || achieve("abandon"), F.f.forEach(f => { const b = ownedById(f.b.id); b && !f.dead && (b.curHp = max(1, round(f.curHp))) }), buryDead(F.f.filter(f => f.dead)), dev && growUp())
 }

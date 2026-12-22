@@ -144,7 +144,7 @@ pickE: -1, swT: 0, biteE: -1, biteN: 0,
 memT: 0, memX: 0, memY: 0, memA: 0, searchPhase: 0, fleeA: 0, fleeX: 0, fleeY: 0, fleeT: null, fled: 0, fleeAb: 0, shoveMs: -1e9,
 mvA: 0, mvSpd: 0,
 imX: 0, imY: 0,
-prepK: 1, scutT: 0, clampT: 0, alarmT: 0, trailE: -1, trailT: 0,
+prepK: 1, holdT: 0, scutT: 0, clampT: 0, alarmT: 0, trailE: -1, trailT: 0,
 phoenixUsed: 0, phoenixT: 0, fakeUsed: 0, fakeT: 0, tauntE: -1, tauntT: 0, muted: 0, abT: 0, abTxt: ""
 };
 const newCombat = (b, curHp, maxHp, w = bitePrepOf(b)) => ({ ...COMBAT_DEFAULTS, cd: {}, learn: {}, curHp, maxHp, bitePrep: w, bitePrepMax: w });

@@ -27,7 +27,10 @@ const ACTION_KEYS = ["flyT", "airT", "dashT", "spinRemain", "dashHitPend",
 "backflipT", "grabTarget", "grabbedBy", "grabDragLeft",
 "grabTimeLeft", "mvSpd", "imX", "imY", "aimLock", "aimTarget"];
 const clearActionState = cb => ACTION_KEYS.forEach(k => cb[k] = COMBAT_DEFAULTS[k]);
+// a started wind-up that does not go on (target gone) is held BITE_HOLD ms, then goes back at 3× the wind-up speed; holdT = ms since its last progress
+const BITE_HOLD = 4e3;
 function tickTimers(cb, p, dt) {
+cb.bitePrep < cb.bitePrepMax && (cb.holdT += dt) > BITE_HOLD && (cb.bitePrep = min(cb.bitePrepMax, cb.bitePrep + 3 * dt));
 const ticks = dt / COMBAT_STEP_MS;
 if (cb.kbX || cb.kbY) {
 cb.imX += cb.kbX * ticks; cb.imY += cb.kbY * ticks;
@@ -301,6 +304,7 @@ const ocb = C.combat.get(oe), op = C.pos.get(oe);
 return oe !== target && !ocb.dead && ocb.curHp > 0 && !fake(ocb) && C.team.get(oe).team !== tm.team && hypot(op.x - p.x, op.y - p.y) <= engageDist + bugRadius(C.bug.get(oe)) && inCone(oe)
 }), canBite = inRange && facingOK || opp;
 if (canBite && !airT) {
+cb.holdT = 0;
 if (cb.bitePrep > 0) cb.bitePrep -= dt / (ents.some(oe => { const ocb = C.combat.get(oe), op = C.pos.get(oe); return ocb.alarmT > 0 && C.team.get(oe).team === tm.team && hypot(op.x - p.x, op.y - p.y) < callRadius(C.bug.get(oe)) }) ? .7 : 1);
 } else if (!inRange && !opp) {
 cb.bitePrep = max(cb.bitePrep, 0);
@@ -354,7 +358,7 @@ p.dir = norm(p.dir + step * (cb.lostSide || 1)), t.scanRemain -= step;
 if (t.scanRemain <= 0) decide(e), t.scanRemain = 0, cb.memT = 0, cb.searchPhase = 0
 }
 });
-dmgPops.forEach(d => (d.t -= dt / 1600, d.x += cos(d.a) * dt / 20, d.y += sin(d.a) * dt / 20));
+dmgPops.forEach(d => (d.t -= dt / 800, d.x += cos(d.a) * dt / 20, d.y += sin(d.a) * dt / 20));
 dmgPops = dmgPops.filter(d => d.t > 0);
 groundMarks.forEach(m => m.t = max(0, m.t - dt / 2800));
 groundMarks = groundMarks.filter(m => m.t > 0);

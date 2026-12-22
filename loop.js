@@ -3,7 +3,7 @@ const DROP_LEG = [80, 500]; // fight drop-in: legs in / out ms
 let simLastT = 0,
 tickDebt = 0,
 slowT = 0; // real ms left of the last-kill slow motion (0.3×)
-// screen shake of the box canvas (panic, last kill)
+// screen shake of the box canvas (panic)
 const shake = () => (boxCv.classList.remove("shake"), void boxCv.offsetWidth, boxCv.classList.add("shake"), setTimeout(() => boxCv.classList.remove("shake"), 500));
 function drawBoxBackdrop() {
 // whole canvas (a following zoom view may show beyond the box edge)
@@ -20,7 +20,6 @@ function simLoop(ts) {
 simFrame = requestAnimationFrame(simLoop);
 const real = simLastT ? min(ts - simLastT, 100) : 16.67;
 simLastT = ts;
-drawBoxBackdrop();
 if (!combatState) ecsQuery("bug").length !== bugsHome().length && spawnBox();
 tickDebt += real * simSpd * (slowT > 0 ? .3 : 1) / COMBAT_STEP_MS, slowT -= real;
 let guard = 0;
@@ -28,15 +27,17 @@ while (tickDebt >= 1 && guard++ < MAX_STEPS_PER_FRAME) {
 tickDebt -= 1, tick(COMBAT_STEP_MS, combatState), combatState && fightMs >= 0 && checkFightEnd();
 }
 if (guard >= MAX_STEPS_PER_FRAME) tickDebt = 0;
-sysAnimPhase(), syncHud(), boxFollow();
+// backdrop after boxFollow: both layers use the same view
+sysAnimPhase(), syncHud(), liveBars(), boxFollow(), drawBoxBackdrop();
 sysRender(combatState);
 // small box frame last, so bugs at the edge never cover it
 boxK() < 1 && (boxCx.strokeStyle = combatState ? "#fa4" : "#4cf", boxCx.lineWidth = 2, boxCx.strokeRect(-1, -1, boxLW + 2, boxLH + 2))
 }
 function tick(dt, fight) {
-// drop-in: second half of the jump arc, landing sound; no AI or fight timer before the last landing
-if (fight && fightMs < 0) return void(fightMs += dt, ecsQuery("combat").forEach(e => { const c = C.combat.get(e); c.airMs = 2 * dropMs(), c.airT = clamp(c.dropT - fightMs, 0, dropMs()), c.airT || c.dropT <= fightMs - dt || SFX.land() }));
-fight && !fightDone && (fightMs += dt);
+// drop-in: second half of the jump arc, landing sound (also a designed bug during the fight); no AI before the last landing of the teams
+const pre = fight && fightMs < 0;
+fight && !fightDone && (fightMs += dt, ecsQuery("combat").forEach(e => { const c = C.combat.get(e); pre && (c.airMs = 2 * dropMs(), c.airT = clamp(c.dropT - fightMs, 0, dropMs())), c.dropT <= fightMs && c.dropT > fightMs - dt && SFX.land() }));
+if (pre) return;
 const dtS = dt / 1e3,
 all = ecsQuery("bug", "pos", "vel", "walk");
 all.forEach(e => {

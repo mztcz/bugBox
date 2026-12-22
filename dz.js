@@ -107,11 +107,13 @@ function dzSpawn() {
 const { hue, con, str, arm, agi, per, abils, link, ...m } = dz,
 picked = abils.filter(a => a),
 nb = makeBug({ hue, morph: { ...m }, con, str, arm, agi, per, abilities: picked });
-if (link || Object.assign(nb.morph, m), !combatState) return bugsOwned.push(nb), achOwn(1), void updateMoney();
+if (link || Object.assign(nb.morph, m), !combatState || 0 === dzSide) bugsOwned.push(nb), achOwn(1), updateMoney();
+if (!combatState) return;
 const mhp = maxHpOf(nb);
-nb.curHp = mhp;
 const c = bugEntity(nb, 0 === dzSide ? .18 * boxLW : .82 * boxLW, 30 + random() * (boxLH - 60), 0 === dzSide ? 0 : PI, dzSide);
 c.vel.wanderAngle = 0;
-c.combat = newCombat(nb, mhp, mhp);
-think(ecsSpawn(c));
+// falls in from above like the teams; after the fight end (fight time stopped) it stands there at once
+c.combat = { ...newCombat(nb, mhp, mhp), dropT: fightMs, legT: fightMs, airMs: 2 * dropMs(), airT: fightDone ? 0 : dropMs() };
+const e = ecsSpawn(c);
+fightDone ? think(e) : dropIn(e, fightMs + dropMs())
 }

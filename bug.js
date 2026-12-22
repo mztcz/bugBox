@@ -62,5 +62,6 @@ abilities: [],
 };
 return o.abilities || b.abilities.length || (b.abilities = assignBirthAbilities(b)), b.curHp == null && (b.curHp = maxHpOf(b)), b.role = roleOf(b), syncMorph(b), b
 }
-function maxHpOf(b) { return round(statLin(b, "con", ...rules.hp) * (hasAbil(b, "resilient") ? 1.2 : 1) * (b.hpMul || 1)) }
+// a young bug (juv) has half max HP
+function maxHpOf(b) { return round(statLin(b, "con", ...rules.hp) * (hasAbil(b, "resilient") ? 1.2 : 1) * (b.hpMul || 1) * (b.juv ? .5 : 1)) }
 function hpFrac(b) { const m = maxHpOf(b); return clamp((b.curHp == null ? m : b.curHp) / m, 0, 1) }

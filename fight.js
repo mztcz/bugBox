@@ -47,7 +47,7 @@ showScreen("s-box"), resizeBoxCV(), spawnBox()
 }
 function endFight() {
 resultTimer && (clearTimeout(resultTimer), resultTimer = null);
-dev && combatState && bugsOwned.forEach(b => b.mated = b.juv = 0), keepHp(), buryDead(bugsInBoxView().filter(f => 0 === f.team && f.dead)), fxEnd(), fightFx = {};
+keepHp(), buryDead(bugsInBoxView().filter(f => 0 === f.team && f.dead)), dev && combatState && growUp(), fxEnd(), fightFx = {};
 combatState = !1, tickDebt = 0, simSpd = speedBeforePause, ecsQuery("team").forEach(ecsKill), ov("ov-res", 0), syncHud(!0)
 }
 const tallyFight = (lb, f) => (lb.fights = (lb.fights || 0) + 1, lb.killsTotal = (lb.killsTotal || 0) + (f.killsThis || 0)),
@@ -88,7 +88,7 @@ updateMoney();
 // game win = first BOSS T5 win of this game
 const first = won && "boss" === fightMode && 5 === enemyTier && !run.won;
 first && (runTick(), run.won = 1, run.fast = run.ms, records.won++, records.fast = records.fast ? min(records.fast, run.ms) : run.ms);
-achFight(won, dead0.length, alive0.length), achOwn(0), bugsOwned.forEach(b => b.mated = b.juv = 0);
+achFight(won, dead0.length, alive0.length), achOwn(0), growUp();
 match.ms += fightMs, match.kills += kills, saveGame();
 if (won && "mc" === fightMode && enemyTier < 5) {
 match.foes.push(...allEnemy);
@@ -165,9 +165,11 @@ const [a0, a1] = teamAlive(ents);
 if (!fightDone && (0 === a0 || 0 === a1)) {
 ents.forEach(e => {
 const c = C.combat.get(e);
+// the fight time stops now: a bug still falling or thinking after its landing starts moving
+c.dropT = min(c.dropT, fightMs), c.legT = min(c.legT, fightMs);
 if (c.curHp <= 0) { c.dead = !0, c.curHp = 0, c.phoenixT = 0, c.fakeT = 0, clearActionState(c) }
 else if (c.dead) { c.phoenixT = 0, c.fakeT = 0 }
 });
-fightDone = !0, resultTimer = setTimeout(showFightResult, 1000), slowT = 600, shake()
+fightDone = !0, resultTimer = setTimeout(showFightResult, 1000), slowT = 600
 }
 }

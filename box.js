@@ -82,7 +82,7 @@ function stopSimLoop() {
 simFrame && cancelAnimationFrame(simFrame), simFrame = null
 }
 let boxLW = 360, boxOX = 0, boxOY = 0, boxS = 1,
-boxLH = 300, boxB = 1, boxZ = 1, camX = 0, camY = 0; // boxB = scale that fits the whole box, boxZ = view zoom 1–4, camX camY = world point in the view centre
+boxLH = 300, boxB = 1, boxZ = 1, boxV = .97, camX = 0, camY = 0; // boxB = scale that fits the full-size box, boxZ = view zoom 1–4, boxV = box size in the view (1 = fills it; kept when the box size changes), camX camY = world point in the view centre
 // Fixed game world (full box area in game px, side ratio follows the window within 1:2..2:1, kept during a fight); the canvas only zooms it (boxS)
 const BOX_AREA = 26e4, BOX_RATIO_MIN = .5, BOX_RATIO_MAX = 2;
 // Fight box area = (tierMax + 1) / 4 of the full box (T0 only 1/4, T3 open = full)
@@ -91,19 +91,20 @@ const boxK = () => Math.sqrt((combatState ? min(tierMax + 1, 4) : max(boxLv, min
 function resizeBoxCV() {
 const dpr = window.devicePixelRatio || 1, k = boxK(), rect = boxCv.getBoundingClientRect(), W = rect.width || 360, H = rect.height || 300,
 keep = ecsQuery("combat").length, ar = clamp(W / H, BOX_RATIO_MIN, BOX_RATIO_MAX), FW = keep ? boxLW / k : Math.sqrt(BOX_AREA * ar), FH = keep ? boxLH / k : BOX_AREA / FW;
-boxB = min(W / FW, H / FH), boxLW = k * FW, boxLH = k * FH, boxCv.width = floor(W * dpr), boxCv.height = floor(H * dpr), boxView(boxZ, boxLW / 2, boxLH / 2)
+boxB = min(W / FW, H / FH), boxLW = k * FW, boxLH = k * FH, boxCv.width = floor(W * dpr), boxCv.height = floor(H * dpr), boxView(boxV / k, boxLW / 2, boxLH / 2)
 }
 // view zoom z around the world point cx cy (kept inside the box unless free; a box smaller than the view stays centred); pinch (input.js), the zoom slider and boxFollow
 function boxView(z, cx, cy, free) {
+z === boxZ || (boxV = z * boxK());
 const dpr = window.devicePixelRatio || 1, vw = boxCv.width / dpr / (boxS = boxB * (boxZ = clamp(z, 1, 4))), vh = boxCv.height / dpr / boxS, f = dpr * boxS;
 camX = free ? cx : vw >= boxLW ? boxLW / 2 : clamp(cx, vw / 2, boxLW - vw / 2), camY = free ? cy : vh >= boxLH ? boxLH / 2 : clamp(cy, vh / 2, boxLH - vh / 2);
 boxOX = vw / 2 - camX, boxOY = vh / 2 - camY, boxCx.setTransform(f, 0, 0, f, f * boxOX, f * boxOY), $("box-zoom").value = boxZ
 }
-// zoom above 1×: the view keeps the focused bug or young in its centre (also beyond the box edge); zoom 1× and a bug dragged in the peaceful box: no follow
+// FOW on and zoom above 1×: the view keeps the focused bug or young in its centre (also beyond the box edge), otherwise it stays inside the box; no change while a bug is dragged in the peaceful box
 function boxFollow() {
-if (boxZ <= 1 || !inspected || drag && !drag.fix) return;
-const e = ecsQuery("pos").find(e => (C.bug.get(e) || C.young.get(e)?.bug) === inspected), p = e != null && C.pos.get(e);
-p && boxView(boxZ, p.x, p.y, 1)
+if (drag && !drag.fix) return;
+const e = fow && boxZ > 1 ? ecsQuery("pos").find(e => (C.bug.get(e) || C.young.get(e)?.bug) === inspected) : null, p = e != null && C.pos.get(e);
+p ? boxView(boxZ, p.x, p.y, 1) : boxView(boxZ, camX, camY)
 }
 let boxW0 = 0, boxH0 = 0, boxC0 = !1;
 function rescaleBox() {
@@ -192,6 +193,11 @@ return ecsQuery("food", "pos").map(e => { const p = C.pos.get(e); return { x: p.
 }
 // peaceful world with the box size its positions belong to (boxW0 × boxH0); a restore into another box size rescales them
 const worldSnap = () => ({ box: [boxW0, boxH0], obs: snapObstacles(), food: snapFood(), young: ecsQuery("young", "pos").map(e => ({ ...C.young.get(e), pos: { ...C.pos.get(e) } })) });
+// fight bug e lands at the fight time at; after landing: legs in (DROP_LEG[0] ms), one thinking pause (intMs), legs out (DROP_LEG[1] ms), then AI and walking (legT)
+function dropIn(e, at) {
+const c = C.combat.get(e);
+c.dropT = at, c.legT = at + DROP_LEG[0] + intMs(e) + DROP_LEG[1], c.decoy || setAct(e, "thinking", max(1, c.legT - max(0, fightMs)))
+}
 function spawnBox() {
 combatState && (savedWorld ||= worldSnap());
 resizeBoxCV(), rescaleBox();
@@ -239,6 +245,5 @@ side(fightTeam.concat(decoys), 0), side(enemies, 1);
 const ts = q[0].concat(q[1]).map(() => rf(1e3 + dropMs(), 3e3)).sort((a, b) => a - b), ord = [];
 q.forEach(shuf);
 for (let k = ri(2); q[0].length || q[1].length; k ^= 1) q[k].length || (k ^= 1), ord.push(q[k].shift());
-// after landing: legs in (DROP_LEG[0] ms), one thinking pause (intMs), legs out (DROP_LEG[1] ms), then AI and walking (legT)
-fightMs = -ts.at(-1), ord.forEach((e, i) => { const c = C.combat.get(e); c.dropT = ts[i] + fightMs, c.legT = c.dropT + DROP_LEG[0] + intMs(e) + DROP_LEG[1], c.decoy || setAct(e, "thinking", max(1, c.legT)) }), syncHud(!0)
+fightMs = -ts.at(-1), ord.forEach((e, i) => dropIn(e, ts[i] + fightMs)), syncHud(!0)
 }

@@ -1,10 +1,9 @@
 $("game-version-tag").textContent = "v" + GAME_VERSION;
-let devBug;
 ! function() {
 const ctx = hidpi($("intro-art"), 200, 60), hues = shuf([120, 30, 275]);
 ctx.fillStyle = "#0a0a12", ctx.fillRect(0, 0, 200, 60), [40, 100, 160].forEach((cx, i) => {
 const m = randomMorph(), s = morphFit(m, 52, 48)[0] * .9;
-drawMorphBug(ctx, m, morphColor(hues[i]), cx, 32, 0, { scale: s, shadow: !1, hue: hues[i] }), devBug = { m, s }
+drawMorphBug(ctx, m, morphColor(hues[i]), cx, 32, 0, { scale: s, shadow: !1, hue: hues[i] })
 }), ctx.fillStyle = "#ffdd44", [
 [10, 6],
 [190, 6],
@@ -54,11 +53,10 @@ simSpd === 0 ? simSpd = speedBeforePause : (speedBeforePause = simSpd, simSpd = 
 tickDebt = 0, syncSpeedLabel()
 }, $("bt-leave").onclick = leaveToBoo, $("bt-res").onclick = () => (renderResult(), ov("ov-res", 1)), $("ov-res").onclick = e => e.target.closest(".res-content") || ov("ov-res", 0), updateMoney();
 $("bt-des").onclick = openDz, $("bt-bg").onclick = bgPick, $("bt-unmate").onclick = unmateAll;
-// Dev = tap on the body or head of the 3rd intro bug (x 160): fills only, legs and antennae are strokes drawn transparent
+// Dev = tap anywhere on the 3rd intro bug (x 130–190 of 200) or up to 10 px right of, above or below the picture
 const devHit = e => {
-const r = e.target.getBoundingClientRect(), g = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
-g.translate(160.5 - (e.clientX - r.left) * 200 / r.width, 32.5 - (e.clientY - r.top) * 60 / r.height), g.scale(devBug.s, devBug.s), g.fillStyle = "#fff", g.strokeStyle = "#0000", renderMorphParts(g, devBug.m, null, null, !1);
-return g.getImageData(0, 0, 1, 1).data[3] > 0
+const r = $("intro-art").getBoundingClientRect(), x = (e.clientX - r.left) * 200 / r.width, y = (e.clientY - r.top) * 60 / r.height;
+return x > 130 && x < 210 && y > -10 && y < 70
 };
 // saved game: valid = TAP TO CONTINUE or NEW GAME (Pure, after a confirm) (dev from the save, opens the box); broken or old format = kept as bugbox_save_bad, new game
 let saved = null, raw = null;
@@ -68,7 +66,7 @@ saved && ($("s-intro1").querySelector(".press-key").innerHTML = '[ TAP TO CONTIN
 $("s-intro1").onclick = e => {
 // TEMP while developing: a tap on the 3rd bug always starts a new Dev game, even with a save, no confirm.
 // Official release: drop dv from go and from the confirm check (with a save, only NEW GAME / TUTORIAL start a new game).
-const tut = e.target.closest("#bt-tut"), dv = "intro-art" === e.target.id && devHit(e), go = saved && !tut && !dv && !e.target.closest("#bt-new");
+const tut = e.target.closest("#bt-tut"), dv = !tut && devHit(e), go = saved && !tut && !dv && !e.target.closest("#bt-new");
 if (saved && !go && !dv && !confirm("Start a new game?")) return;
 if (go) try { gameOn = 1, loadGame(saved) } catch (err) { return dropSave(JSON.stringify(saved)), location.reload() }
 else dev = dv ? 1 : 0;
