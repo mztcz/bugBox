@@ -111,13 +111,13 @@ let offX = 7 * hitFrac * (cb.hitDx || 0),
 offY = 7 * hitFrac * (cb.hitDy || 0);
 if (cb.loudT > 0) { const amp = (cfg.legLen * 0.5 / 3) * sin(cb.loudT / 20), sa = p.dir + HALF_PI; offX += cos(sa) * amp, offY += sin(sa) * amp }
 boxCx.globalAlpha = 1;
-// drop-in (dr): shadow alone grows from 0.2×, at 35 % the bug appears 2× big and high, shrinks and sinks, both 1× at landing; legs (lf) snap in to 2/3 of their length, wait, slide out before legT
-const dr = cb.dropT > fightMs, u = dr ? 1 - cb.airT / dropMs() : 1, ld = fightMs - cb.dropT, lf = ld < 0 || fightMs >= cb.legT ? 1 : lerp(2 / 3, 1, clamp(max(1 - ld / DROP_LEG[0], 1 - (cb.legT - fightMs) / DROP_LEG[1]), 0, 1)),
+// drop-in (dr): shadow alone grows from 0.2×, at 35 % the bug appears 2× big and high, shrinks and sinks, both 1× at landing; legs fold under the body (tk 1), wait, unfold before legT
+const dr = cb.dropT > fightMs, u = dr ? 1 - cb.airT / dropMs() : 1, ld = fightMs - cb.dropT, tk = ld < 0 || fightMs >= cb.legT ? 0 : clamp(min(ld / DROP_LEG[0], (cb.legT - fightMs) / DROP_LEG[1]), 0, 1),
 k = dr ? 1 - clamp((u - .35) / .65, 0, 1) : cb.airT > 0 ? sin(PI * (1 - cb.airT / cb.airMs)) * (cb.dashT > 0 ? .5 : 1) : 0, by = p.y + offY - bugLen(b) * k * (dr ? 2 : cb.dashT > 0 ? .5 : 1), s = 1 + (dr ? 1 : .15) * k;
 k && 3 !== bugTheme && morphShadow(boxCx, cfg, p.x + offX, p.y + offY, p.dir + HALF_PI, dr ? .2 + .8 * u : 1 - .7 * k);
 if (u < .35) return;
 boxCx.save(), boxCx.translate(p.x + offX, by), boxCx.scale(s, s);
-drawBugStyled(boxCx, lf < 1 ? { ...b, morph: { ...cfg, legLen: cfg.legLen * round(30 * lf) / 30 } } : b, 0, 0, p.dir, 1, b === inspected, k ? null : posPhase(t), sci("col") ? TEAM_HUE[tm.team] : null, !k, jaw);
+drawBugStyled(boxCx, tk ? { ...b, morph: { ...cfg, tuck: tk } } : b, 0, 0, p.dir, 1, b === inspected, k ? null : posPhase(t), sci("col") ? TEAM_HUE[tm.team] : null, !k, jaw);
 boxCx.restore();
 drawHit(b, t, p.x + offX, by, p.dir, jaw);
 post.push(() => {
