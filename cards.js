@@ -44,7 +44,7 @@ const infoEl = div.querySelector(".card-info");
 infoEl.style.position = "relative";
 infoEl.style.minHeight = "30px";
 const skullWrap = document.createElement("div");
-skullWrap.style = "display:none;align-items:center;justify-content:center;cursor:pointer;position:absolute;inset:0;border:1px solid #2a2a4a;background:#0a0a12;box-sizing:border-box;";
+skullWrap.style = "display:none;align-items:center;justify-content:center;cursor:pointer;position:absolute;inset:0;z-index:2;border:1px solid #2a2a4a;background:#0a0a12;box-sizing:border-box;";
 skullWrap.innerHTML = '<span style="font-size:20px;">💀</span>';
 infoEl.appendChild(skullWrap);
 const infoKids = () => Array.from(infoEl.children).filter(k => k !== skullWrap);
