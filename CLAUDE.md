@@ -5,7 +5,7 @@
 - Uživatel je neprogramátor, pracuje z Android telefonu.
 - Rozcestník (sekce File map) určuje, které soubory číst; čti jen ty.
 - Podrobnosti herního souboru jsou v `.claude/rules/<soubor>.md` a načtou se samy, když ho otevřeš nástrojem Read. Hledání (Grep) je nenačte, proto před úpravou soubor vždy nejdřív otevři (stačí potřebná část).
-- Nástroje v `.claude/` nazývej jmény z Tool files (hook-…, skill-…, agent-…, tool-…). Soubory ani spouštěcí slova se nepřejmenovávají.
+- Nástroje v `.claude/` nazývej typovými jmény (hook-…, skill-…, agent-…, tool-…). Soubory ani spouštěcí slova bez odsouhlasení nepřejmenovávej.
 
 ## Kód
 - **Herní pravidla, čísla, limity, balanc (věci které mají dopad na hráče které hráč potom zažije) měň jen přesně podle zadání. Každou další herní změnu nejdřív navrhni s dopadem a čekej na schválení. Neschválené nedělej!**
@@ -14,8 +14,8 @@
 - Méně kódu, méně proměnných, méně názvů; stejná hra.
 - Sdílené funkce volané z více míst místo mnoha podobných kusů kódu.
 - Žádné redundance, duplicity ani mrtvý kód.
-- Upravuj existující funkce místo přidávání souborů. Čti jen nutné části souborů.
-- Při každé změně kódu zvyš verzi o +1 minor: `GAME_VERSION` v core.js, řádek 1. Změna jen .md souborů nebo souborů v `.claude/` verzi nemění.
+- Čti jen nutné části souborů.
+- Při každé změně kódu zvyš verzi o +1 minor až na .99: `GAME_VERSION` v core.js, řádek 1. Změna jen .md souborů nebo souborů v `.claude/` verzi nemění.
 - File map (rozcestník v CLAUDE.md a `.claude/rules/`) měň jen při okp. Změny souborů a symbolů do té doby sbírej v chatu.
 - Pokyn „okp“ = samostatná zpráva uživatele „okp“ = konec session: proveď skill skill-okp (.claude/skills/skill-okp/SKILL.md). Novou session nikdy nezakládej, uživatel si ji zakládá sám.
 - Smoke test (`node .claude/tool-smoke-test.cjs`) se smí pouštět jenom když uživatel napíše okp. Vlastní jiné testy (např. headless prohlížeč) jsou povolené kdykoliv.
@@ -30,51 +30,51 @@
 
 ## Workflow
 - Repo: https://github.com/mztcz/bugBox
-- Režim B (Claude Code, zápis do repa): commituj jen změněné soubory, push jen do session větve, žádný pull request. První push nové session větve vždy s nastavením upstreamu (`git push -u origin <větev>`). Klon `--depth 1` sleduje jen main, proto před prvním pushem přidej refspec větve (`git config --add remote.origin.fetch +refs/heads/<větev>:refs/remotes/origin/<větev>`) a po pushi ověř `git rev-parse --abbrev-ref @{u}`; jinak stop hook hlásí „větev nemá remote“. Do main jen přes okp (skill-okp). Commit zpráva: 1. řádek anglicky "vX.Y: nejdůležitější změny pro hráče", 1 prázdný řádek, pak anglický seznam změn od posledního commitu; commit při okp nese seznam změn celé session. Vše na gitu anglicky.
+- Claude Chat vymýšlí a píše zadání, Claude Code zapisuje do repa): commituj jen změněné soubory, push jen do session větve, žádný pull request. První push nové session větve vždy s nastavením upstreamu (`git push -u origin <větev>`). Klon `--depth 1` sleduje jen main, proto před prvním pushem přidej refspec větve (`git config --add remote.origin.fetch +refs/heads/<větev>:refs/remotes/origin/<větev>`) a po pushi ověř `git rev-parse --abbrev-ref @{u}`; jinak stop hook hlásí „větev nemá remote“. Do main jen přes okp (skill-okp). Commit zpráva: 1. řádek anglicky "vX.Y: nejdůležitější změny pro hráče", 1 prázdný řádek, pak anglický seznam změn od posledního commitu; commit při okp nese seznam změn celé session. Vše na gitu anglicky.
 - Víc vláken naráz (paralelní sessions nad stejným main) je běžný stav. Slučování řeší Claude celé sám a na merge se uživatele neptá:
   - Main do session větve slučuj (`git fetch origin main`, `git merge origin/main`; mělký klon nejdřív jednou `git fetch --unshallow origin main`): před první úpravou každého nového úkolu a před každým pushem. Nikdy rebase ani force push.
   - Konflikt: zachovej záměr obou stran. `GAME_VERSION` = vyšší z obou verzí +1 minor. File map (CLAUDE.md a `.claude/rules/`) = změny obou stran. Po sloučení otestuj svou změnu znovu, i když konflikt nenastal.
   - Uživatele se ptej jen tehdy, když dvě vlákna mění stejné herní pravidlo, číslo nebo vzhled na různé hodnoty: popiš obě varianty z pohledu hráče, bez slov o gitu.
-  - Verze ve session větvi je dočasná (dvě vlákna mohou mít stejnou); konečnou dostane při okp. Když se tím verze změní, napiš to 1 řádkem.
+  - Verze v session větvi je dočasná (dvě vlákna mohou mít stejnou); konečnou dostane při okp. Když se tím verze změní, napiš to 1 řádkem.
   - Pracuj jen ve své větvi. Větve jiných vláken neupravuj, neslučuj a nemaž.
   - Uživatel mezi vlákny přepíná: každá odpověď musí být srozumitelná sama o sobě. Pod blokem SUM (bez SUM na začátku) napiš 1 řádek „Vlákno: <úkol> · <stav: čeká na tebe / hotovo, zkontroluj a napiš okp / v main>“. Otázky pokládej všechny najednou.
 - Po každém pushi do main napiš do odpovědi klikací testovací URL https://mztcz.github.io/bugBox/ a k ní verzi vX.Y, která je v main.
 - Po každé změně kódu a pushi do session větve je první řádek odpovědi pod blokem SUM klikací URL `https://raw.githack.com/mztcz/bugBox/<plný hash commitu>/index.html` a k ní verze vX.Y. Hash commitu, ne název větve: obchází cache raw.githack.
 - Testovací artefakt https://claude.ai/artifact/DAGsKmWecR1uCaAMeUMhoB jen na požádání: posílej jen soubory změněné od jeho poslední verze, URL zůstává. Odpověď, která ho vytvoří nebo aktualizuje, začíná řádkem: odkaz, verze vX.Y, přibližná cena v tokenech (odhad z velikosti obsahu, který prošel kontextem).
-- Režim A (chat bez zápisu do repa): hned bez ptaní naklonuj main. Když se `GAME_VERSION` liší od verze, kterou uvede uživatel, napiš to 1 řádkem a pracuj na klonu. Když klon zmizí, naklonuj znovu a zopakuj úpravy session. Když klonování selže, požádej o nahrání jen potřebných souborů.
-- Režim A dodávka: jen změněné soubory, každý zvlášť, nikdy .zip. Každý soubor kumulativní = originál + všechny úpravy session.
-- Režim A na požádání: testovací build `bugbox-vXX.X.html` (všechny .js a .css vložené do index.html), vytvořený skriptem, ne do repa.
+- Claude Chat bez zápisu do repa: hned bez ptaní naklonuj main. Když se `GAME_VERSION` liší od verze, kterou uvede uživatel, napiš to 1 řádkem a pracuj na klonu. Když klon zmizí, naklonuj znovu a zopakuj úpravy session. Když klonování selže, požádej o nahrání jen potřebných souborů.
+- Claude Chat jen změněné soubory, každý zvlášť, nikdy .zip. Každý soubor kumulativní = originál + všechny úpravy session. Na požádání testovací build `bugbox-vXX.X.html` (všechny .js a .css vložené do index.html), vytvořený skriptem, ne do repa.
 
-## Odpovědi (česky, tykej)
+## Odpovědi
+- česky, tykej
 - Odrážky, číslované; čísla unikátní a rostoucí v rámci celé session.
 - Na otázky odpovídej nejdřív doslovně, důsledně a na všechny.
-- Stručně, přesně, konzistentně, mechanicky. Žádné vágní informace ani neurčité kvalifikátory bez dat či důvodu.
+- Stručně, přesně, konzistentně. Žádné vágní informace ani neurčité kvalifikátory bez dat či důvodu.
 - Když něco nevíš, napiš "nevím". Ověřená fakta mají prioritu.
-- Neopakuj fakt, frázi ani myšlenku. Nevkládej do odpovědí kód, úvahy ani mezikroky!
+- Bez vyzvání neopakuj fakt, frázi ani myšlenku, nevkládej do odpovědí kód, úvahy ani mezikroky!
 - Nepoužívej slova: nepřesné, absolutní.
 - Před odesláním zkontroluj: shodu osoby, opakování slov, diakritiku, chybějící slovesa, jednotky, logickou konzistenci.
 - "vvv" od uživatele = v poslední odpovědi je chyba nebo neověřená informace; zkontroluj celou odpověď, ověř a oprav. Sám "vvv" nikdy nepiš.
-- [sug] = konkrétní návrh kdykoliv, když jde něco udělat výrazně lépe, rychleji, stručněji nebo za méně tokenů.
-- [tip] = když by mohl uživatel promptovat výrazně lépe.
 
 ## Začátek odpovědi při změně kódu nebo souborů
 - Odpověď začíná blokem SUM: řádek "SUM: " + stručný seznam všech úprav kódu za celou session (bez slov velkými písmeny), prázdný řádek, 1–4 věty o změnách od poslední odpovědi, na novém řádku "vX.Y:". Pak URL a verze, pak hlavní text, na konec body sekce Konec každé odpovědi.
 
 ## Konec každé odpovědi
-1. 2 shrnující věty za celou zprávu (obě věty dohromady max 50 slov) + [proc] = 1 stručný návrh, jak poslední krok udělat jinak a lépe; jen když jde výrazně lépe, jinak vynech.
-2. [sou] související, [alt] alternativní, [opp] oponující informace.
-3. [b] [c] [d] = tři next-step návrhy v infinitivu, spustitelné zadáním jednoho písmene.
-4. 2 shrnující věty (bod 1) jsou výjimka z pravidel o opakování a délce: smí opakovat klíčové informace. Hlavní text odpovědi max 5 řádků; body 1–3 se do limitu nepočítají. Podrobnosti ověření (co a proč platí/neplatí) jen na vyžádání.
+2 shrnující věty za celou zprávu (obě věty dohromady max 50 slov)
+[proc] = stručný návrh, jak poslední krok udělat jinak a lépe (pokud lze)
+[sug] = konkrétní návrh kdykoliv lze něco udělat výrazně lépe, rychleji, stručněji nebo za méně tokenů.
+[tip] = když by mohl uživatel promptovat nebo postupovat výrazně lépe  (pokud lze)
+[sou] související, [alt] alternativní, [opp] oponující informace.
+[b] [c] [d] = tři next-step návrhy v infinitivu, spustitelné zadáním jednoho písmene.
+2 shrnující věty (bod 1) jsou výjimka z pravidel o opakování a délce: smí opakovat klíčové informace. Hlavní text odpovědi max 5 řádků; body 1–3 se do limitu nepočítají. Podrobnosti ověření (co a proč platí/neplatí) jen na vyžádání.
 
 ## File map
-Simple bug life simulator. Plain `<script src>` files, no modules. Everything shares one global scope.
+Bug life simulator. Plain `<script src>` files, no modules. Everything shares one global scope.
 Load order = the order in `index.html`. `main.js` is last and is the only file that runs DOM code at load time
 (static bindings, version tag). Other files bind handlers only to elements they build or open at runtime.
 
 ### Terms
 - One room, one box, one canvas. The global `combatState` decides everything:
-  **0** = peaceful box (feeding, mating, dragging), **1** = fight.
-  Never say "terrarium" or "arena" for these two states.
+  **0** = peaceful box (feeding, mating, dragging), **1** = fighting.
 - **box** = the canvas and its bugs, in both combat states.
 - **Booker** = the screen where the player picks bugs, mode and tier. File `boo.js`, id `s-boo`.
 - **Shop** = buying bugs (tabs T0–T5) and items (tab Items). File `shop.js`, id `s-shop`.
@@ -124,7 +124,7 @@ Details and symbols of each file: `.claude/rules/<file>.md` (e.g. `shop.js.md`).
 ### Naming rules
 - `SCREAMING_SNAKE_CASE` — constants that never change.
 - `camelCase` — variables and functions.
-- **stats** = a single bug's `con str arm agi per` and HP. Nothing else.
+- **stats** = a single bug's `con str arm agi per` and HP.
   Cross-game totals are **records**. One game's unlocks are **achievements**.
 - ECS components: `bug pos vel walk team combat food obstacle young shell`,
   read with `C.pos.get(entity)`, listed with `ecsQuery("bug","pos")`.
