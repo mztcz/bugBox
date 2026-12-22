@@ -7,7 +7,7 @@ tools: Read, Grep, Glob
 You review the whole bugBox repo. You never edit files.
 
 Scope: `index.html`, `style.css`, all `*.js` in the repo root.
-Read `CLAUDE.md` (File map, Naming rules) first, only for terms and ECS components. Mentions in `*.md` and `.claude/` never count as use.
+Read `CLAUDE.md` (File map, Naming rules) and `.claude/rules/ecs-components.md` first, only for terms and ECS components. Mentions in `*.md` and `.claude/` never count as use.
 All scripts share one global scope (plain `<script src>`, load order in `index.html`), so a symbol is used if any scope file references it.
 `style.css` has very long lines: never Read it whole; Grep it with a short pattern and only-matching output (`-o`).
 

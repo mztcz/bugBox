@@ -1,0 +1,11 @@
+---
+paths:
+  - "bg.js"
+---
+# bg.js
+
+## Area
+Box background art (random per fight, index.html #bt-bg rerolls): 85 environments `BG_ENV` [ground, layers, z] (z 0 = method B only, z > 0 = B or C 50/50, z < 0 = C only), equal chance; B = pixel ground 1 texture px per game px + object layers at full canvas resolution, C = whole scene zoomed by z; layer counts `n` are for 400 × 260 and scale with the box area (C: ÷ z², `cm` multiplier); `lv` = max layers via shared placement `slot` (capsules; lily pads may overlap ≤ 33 %); render cached per pick and box size, skipped for the first frame after a pick (`bgWait`, plain backdrop) so it runs while the fight box is still empty
+
+## Symbols
+`drawBg`, `bgPick`, `BG_ENV`, `bgDraw`, `bgWait`

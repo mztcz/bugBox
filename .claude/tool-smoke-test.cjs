@@ -13,15 +13,15 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+\.js)"><\/script>/g)].map(m => m[1]);
 const lost = [...html.matchAll(/(?:src|href)="(?!https?:|#|data:)([^"]+)"/g)].map(m => m[1]).filter(f => !fs.existsSync(path.join(root, f)));
 lost.length && fail("missing local files: " + lost.join(", "));
-// 0) CLAUDE.md File map: every `symbol` in a row (Area + Symbol, file names skipped) must exist in its file
+// 0) .claude/rules/<file>.md: every `symbol` (Area + Symbols, file names skipped) must exist in its game file
 const miss = [];
-for (const row of fs.readFileSync(path.join(root, "CLAUDE.md"), "utf8").split("\n")) {
-  const c = row.split("|").map(s => s.trim()), f = (c[2] || "").match(/^`([\w.-]+)`$/);
-  if (!f) continue;
-  const src = fs.existsSync(path.join(root, f[1])) ? fs.readFileSync(path.join(root, f[1]), "utf8") : null;
-  if (src === null) { miss.push(f[1] + ": file missing"); continue }
-  for (const [, s] of (c[1] + c[3]).matchAll(/`[#.]?([\w.-]+)/g))
-    /\./.test(s) || new RegExp(`(?<![\\w$-])${s}(?![\\w$-])`).test(src) || miss.push(f[1] + ": " + s);
+const rules = path.join(root, ".claude/rules"), maps = fs.readdirSync(rules).filter(f => /\.(js|css|html)\.md$/.test(f));
+maps.length || fail("no file maps in .claude/rules");
+for (const m of maps) {
+  const f = m.slice(0, -3), src = fs.existsSync(path.join(root, f)) ? fs.readFileSync(path.join(root, f), "utf8") : null;
+  if (src === null) { miss.push(f + ": file missing"); continue }
+  for (const [, s] of fs.readFileSync(path.join(rules, m), "utf8").split("## Area")[1].matchAll(/`[#.]?([\w.-]+)/g))
+    /\./.test(s) || new RegExp(`(?<![\\w$-])${s}(?![\\w$-])`).test(src) || miss.push(f + ": " + s);
 }
 miss.length && fail("file map symbols not found:\n" + miss.join("\n"));
 // 1) all scripts as one ES module: duplicate top-level names (function/const/let/class) across files = SyntaxError

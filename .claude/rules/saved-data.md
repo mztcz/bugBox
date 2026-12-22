@@ -1,0 +1,19 @@
+---
+paths:
+  - "state.js"
+  - "achievements.js"
+  - "records.js"
+  - "fight.js"
+  - "main.js"
+  - "mate.js"
+  - "lab.js"
+  - "shop.js"
+  - "box.js"
+---
+# Saved data
+- `bugbox_records` in localStorage = cross-game **records** (games, kills, fights,
+  wins, best bug count, best stat sum, top killer, longest dynasty, games won, fastest win). Persists. Reset button only. `games` +1 only at a new game.
+- `bugbox_wb` in localStorage = World Bosses of the current week (lost HP kept until Sunday 23:59, killed WB is replaced; stored with `v: SAVE_VER`, another format is dropped and the bosses are generated again).
+- `bugbox_save` in localStorage = the whole current game (`gameSnap`, format `SAVE_VER`): owned bugs (with `morph.turnStyle`, `morph.legType`, young flag `juv`, missing = 0), archive of removed bugs `gone` (`bugsGone`, grows with every removed bug), money, young, peaceful box obstacles and food, `tierMax`, `statCap`, `obstKinds`, achievements `achSt`, `run`, BOSS and RB bosses, Science settings, Settings values (`set[0]` = [Sound, Music, Music style]; an old boolean sound flag loads as Sound 0 % / 80 %; background, bug graphics, walk, palette, fight rules key, breeding method), items (`inv`, `armed`, `boxLv`, `trophy`; `fx` and `away` on the bugs), peaceful box size, `dev`, next bug id `bid`, `fightNum`; in a fight also fight HP and dead (loading = Leave). Saved on every screen switch, after a fight, after a hatch, every 10 s in the peaceful box, every 5 s in a fight. Deleted by Restart game and game over. Broken or other format = moved to `bugbox_save_bad`, new game. Export / Import in Settings.
+- Guided tutorial step is not saved: a reload ends the guided tutorial (ticks stay in `achSt`).
+- `mated` and young `juv` reset for all bugs in `showFightResult` (completed fight). Leave skips it, except in Dev (`endFight`, also loading a save with a fight). Lab Unmate button (Dev only) resets both for all owned bugs; Sugar Cube resets `mated` for 1 bug. `juv` = 1 for a bug hatched in the box or born in the Lab.
