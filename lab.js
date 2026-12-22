@@ -75,7 +75,7 @@ const abLbl = (card, l) => card.querySelector(".card-lbl").innerHTML = l ? ` <sp
 function labApplyCard(div, b) {
 const isA = labSt.pA?.id === b.id,
 isB = labSt.pB?.id === b.id,
-// two columns: a card is selected only in the column of its parent, its copy in the other column is grey
+// two columns: a card is selected only in the column of its parent, its copy in the other column only flashes blue on a tap (labPick)
 on = div.dataset.side ? labSt[div.dataset.side]?.id === b.id : isA || isB, taken = !on && (isA || isB);
 const old = div.querySelector(".ab-row");
 old && old.remove(), div.querySelectorAll(".rng").forEach(e => e.parentNode.remove());
@@ -95,7 +95,7 @@ gb.className = "nav-lab bt-breed", gb.style = "font-size:10px;padding:1px 8px;",
 both && row.append(gb), div.querySelector(".card-info")?.append(row)
 }
 const btn = div.querySelector(".bt-sel");
-btn && (btn.textContent = on ? "Deselect" : taken ? `Parent ${isA ? "A" : "B"}` : "Select"), div.classList.toggle("card-sel", on), div.classList.toggle("card-off", taken || !canParent(b))
+btn && (btn.textContent = on ? "Deselect" : taken ? `Parent ${isA ? "A" : "B"}` : "Select"), div.classList.toggle("card-sel", on), div.classList.toggle("card-off", !canParent(b))
 }
 function breedNow() {
 if (boxFull()) return void toast("Box full");
