@@ -110,8 +110,8 @@ return;
 cb.greyAt && (cb.riseAt = performance.now(), cb.greyAt = 0);
 const up = (performance.now() - cb.riseAt) / DROP_LEG[1];
 const hitFrac = t.hitT || 0, jaw = jawOf(t, cb);
-let offX = CV[cvMode][0] * hitFrac * (cb.hitDx || 0),
-offY = CV[cvMode][0] * hitFrac * (cb.hitDy || 0);
+let offX = LUNGE * hitFrac * (cb.hitDx || 0),
+offY = LUNGE * hitFrac * (cb.hitDy || 0);
 if (cb.loudT > 0) { const amp = (cfg.legLen * 0.5 / 3) * sin(cb.loudT / 20), sa = p.dir + HALF_PI; offX += cos(sa) * amp, offY += sin(sa) * amp }
 boxCx.globalAlpha = 1;
 // drop-in (dr): shadow alone grows from 0.2×, at 35 % the bug appears 2× big and high, shrinks and sinks, both 1× at landing; legs fold under the body (tk 1), wait, unfold one after another (tk 1–2) before legT

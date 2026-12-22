@@ -114,14 +114,14 @@ if (hasAbil(tb, "laststand") && tcb.curHp < tcb.maxHp * .25) dmg *= .6, abilShow
 hasAbil(tb, "learn") && (tcb.learn[atkE] = (tcb.learn[atkE] || 0) + 1);
 abilReady(te, "badtaste") && (cb.prepK = 2, abilFire(te, "badtaste"));
 abilReady(te, "scuttle") && (tcb.scutT = ABILITIES.scuttle.dur, abilFire(te, "scuttle"));
-cvMode || (tcb.curHp -= dmg), C.walk.get(te).hitT = 1;
+tcb.curHp -= dmg, C.walk.get(te).hitT = 1;
 tcb.hitDx = cos(ha), tcb.hitDy = sin(ha);
 const sh = bugLen(tb) * .15 * rsign();
 tcb.imX -= tcb.hitDy * sh, tcb.imY += tcb.hitDx * sh;
 spawnDmgPop(tp, dmg, atkTeam, ha, tb);
 hasAbil(tb, "cry") && (tcb.callT = ABILITIES.cry.dur, tcb.callR = callRadius(tb), tcb.callTeam = atkTeam ? 0 : 1, tcb.callCry = 1, tcb.callX = tp.x, tcb.callY = tp.y);
 dieCheck(tcb, tb, tp, cb);
-sp > 0 && (cvMode || (cb.curHp -= sp), abilShow(tcb, "spikes"), spawnDmgPop(p, sp, atkTeam ? 0 : 1, ha + PI, ab), dieCheck(cb, ab, p, tcb))
+sp > 0 && (cb.curHp -= sp, abilShow(tcb, "spikes"), spawnDmgPop(p, sp, atkTeam ? 0 : 1, ha + PI, ab), dieCheck(cb, ab, p, tcb))
 }
 // death after a hit (phoenix revives later in sysCombatAI); kcb = killer
 function dieCheck(cb, b, p, kcb) {
