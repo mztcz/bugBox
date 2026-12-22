@@ -120,6 +120,8 @@ const [x, y] = P[3], dx = x - P[2][0], dy = y - P[2][1], l = hypot(dx, dy) || 1,
 LW(t, .55), teeth(t, P[1], P[2], s, 3, L * .1, .5), teeth(t, P[0], P[1], -s, 1, L * .08, .5), pl(t, [[x, y], [x + ux + vx, y + uy - vy]], .5), pl(t, [[x, y], [x + ux - vx, y + uy + vy]], .5) } }),
 strider: i => ({ p: i === 1 ? [[0, 0], [.25, -.1], [.4, -.3], [.45, -.45]] : i === 2 ? [[0, 0], [.6, -.05], [1.3, .05], [1.9, .2]] : [[0, 0], [.5, .15], [1.1, .55], [1.6, 1]], w: [.7, .6, .55] })
 }, LEG_KEYS = Object.keys(LEG), LEG_LABEL = Object.fromEntries(LEG_KEYS.map(k => [k, k[0].toUpperCase() + k.slice(1)])), LEG_TU = { runner: [1.9, 1], digger: [1.15, 1.4] };
+// cfg.tuck 0–1 = all legs fold at once, 1–2 = they unfold one after another from the front; fold 0–1 of leg n (0–5): each takes half of the time
+const tuckOf = (q = 0, n) => q > 1 ? clamp(1 - (q - 1 - n / 10) * 2, 0, 1) : q;
 // legs pulled under the body (k 0–1): segments keep their length and turn at the joints; the first one towards the body end (front pair: towards the head), the next ones back under the body
 // FOLD [first segment turn, knee turn] °, chosen per type so that about 1/3 of the leg stays visible
 const FOLD = { runner: [70, 160], swimmer: [25, 125] };
@@ -152,7 +154,7 @@ ph = gait ? (i % 2 ? 0 : PI) : i, sw = still ? 0 : min(L * .28 * (m ? 1.35 : .6)
 // by s * fan before adding the swing: dx' = dx * cos(fan) + s * dy * sin(fan), dy' = dy * cos(fan) - s * dx * sin(fan)
 for (const s of [-1, 1]) {
 const j = s > 0 ? 1 : 0, x = (cfg.legW ? cfg.legW[j] : wp) + ph, lf = still ? 0 : max(0, s * cos(x));
-legDraw(t, cfg.legType, i, s, s * hx, ly, c - s * sw * sin(x) * (cfg.legA ? cfg.legA[j] : 1), L, so ? [1, .6 + .4 * lf, .3 + .7 * lf, lf] : null, so, nl, cfg.tuck)
+legDraw(t, cfg.legType, i, s, s * hx, ly, c - s * sw * sin(x) * (cfg.legA ? cfg.legA[j] : 1), L, so ? [1, .6 + .4 * lf, .3 + .7 * lf, lf] : null, so, nl, tuckOf(cfg.tuck, 2 * i - 2 + j))
 }
 }
 so && t.translate(so[0], so[1]);
