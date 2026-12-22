@@ -34,9 +34,10 @@ sysRender(combatState);
 boxK() < 1 && (boxCx.strokeStyle = combatState ? "#fa4" : "#4cf", boxCx.lineWidth = 2, boxCx.strokeRect(-1, -1, boxLW + 2, boxLH + 2))
 }
 function tick(dt, fight) {
-// drop-in: second half of the jump arc, landing sound; no AI or fight timer before the last landing
-if (fight && fightMs < 0) return void(fightMs += dt, ecsQuery("combat").forEach(e => { const c = C.combat.get(e); c.airMs = 2 * dropMs(), c.airT = clamp(c.dropT - fightMs, 0, dropMs()), c.airT || c.dropT <= fightMs - dt || SFX.land() }));
-fight && !fightDone && (fightMs += dt);
+// drop-in: second half of the jump arc, landing sound (also a designed bug during the fight); no AI before the last landing of the teams
+const pre = fight && fightMs < 0;
+fight && !fightDone && (fightMs += dt, ecsQuery("combat").forEach(e => { const c = C.combat.get(e); pre && (c.airMs = 2 * dropMs(), c.airT = clamp(c.dropT - fightMs, 0, dropMs())), c.dropT <= fightMs && c.dropT > fightMs - dt && SFX.land() }));
+if (pre) return;
 const dtS = dt / 1e3,
 all = ecsQuery("bug", "pos", "vel", "walk");
 all.forEach(e => {

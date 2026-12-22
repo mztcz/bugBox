@@ -193,6 +193,11 @@ return ecsQuery("food", "pos").map(e => { const p = C.pos.get(e); return { x: p.
 }
 // peaceful world with the box size its positions belong to (boxW0 × boxH0); a restore into another box size rescales them
 const worldSnap = () => ({ box: [boxW0, boxH0], obs: snapObstacles(), food: snapFood(), young: ecsQuery("young", "pos").map(e => ({ ...C.young.get(e), pos: { ...C.pos.get(e) } })) });
+// fight bug e lands at the fight time at; after landing: legs in (DROP_LEG[0] ms), one thinking pause (intMs), legs out (DROP_LEG[1] ms), then AI and walking (legT)
+function dropIn(e, at) {
+const c = C.combat.get(e);
+c.dropT = at, c.legT = at + DROP_LEG[0] + intMs(e) + DROP_LEG[1], c.decoy || setAct(e, "thinking", max(1, c.legT - max(0, fightMs)))
+}
 function spawnBox() {
 combatState && (savedWorld ||= worldSnap());
 resizeBoxCV(), rescaleBox();
@@ -240,6 +245,5 @@ side(fightTeam.concat(decoys), 0), side(enemies, 1);
 const ts = q[0].concat(q[1]).map(() => rf(1e3 + dropMs(), 3e3)).sort((a, b) => a - b), ord = [];
 q.forEach(shuf);
 for (let k = ri(2); q[0].length || q[1].length; k ^= 1) q[k].length || (k ^= 1), ord.push(q[k].shift());
-// after landing: legs in (DROP_LEG[0] ms), one thinking pause (intMs), legs out (DROP_LEG[1] ms), then AI and walking (legT)
-fightMs = -ts.at(-1), ord.forEach((e, i) => { const c = C.combat.get(e); c.dropT = ts[i] + fightMs, c.legT = c.dropT + DROP_LEG[0] + intMs(e) + DROP_LEG[1], c.decoy || setAct(e, "thinking", max(1, c.legT)) }), syncHud(!0)
+fightMs = -ts.at(-1), ord.forEach((e, i) => dropIn(e, ts[i] + fightMs)), syncHud(!0)
 }

@@ -165,6 +165,8 @@ const [a0, a1] = teamAlive(ents);
 if (!fightDone && (0 === a0 || 0 === a1)) {
 ents.forEach(e => {
 const c = C.combat.get(e);
+// the fight time stops now: a bug still falling or thinking after its landing starts moving
+c.dropT = min(c.dropT, fightMs), c.legT = min(c.legT, fightMs);
 if (c.curHp <= 0) { c.dead = !0, c.curHp = 0, c.phoenixT = 0, c.fakeT = 0, clearActionState(c) }
 else if (c.dead) { c.phoenixT = 0, c.fakeT = 0 }
 });

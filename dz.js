@@ -112,7 +112,8 @@ if (!combatState) return;
 const mhp = maxHpOf(nb);
 const c = bugEntity(nb, 0 === dzSide ? .18 * boxLW : .82 * boxLW, 30 + random() * (boxLH - 60), 0 === dzSide ? 0 : PI, dzSide);
 c.vel.wanderAngle = 0;
-// already landed (dropT, legT): drawn and active at once
-c.combat = { ...newCombat(nb, mhp, mhp), dropT: fightMs, legT: fightMs };
-think(ecsSpawn(c));
+// falls in from above like the teams; after the fight end (fight time stopped) it stands there at once
+c.combat = { ...newCombat(nb, mhp, mhp), dropT: fightMs, legT: fightMs, airMs: 2 * dropMs(), airT: fightDone ? 0 : dropMs() };
+const e = ecsSpawn(c);
+fightDone ? think(e) : dropIn(e, fightMs + dropMs())
 }
