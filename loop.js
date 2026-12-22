@@ -28,7 +28,7 @@ while (tickDebt >= 1 && guard++ < MAX_STEPS_PER_FRAME) {
 tickDebt -= 1, tick(COMBAT_STEP_MS, combatState), combatState && fightMs >= 0 && checkFightEnd();
 }
 if (guard >= MAX_STEPS_PER_FRAME) tickDebt = 0;
-sysAnimPhase(), syncHud(), boxFollow();
+sysAnimPhase(), syncHud(), liveBars(), boxFollow();
 sysRender(combatState);
 // small box frame last, so bugs at the edge never cover it
 boxK() < 1 && (boxCx.strokeStyle = combatState ? "#fa4" : "#4cf", boxCx.lineWidth = 2, boxCx.strokeRect(-1, -1, boxLW + 2, boxLH + 2))
