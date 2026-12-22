@@ -258,9 +258,9 @@ function mandTheta(mt, S, hs, e, [p, bt] = [0, 0]) {
 const [c, o] = mandPose(mt, S, hs, e), W = lerp(c, o, .33), u = 500 - bt;
 return p = clamp(p, 0, 1), bt > 0 ? u < 60 ? lerp(o, c, u / 60) : u < 300 ? c : lerp(c, W, (u - 300) / 200) : lerp(W, o, p * p * (3 - 2 * p))
 }
-// body shift along the bug (+ back), the feet stay, the leg roots follow the body: wind-up slowly back to 14/3 px, its last 100 ms (left) lunge to 7 px in front of the legs,
+// body shift along the bug (+ back), the feet stay, the leg roots follow the body: wind-up slowly back to 14/3 px, its last 100 ms (left) lunge to 5 px in front of the legs,
 // the jaws shut there (60 ms), 100 ms after the bite the body goes back to its place in 200 ms
-const pullOf = ([p, bt, left = 1 / 0]) => (p = clamp(p, 0, 1), lerp(-7, 14 / 3 * p * p * (3 - 2 * p), bt > 0 ? clamp((400 - bt) / 200, 0, 1) : clamp(left / 100, 0, 1)));
+const pullOf = ([p, bt, left = 1 / 0]) => (p = clamp(p, 0, 1), lerp(-5, 14 / 3 * p * p * (3 - 2 * p), bt > 0 ? clamp((400 - bt) / 200, 0, 1) : clamp(left / 100, 0, 1)));
 const gearAt = (gk, f) => { const T = GEAR[gk], i = min(1, floor(f)), k = f - i, o = {}; for (const q in T[i]) o[q] = lerp(T[i][q], T[i + 1][q], k); return o };
 // one head gear on one side (s = 1 right, −1 left) through a pen; G = 4 px base size, m and D grow with PER, xm = mandible zone
 function gearSide(pn, gk, f, hy, hs, xm, str, s) {
