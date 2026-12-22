@@ -264,7 +264,7 @@ return p = clamp(p, 0, 1), bt > 0 ? u < 60 ? lerp(o, c, u / 60) : u < 300 ? c : 
 const LUNGE = 5;
 const biteK = p => p * p * (3 - 2 * p),
 lungePull = (back, fwd, ms) => (p, bt, left) => lerp(-fwd, back * biteK(p), bt > 0 ? clamp((400 - bt) / 200, 0, 1) : clamp(left / ms, 0, 1));
-// TEMP bite look switch #cv-sel (box bottom bar, not saved): 0 = off (= cv7), 1–7 = looks of v76.10, .11, .14, .17, .18, .19, .20; any but off: bites take no HP (applyBite).
+// TEMP bite look switch #cv-sel (box bottom bar, not saved): 0 = off (v76.20), 1–6 = looks of v76.10, .11, .14, .17, .18, .19, 7–10 = cv6 with lunge and recoil 4, 3, 2, 1 px; any but off: bites take no HP (applyBite).
 // Rows [hit recoil px, share of the body shift per leg joint, body shift (wind-up 0–1, biteT ms, wind-up ms left)]. Remove: CV, cvMode, #cv-sel, keep row 0
 let cvMode = 0;
 const CV = [
@@ -274,9 +274,8 @@ const CV = [
 [7, [0, 0, 0, 0], (p, bt, left) => 14 / 3 * biteK(p) * clamp(left / 80, 0, 1)],
 [7, [1, .5, 0, 0], lungePull(14 / 3, 7, 100)],
 [7, [1, .5, 0, 0], lungePull(14 / 3, 5, 100)],
-[5, [1, .5, 0, 0], lungePull(14 / 3, 5, 83)]
+...[5, 4, 3, 2, 1].map(n => [n, [1, .5, 0, 0], lungePull(14 / 3, n, 83)])
 ];
-CV.push(CV[0]);
 const pullOf = ([p, bt, left = 1 / 0]) => CV[cvMode][2](clamp(p, 0, 1), bt, left);
 const gearAt = (gk, f) => { const T = GEAR[gk], i = min(1, floor(f)), k = f - i, o = {}; for (const q in T[i]) o[q] = lerp(T[i][q], T[i + 1][q], k); return o };
 // one head gear on one side (s = 1 right, −1 left) through a pen; G = 4 px base size, m and D grow with PER, xm = mandible zone
