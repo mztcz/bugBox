@@ -47,8 +47,8 @@ boxCx.fillText(`${ABILITIES[id].name}${has?" "+(cd<=0?"\u2713":(cd/1000).toFixed
 }
 // red hit flash; tutorial: blue tint with blue glow fading in 0.35 s
 const tint = (b, col, a, x, y, dir, jaw) => a > 0 && a <= 1 && drawMorphBug(boxCx, ensureMorph(b), col, x, y, dir + HALF_PI, { alpha: a, shadow: !1, jaw, glow: "#4cf" === col ? col : null }),
-// mandible state [wind-up progress 0–1, biteT ms]: fight wind-up cb.bitePrep, love-bite wind-up t.prepT
-jawOf = (t, cb) => [cb ? 1 - cb.bitePrep / cb.bitePrepMax : t.prepT > 0 ? 1 - t.prepT / t.prepMax : 0, t.biteT || 0],
+// mandible and body state [wind-up progress 0–1, biteT ms, wind-up ms left]: fight wind-up cb.bitePrep, love-bite wind-up t.prepT
+jawOf = (t, cb) => [cb ? 1 - cb.bitePrep / cb.bitePrepMax : t.prepT > 0 ? 1 - t.prepT / t.prepMax : 0, t.biteT || 0, cb ? cb.bitePrep : t.prepT],
 drawHit = (b, t, x, y, dir, jaw) => (tint(b, "#ff2828", t.hitT, x, y, dir, jaw), tutTint?.b === b && tint(b, "#4cf", 1 - (performance.now() - tutTint.at) / 350, x, y, dir, jaw));
 const drawFood = (p, c1, c2) => {
 boxCx.fillStyle = c1, boxCx.beginPath(), boxCx.arc(p.x, p.y, 4, 0, 7), boxCx.fill();
@@ -153,8 +153,8 @@ boxCx.strokeStyle = VIS_COL, boxCx.lineWidth = 1.5, boxCx.stroke()
 if (inCombat && sci("dmg")) {
 boxCx.textAlign = "center", boxCx.font = "bold 9px 'Courier New'";
 dmgPops.forEach(d => {
-// fully visible, fades out in the last 0.4 s (t runs 1 → 0 in 1.6 s)
-boxCx.save(), boxCx.globalAlpha = clamp(d.t * 4, 0, 1);
+// fully visible, fades out in the last 0.4 s (t runs 1 → 0 in 0.8 s)
+boxCx.save(), boxCx.globalAlpha = clamp(d.t * 2, 0, 1);
 boxCx.fillStyle = d.team === 0 ? "#f66" : "#4cf";
 boxCx.fillText(round(d.amount), d.p.x + d.x, d.p.y + d.y);
 boxCx.restore()

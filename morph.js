@@ -258,8 +258,8 @@ function mandTheta(mt, S, hs, e, [p, bt] = [0, 0]) {
 const [c, o] = mandPose(mt, S, hs, e), W = lerp(c, o, .33), u = 500 - bt;
 return p = clamp(p, 0, 1), bt > 0 ? u < 60 ? lerp(o, c, u / 60) : u < 300 ? c : lerp(c, W, (u - 300) / 200) : lerp(W, o, p * p * (3 - 2 * p))
 }
-// bite wind-up: the body (not the legs) moves slowly back up to 14/3 px, the bite throws it forward to its place in 60 ms
-const pullOf = ([p, bt]) => (p = clamp(p, 0, 1), 14 / 3 * max(p * p * (3 - 2 * p), bt > 440 ? (bt - 440) / 60 : 0));
+// bite wind-up: the body (not the legs) moves slowly back up to 14/3 px, the last 80 ms of the wind-up (left) throw it forward to its place, then the jaws shut
+const pullOf = ([p, , left = 1 / 0]) => (p = clamp(p, 0, 1), 14 / 3 * p * p * (3 - 2 * p) * clamp(left / 80, 0, 1));
 const gearAt = (gk, f) => { const T = GEAR[gk], i = min(1, floor(f)), k = f - i, o = {}; for (const q in T[i]) o[q] = lerp(T[i][q], T[i + 1][q], k); return o };
 // one head gear on one side (s = 1 right, −1 left) through a pen; G = 4 px base size, m and D grow with PER, xm = mandible zone
 function gearSide(pn, gk, f, hy, hs, xm, str, s) {
