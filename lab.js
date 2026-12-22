@@ -8,15 +8,18 @@ function renderLab() {
 closeKill(), updateMoney();
 const lay = $("lab-layout"),
 st = labSt;
+lay.classList.toggle("lab-split", !!labSplit && "pick" === st.phase);
 if ("pick" === st.phase) {
-lay.innerHTML = "";
+lay.innerHTML = "", lay.style.cursor = "", lay.onclick = null;
+const bar = document.createElement("div");
+bar.id = "lab-topbar", bar.style = "width:100%;max-width:700px;";
+if (labSplit) return bar.style.maxWidth = "", lay.append(labCol(0), labCol(1), bar), void labBar();
 const tip = document.createElement("div");
 tip.style = "font-size:8px;color:#888;width:100%;max-width:700px;text-align:center;margin-bottom:2px;";
 tip.textContent = "Tip: Tap any bug's picture to kill it. Hold the skull to kill the bug and all bugs below it. Hold any bug's card to find it.";
 lay.appendChild(tip);
 lay.appendChild(fillSort(document.createElement("div")));
-const bar = document.createElement("div");
-lay.style.cursor = "", lay.onclick = null, bar.id = "lab-topbar", bar.style = "width:100%;max-width:700px;", lay.appendChild(bar);
+lay.appendChild(bar);
 const grid = document.createElement("div");
 return grid.className = "pick-grid", lay.appendChild(grid), renderLabGrid(grid), void labBar()
 }
@@ -71,11 +74,13 @@ const RNG_W = 31;
 const abLbl = (card, l) => card.querySelector(".card-lbl").innerHTML = l ? ` <span style="color:#c8f">(${l})</span>` : "";
 function labApplyCard(div, b) {
 const isA = labSt.pA?.id === b.id,
-isB = labSt.pB?.id === b.id;
+isB = labSt.pB?.id === b.id,
+// two columns: a card is selected only in the column of its parent, its copy in the other column is grey
+on = div.dataset.side ? labSt[div.dataset.side]?.id === b.id : isA || isB, taken = !on && (isA || isB);
 abLbl(div, isA ? "A" : isB ? "B" : "");
 const old = div.querySelector(".bt-breed");
 old && old.remove(), div.querySelectorAll(".rng").forEach(e => e.parentNode.remove());
-const both = labSt.pA && labSt.pB && (isA || isB), rows = div.querySelectorAll(".sr");
+const both = labSt.pA && labSt.pB && on, rows = div.querySelectorAll(".sr");
 // every Lab card keeps the range column RNG_W (card-meta + row padding), so selecting never moves the bars or numbers
 div.classList.add("card-meta"), rows.forEach(r => r.style.paddingRight = RNG_W + "px");
 // both parents selected: grey min–max at the Pwr row and each stat row = the child's possible range (inheritRange, method inhNow)
@@ -90,7 +95,7 @@ gb.className = "nav-lab bt-breed", gb.style = "position:absolute;left:0;top:100%
 info && info.appendChild(gb)
 }
 const btn = div.querySelector(".bt-sel");
-btn && (btn.textContent = isA || isB ? "Deselect" : "Select"), div.classList.toggle("card-sel", isA || isB), div.classList.toggle("card-off", !canParent(b))
+btn && (btn.textContent = on ? "Deselect" : taken ? `Parent ${isA ? "A" : "B"}` : "Select"), div.classList.toggle("card-sel", on), div.classList.toggle("card-off", taken || !canParent(b))
 }
 function breedNow() {
 if (boxFull()) return void toast("Box full");
@@ -102,18 +107,19 @@ juv: 1
 }), labSt.pA.mated = labSt.pB.mated = 1, achKids(labSt.pA, labSt.pB), labSt.larva.dead || (bugsOwned.push(labSt.larva), achOwn(1), achChild(labSt.larva, parentTier(labSt.pA, labSt.pB)), trackDynasty(labSt.larva.gen)), SFX.hatch(), labSt.phase = "result", renderLab(), labFx()) : toast("Select two bugs!")
 }
 const bugOfCard = div => bugsOwned.find(x => String(x.id) === div.dataset.bid);
-function labApplyAll(grid) {
-grid.querySelectorAll(".card").forEach(div => {
+const labCards = () => $("lab-layout").querySelectorAll(".card");
+function labApplyAll() {
+labCards().forEach(div => {
 const b = bugOfCard(div);
 b && labApplyCard(div, b)
 }), labBar()
 }
-function labPick(b, div, grid, addOnly) {
-const selected = labSt.pA?.id === b.id || labSt.pB?.id === b.id;
+function labPick(b, div, addOnly) {
+const side = div.dataset.side, any = labSt.pA?.id === b.id || labSt.pB?.id === b.id, selected = side ? labSt[side]?.id === b.id : any;
 if (selected && addOnly) return;
-if (!selected && !canParent(b)) return void blocked(div);
+if (!selected && (any || !canParent(b))) return void blocked(div);
 if (!selected && boxFull()) return void blocked(div, "Box full");
-labSt.pA?.id === b.id ? (labSt.pA = labSt.pB, labSt.pB = null) : labSt.pB?.id === b.id ? labSt.pB = null : labSt.pA ? labSt.pB ? (labSt.pA = labSt.pB, labSt.pB = b) : labSt.pB = b : labSt.pA = b, labApplyAll(grid)
+side ? labSt[side] = selected ? null : b : labSt.pA?.id === b.id ? (labSt.pA = labSt.pB, labSt.pB = null) : labSt.pB?.id === b.id ? labSt.pB = null : labSt.pA ? labSt.pB ? (labSt.pA = labSt.pB, labSt.pB = b) : labSt.pB = b : labSt.pA = b, labApplyAll()
 }
 const BREED_SORT = [
 ["name", "Nam", b => b.name.toLowerCase()],
@@ -126,40 +132,50 @@ const BREED_SORT = [
 ["abi", "Abi", b => b.abilities.length + b.abilities.map(id => ABILITIES[id].name).join()],
 ["pwr", "Pwr", statSum]
 ];
-let labSort = "name", labDir = 1;
-function setLabSort(k) { labDir = labSort === k ? -labDir : "name" === k ? 1 : -1, labSort = k, $("s-lab").classList.contains("active") ? renderLab() : renderBooGrid() }
-function fillSort(el) {
+// sort key and direction per column: 0 = the single list, Booker and Parent A, 1 = Parent B; labSplit = the Lab shows two columns
+const labSort = ["name", "name"], labDir = [1, 1];
+let labSplit = 0;
+const setLabSplit = () => (labSplit ^= 1, labTab(labTabNow));
+// one of the two columns: title, own sort buttons, own scrolling list of all bugs
+function labCol(i) {
+const col = document.createElement("div"), sort = fillSort(document.createElement("div"), i), grid = document.createElement("div");
+col.className = "lab-col", col.innerHTML = `<div class="tc">PARENT ${"AB"[i]}</div>`, grid.className = "pick-grid", sort.firstChild.remove();
+sort.style = "display:grid;grid-template-columns:repeat(5,1fr);gap:3px;", sort.querySelectorAll("button").forEach(b => (b.style.height = "24px", b.style.padding = 0));
+return col.append(sort, grid), renderLabGrid(grid, i), col
+}
+function setLabSort(k, i = 0) { labDir[i] = labSort[i] === k ? -labDir[i] : "name" === k ? 1 : -1, labSort[i] = k, $("s-lab").classList.contains("active") ? labSplit ? (closeKill(), $("lab-layout").children[i].replaceWith(labCol(i))) : renderLab() : renderBooGrid() }
+function fillSort(el, i = 0) {
 el.style = "display:flex;gap:4px;flex-wrap:wrap;align-items:center;justify-content:center;width:100%;max-width:700px;margin-bottom:4px;";
 el.innerHTML = '<span style="font-size:9px;color:#888;">Sort by</span>' +
-BREED_SORT.map(([k, l]) => `<button class="bt${labSort===k?" card-sel":""}" style="min-width:0;height:auto;padding:2px 7px;font-size:9px;" onclick="setLabSort('${k}')">${l}</button>`).join("");
+BREED_SORT.map(([k, l]) => `<button class="bt${labSort[i]===k?" card-sel":""}" style="min-width:0;height:auto;padding:2px 7px;font-size:9px;" onclick="setLabSort('${k}',${i})">${l}</button>`).join("");
 return el
 }
 // a stat sort orders equal values by Pwr in the same direction
-const sortedOwned = () => { const val = BREED_SORT.find(r => r[0] === labSort)[2], tie = SK.includes(labSort); return [...bugsOwned].sort((x, y) => { const a = val(x), b = val(y); return labDir * ((a > b) - (a < b) || tie && statSum(x) - statSum(y)) }) };
+const sortedOwned = (i = 0) => { const val = BREED_SORT.find(r => r[0] === labSort[i])[2], tie = SK.includes(labSort[i]); return [...bugsOwned].sort((x, y) => { const a = val(x), b = val(y); return labDir[i] * ((a > b) - (a < b) || tie && statSum(x) - statSum(y)) }) };
 // Lab kill: bugs bs leave the game, their cards stay as "gone"
-function labKill(bs, grid) {
+function labKill(bs) {
 const s = new Set(bs);
 ["pA", "pB"].forEach(k => s.has(labSt[k]) && (labSt[k] = null));
-grid.querySelectorAll(".card").forEach(d => s.has(bugOfCard(d)) && freezeCardAsGone(d)), bugsDrop(b => s.has(b)), labApplyAll(grid)
+labCards().forEach(d => s.has(bugOfCard(d)) && freezeCardAsGone(d)), bugsDrop(b => s.has(b)), labApplyAll()
 }
-function renderLabGrid(grid) {
-grid.innerHTML = "", sortedOwned().forEach(b => {
+function renderLabGrid(grid, i = 0) {
+grid.innerHTML = "", sortedOwned(i).forEach(b => {
 const div = labCard(b, {
 uid: "lab",
-onImgTap: cardDiv => { cardDiv.dataset.gone || labPick(b, cardDiv, grid, !0) },
-onKill: () => labKill([b], grid),
+onImgTap: cardDiv => { cardDiv.dataset.gone || labPick(b, cardDiv, !0) },
+onKill: () => labKill([b]),
 // skull held: kill this bug and all after it in the shown order
 onHold: () => {
-const all = sortedOwned(), bs = all.slice(all.indexOf(b)), d = popup(`KILL ${b.name.toUpperCase()} AND ALL BUGS BELOW?`), n = bs.length;
+const all = sortedOwned(i), bs = all.slice(all.indexOf(b)), d = popup(`KILL ${b.name.toUpperCase()} AND ALL BUGS BELOW?`), n = bs.length;
 d.insertAdjacentHTML("beforeend", `<div>${n} bug${n > 1 ? "s" : ""} will die</div><div style="display:flex;gap:12px"><button class="warn">Yes</button><button>No</button></div>`);
 const [yes, no] = d.querySelectorAll("button");
-no.onclick = () => d.remove(), yes.onclick = () => (d.remove(), culled(n > 1 ? `${b.name} and ${n - 1} more` : b.name), labKill(bs, grid))
+no.onclick = () => d.remove(), yes.onclick = () => (d.remove(), culled(n > 1 ? `${b.name} and ${n - 1} more` : b.name), labKill(bs))
 }
 });
 const btn = document.createElement("button");
-btn.className = "bt-sel", btn.style = "width:100%;margin-top:4px;font-size:10px;", div.appendChild(btn), div.dataset.bid = b.id, labApplyCard(div, b), div.onclick = e => {
+btn.className = "bt-sel", btn.style = "width:100%;margin-top:4px;font-size:10px;", div.appendChild(btn), div.dataset.bid = b.id, labSplit && (div.dataset.side = i ? "pB" : "pA"), labApplyCard(div, b), div.onclick = e => {
 if (e.stopPropagation(), div.dataset.gone) return;
-closeKill(), labPick(b, div, grid, !1)
+closeKill(), labPick(b, div, !1)
 }, grid.appendChild(div)
 }), labBar()
 }
@@ -274,8 +290,7 @@ return inheritAbilities(child, a, b), child
 function labBack() {
 const newId = labSt.larva.id;
 openLab();
-const div = document.querySelector(`.pick-grid .card[data-bid="${newId}"]`);
-div && (div.scrollIntoView({ block: "center" }), tutStep || flashBlocked(div))
+document.querySelectorAll(`#lab-layout .card[data-bid="${newId}"]`).forEach(div => (div.scrollIntoView({ block: "center" }), tutStep || flashBlocked(div)))
 }
 // ---- Lab tabs (Dev only): Breed = the Lab above, Tree = breeding rounds on the game's own bugs, Sim = inheritance methods side by side ----
 // Tree works live on bugsOwned: any two unmated owned bugs pair (both become mated, Unmate frees them), kids join the game at once (no deleting; no achievements, toasts or sounds).
@@ -291,7 +306,7 @@ const id = labJob;
 }
 function labTab(t) {
 labTabNow = t, document.querySelectorAll("#lab-tabs [data-t]").forEach(b => b.classList.toggle("card-sel", b.dataset.t === t));
-$("lab-layout").style.display = "breed" === t ? "" : "none", $("lab-sim").style.display = "sim" === t ? "flex" : "none", $("lab-tree").style.display = "tree" === t ? "flex" : "none", $("bt-unmate").style.visibility = "sim" === t ? "hidden" : "";
+$("lab-layout").style.display = "breed" === t ? "" : "none", $("lab-sim").style.display = "sim" === t ? "flex" : "none", $("lab-tree").style.display = "tree" === t ? "flex" : "none", $("bt-split").style.display = "breed" === t ? "" : "none", $("bt-split").classList.toggle("card-sel", !!labSplit), $("bt-unmate").style.visibility = "sim" === t ? "hidden" : "";
 "sim" === t ? simOpen() : "tree" === t ? treeOpen() : renderLab()
 }
 // ---- Tree model: target value "pwr" = stat sum, else one stat; order: target, then Pwr, then newer ----
