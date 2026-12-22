@@ -15,7 +15,7 @@
 - Sdílené funkce volané z více míst místo mnoha podobných kusů kódu.
 - Žádné redundance, duplicity ani mrtvý kód.
 - Čti jen nutné části souborů.
-- Při každé změně kódu zvyš verzi o +1 minor až na .99: `GAME_VERSION` v core.js, řádek 1. Změna jen .md souborů nebo souborů v `.claude/` verzi nemění.
+- Při každé změně kódu zvyš verzi o +1 minor, po X.99 následuje (X+1).0: `GAME_VERSION` v core.js, řádek 1. Změna jen .md souborů nebo souborů v `.claude/` verzi nemění.
 - File map (rozcestník v CLAUDE.md a `.claude/rules/`) měň jen při okp. Změny souborů a symbolů do té doby sbírej v chatu.
 - Pokyn „okp“ = samostatná zpráva uživatele „okp“ = konec session: proveď skill skill-okp (.claude/skills/skill-okp/SKILL.md). Novou session nikdy nezakládej, uživatel si ji zakládá sám.
 - Smoke test (`node .claude/tool-smoke-test.cjs`) se smí pouštět jenom když uživatel napíše okp. Vlastní jiné testy (např. headless prohlížeč) jsou povolené kdykoliv.
@@ -30,7 +30,7 @@
 
 ## Workflow
 - Repo: https://github.com/mztcz/bugBox
-- Claude Chat vymýšlí a píše zadání, Claude Code zapisuje do repa): commituj jen změněné soubory, push jen do session větve, žádný pull request. První push nové session větve vždy s nastavením upstreamu (`git push -u origin <větev>`). Klon `--depth 1` sleduje jen main, proto před prvním pushem přidej refspec větve (`git config --add remote.origin.fetch +refs/heads/<větev>:refs/remotes/origin/<větev>`) a po pushi ověř `git rev-parse --abbrev-ref @{u}`; jinak stop hook hlásí „větev nemá remote“. Do main jen přes okp (skill-okp). Commit zpráva: 1. řádek anglicky "vX.Y: nejdůležitější změny pro hráče", 1 prázdný řádek, pak anglický seznam změn od posledního commitu; commit při okp nese seznam změn celé session. Vše na gitu anglicky.
+- Claude Chat vymýšlí a píše zadání, Claude Code zapisuje do repa. Claude Code: commituj jen změněné soubory, push jen do session větve, žádný pull request. První push nové session větve vždy s nastavením upstreamu (`git push -u origin <větev>`). Klon `--depth 1` sleduje jen main, proto před prvním pushem přidej refspec větve (`git config --add remote.origin.fetch +refs/heads/<větev>:refs/remotes/origin/<větev>`) a po pushi ověř `git rev-parse --abbrev-ref @{u}`; jinak stop hook hlásí „větev nemá remote“. Do main jen přes okp (skill-okp). Commit zpráva: 1. řádek anglicky "vX.Y: nejdůležitější změny pro hráče", 1 prázdný řádek, pak anglický seznam změn od posledního commitu; commit při okp nese seznam změn celé session. Vše na gitu anglicky.
 - Víc vláken naráz (paralelní sessions nad stejným main) je běžný stav. Slučování řeší Claude celé sám a na merge se uživatele neptá:
   - Main do session větve slučuj (`git fetch origin main`, `git merge origin/main`; mělký klon nejdřív jednou `git fetch --unshallow origin main`): před první úpravou každého nového úkolu a před každým pushem. Nikdy rebase ani force push.
   - Konflikt: zachovej záměr obou stran. `GAME_VERSION` = vyšší z obou verzí +1 minor. File map (CLAUDE.md a `.claude/rules/`) = změny obou stran. Po sloučení otestuj svou změnu znovu, i když konflikt nenastal.
@@ -42,7 +42,7 @@
 - Po každé změně kódu a pushi do session větve je první řádek odpovědi pod blokem SUM klikací URL `https://raw.githack.com/mztcz/bugBox/<plný hash commitu>/index.html` a k ní verze vX.Y. Hash commitu, ne název větve: obchází cache raw.githack.
 - Testovací artefakt https://claude.ai/artifact/DAGsKmWecR1uCaAMeUMhoB jen na požádání: posílej jen soubory změněné od jeho poslední verze, URL zůstává. Odpověď, která ho vytvoří nebo aktualizuje, začíná řádkem: odkaz, verze vX.Y, přibližná cena v tokenech (odhad z velikosti obsahu, který prošel kontextem).
 - Claude Chat bez zápisu do repa: hned bez ptaní naklonuj main. Když se `GAME_VERSION` liší od verze, kterou uvede uživatel, napiš to 1 řádkem a pracuj na klonu. Když klon zmizí, naklonuj znovu a zopakuj úpravy session. Když klonování selže, požádej o nahrání jen potřebných souborů.
-- Claude Chat jen změněné soubory, každý zvlášť, nikdy .zip. Každý soubor kumulativní = originál + všechny úpravy session. Na požádání testovací build `bugbox-vXX.X.html` (všechny .js a .css vložené do index.html), vytvořený skriptem, ne do repa.
+- Claude Chat dodává jen změněné soubory, každý zvlášť, nikdy .zip. Každý soubor kumulativní = originál + všechny úpravy session. Na požádání testovací build `bugbox-vXX.X.html` (všechny .js a .css vložené do index.html), vytvořený skriptem, ne do repa.
 
 ## Odpovědi
 - česky, tykej
@@ -65,7 +65,7 @@
 [tip] = když by mohl uživatel promptovat nebo postupovat výrazně lépe  (pokud lze)
 [sou] související, [alt] alternativní, [opp] oponující informace.
 [b] [c] [d] = tři next-step návrhy v infinitivu, spustitelné zadáním jednoho písmene.
-2 shrnující věty (bod 1) jsou výjimka z pravidel o opakování a délce: smí opakovat klíčové informace. Hlavní text odpovědi max 5 řádků; body 1–3 se do limitu nepočítají. Podrobnosti ověření (co a proč platí/neplatí) jen na vyžádání.
+2 shrnující věty jsou výjimka z pravidel o opakování a délce: smí opakovat klíčové informace. Hlavní text odpovědi max 5 řádků; tato sekce se do limitu nepočítá. Podrobnosti ověření (co a proč platí/neplatí) jen na vyžádání.
 
 ## File map
 Bug life simulator. Plain `<script src>` files, no modules. Everything shares one global scope.
