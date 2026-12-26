@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stat explain – bugBox tool</title>
+<meta name="claude:search" content="Interactive diagram of the five bug stats in the game BUGBOX: CON, STR, ARM, AGI and PER. A drawn bug changes as a stat goes from 1 to 20 and a dot matrix shows which game values each stat moves. Plays by itself, or pick a stat and drag the slider. Dark game look, infographic, stat guide.">
+<style>
+@import url("../style.css") layer(game); /* only for the game font; the rules below win over the layer */
+:root{color-scheme:dark;--bg:#0b0a14;--ink:#eceaf6;--dim:#9a97b3;--line:#2a2840;--c:#eceaf6}
+*{box-sizing:border-box;min-width:0}
+html,body{display:block;height:auto;overflow:visible;image-rendering:auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 'Share Tech Mono',ui-monospace,monospace;overflow-x:clip}
+main{max-width:620px;margin:auto;padding:14px 16px 20px}
+h1{font-size:32px;line-height:1.05;margin:0 0 8px;font-weight:400}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+</style></head><body><main>
+<h1>What each stat does</h1>
+<style>
+#st{display:block;width:calc(100% + 32px);margin:0 -16px;height:214px;background:#15132a}
+#tabs{display:grid;grid-template-columns:repeat(6,1fr);margin:0 -16px}
+#tabs button{height:46px;color:var(--k);border-bottom:3px solid transparent;font-size:17px;padding:0}
+#tabs button[aria-pressed=true]{background:var(--k);color:#0b0a14}
+#ctl{display:flex;gap:12px;align-items:center;height:46px}
+#ctl button{width:44px;height:44px;flex:none;font-size:18px;color:var(--c)}
+#v{flex:1;height:44px;accent-color:var(--c);margin:0}
+#n{width:74px;text-align:right;font-size:18px;color:var(--c);white-space:nowrap}
+#txt{margin:0 0 8px;min-height:63px}
+</style>
+<canvas id="st" role="img" aria-label="A bug from the game whose body changes with the chosen stat"></canvas>
+<div id="tabs"></div>
+<div id="ctl"><button id="play" aria-label="Play or pause the tour"></button><input id="v" type="range" min="1" max="20" step="1" value="1" aria-label="Stat value"><span id="n"></span></div>
+<p id="txt"></p>
+<style>
+#mx{display:grid;gap:0}
+.r{display:grid;grid-template-columns:minmax(0,1fr) repeat(5,var(--d,25px)) 84px;align-items:center;height:25px;font-size:14px;transition:opacity .25s}
+.r.h{font-size:13px;color:var(--dim);height:22px}
+.r.g{margin-top:7px}
+.r>span:first-child{white-space:nowrap}
+.r i{justify-self:center;border-radius:50%;background:var(--k);transition:opacity .25s}
+.r i.neg{background:none;border:2px solid var(--k)}
+@media(min-width:480px){#mx{--d:36px}}
+.r b{margin-left:6px;font-weight:400;text-align:right;white-space:nowrap;position:relative;height:21px;line-height:21px;padding-right:5px;background:#1b1930;overflow:hidden}
+.r b u{position:absolute;inset:0 auto 0 0;background:var(--c);opacity:.38}
+.r b s{position:relative;text-decoration:none}
+.r.off{opacity:.3}
+#ab{margin:10px 0 0;font-size:13px;line-height:1.35;color:var(--dim);min-height:54px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<div id="mx"></div>
+<p id="ab"></p>
+</main>
+<!-- values and the bug drawing come from the game files; the Kick Back and dodge formulas are repeated in R and dodge below -->
+<script src="../core.js"></script>
+<script src="../state.js"></script>
+<script src="../bug.js"></script>
+<script src="../abilities.js"></script>
+<script src="../morph.js"></script>
+<script src="../drawbug.js"></script>
+<script src="../move.js"></script>
+<script>
+{
+const S = {
+all: ["#eceaf6", "Each stat shapes a body part and moves the values below. Big dot = strong effect, small dot = weak, ring = makes it worse."],
+con: ["#ff6b7d", "More health. The body gets longer, so the bite reaches further, but the extra weight slows it a little.", 350],
+str: ["#ffa63d", "Harder bites. The jaws grow too, so the bite reaches further.", 32],
+arm: ["#5fb0ff", "Blocks part of every bite, except critical hits. The extra weight slows it a little.", 208],
+agi: ["#4fe08a", "Walks and turns faster, bites sooner and dodges slightly more.", 145],
+per: ["#c79bff", "Sees further and wider, dodges bites it sees coming, lands critical hits, thinks faster and remembers enemies longer.", 272]
+};
+const bug = (k, v, base = 5) => { const b = { con: base, str: base, arm: base, agi: base, per: base, abilities: [], hue: 45, morph: { bodySegments: 2, segmentGradient: 3, headGear: "ant", mandType: "stag", turnStyle: "tiger", legType: "standard" } }; k !== "all" && (b[k] = v, b.hue = S[k][2]); syncMorph(b), b.morph.mand = round(b.str); return b };
+const dodge = b => statLin({ s: b.per * rules.dodgeW + b.agi * (1 - rules.dodgeW) }, "s", ...rules.dodge) * (1 - statLin({ per: 5 }, "per", ...rules.dodgePer));
+const pc = x => round(100 * x) + " %", px = x => round(x) + " px", sec = x => x.toFixed(1) + " s";
+// name, value(bug), format, 1 = lower is better, first row of a group. All values from the game's own functions
+const R = [
+["Max health", maxHpOf, x => x + " HP", 0, 1],
+["Damage blocked", b => 1 - armorCut(b, 15) / 15, pc],
+["Dodge chance", dodge, pc],
+["Kick Back shove", b => max(.25, 1.5 + .14 * (10 - (b.con + rules.kickArm * b.arm) / (1 + rules.kickArm))), x => x.toFixed(1) + " len", 1],
+["Bite damage", b => statLin(b, "str", ...rules.dmg), x => x.toFixed(0), 0, 1],
+["Critical hit", b => statLin(b, "per", ...rules.crit), pc],
+["Bite wind-up", b => statLin(b, "agi", ...rules.prep) / 1e3, x => x.toFixed(2) + " s", 1],
+["Bite reach", b => engageDistOf(b), px],
+["Walk speed", spdOf, x => round(x) + " px/s", 0, 1],
+["Half turn", b => PI / turningOf(b), x => x.toFixed(2) + " s", 1],
+["Sight range", visRangeOf, px, 0, 1],
+["Sight angle", b => 360 / PI * fovHalfOf(b), x => round(x) + "°"],
+["Thinking pause", b => statLin(b, "per", 5e3, 500) / 1e3, sec, 1],
+["Enemy memory", b => memMsOf(b) / 1e3, sec],
+["Smart targeting", b => statLin(b, "per", ...rules.smart), pc]
+].map(([n, f, fmt, low, g]) => { const d = SK.map(k => [f(bug(k, 1)), f(bug(k, 20))]), a = d.flat(), D = d.map(([x, y]) => (y - x) * (low ? -1 : 1)), T = D.reduce((s, x) => s + abs(x), 0); return { n, f, fmt, low, g, lo: min(...a), hi: max(...a), sh: D.map(x => abs(x) / T < .003 ? 0 : x / T) } });
+const el = id => document.getElementById(id), cv = el("st"), ctx = cv.getContext("2d");
+el("tabs").innerHTML = Object.keys(S).map(k => `<button data-k="${k}" style="--k:${S[k][0]}">${k === "all" ? "All" : k.toUpperCase()}</button>`).join("");
+el("mx").innerHTML = `<div class="r h"><span></span>${SK.map(k => `<span style="text-align:center;color:${S[k][0]}">${k[0].toUpperCase() + k.slice(1)}</span>`).join("")}<span></span></div>` + R.map(r => `<div class="r${r.g ? " g" : ""}"><span>${r.n}</span>${r.sh.map((x, i) => { const z = x ? round(7 + 13 * Math.sqrt(abs(x))) : 0; return `<i class="${x < 0 ? "neg" : ""}" style="--k:${S[SK[i]][0]};width:${z}px;height:${z}px"></i>` }).join("")}<b><u></u><s></s></b></div>`).join("");
+const rows = [...el("mx").querySelectorAll(".r:not(.h)")];
+let sel = "all", val = 5, tour = !matchMedia("(prefers-reduced-motion:reduce)").matches, T = 0, clock = 0, d1 = 0, d2 = 0, last = "";
+function ui() {
+const v = round(val), key = sel + v + tour; if (key === last) return; last = key;
+const i = SK.indexOf(sel), b = bug(sel, v), c = S[sel][0];
+document.documentElement.style.setProperty("--c", c);
+el("tabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.k === sel));
+el("v").disabled = sel === "all", el("v").style.visibility = sel === "all" ? "hidden" : "", el("v").value = v;
+el("n").textContent = sel === "all" ? "" : sel.toUpperCase() + " " + v, el("play").textContent = tour ? "❚❚" : "▶";
+el("txt").textContent = S[sel][1];
+el("ab").textContent = sel === "all" ? "Values: every stat at 5, a fuller bar is better. A stat goes from 1 to 20, all five together up to 60. A stat of 5 or more can also bring abilities at birth." : `${sel.toUpperCase()} 5 or more can bring one of ${ABIL_BY_STAT[sel].length} abilities at birth: ${ABIL_BY_STAT[sel].map(a => ABILITIES[a].name).join(", ")}. Other stats stay at 5.`;
+rows.forEach((e, j) => {
+const r = R[j], x = r.f(b), on = i < 0 || r.sh[i]; e.classList.toggle("off", !on);
+e.querySelectorAll("i").forEach((d, q) => d.style.opacity = i < 0 || q === i ? 1 : .22);
+const p = (x - r.lo) / (r.hi - r.lo); e.querySelector("u").style.width = 100 * (r.low ? 1 - p : p) + "%", e.querySelector("s").textContent = r.fmt(x)
+})
+}
+const say = (t, x, y, c = "#eceaf6", a = "center", z = 15) => { ctx.font = z + "px 'Share Tech Mono',monospace", ctx.textAlign = a, ctx.fillStyle = c, ctx.fillText(t, x, y) };
+const put = (b, x, y, k, o = {}) => drawMorphBug(ctx, b.morph, morphColor(b.hue), x, y, HALF_PI, { scale: k, hue: b.hue, shadow: !0, walk: 0, ...o });
+const seg = (...P) => { ctx.beginPath(), P.forEach(([x, y]) => ctx.lineTo(x, y)), ctx.stroke() };
+function stage(dt) {
+const w = cv.clientWidth, h = cv.clientHeight, dp = devicePixelRatio || 1;
+(cv.width !== round(w * dp) || cv.height !== round(h * dp)) && (cv.width = round(w * dp), cv.height = round(h * dp));
+ctx.setTransform(dp, 0, 0, dp, 0, 0), ctx.clearRect(0, 0, w, h);
+const c = S[sel][0], b = bug(sel, val), o = bug(sel, 1), I = bug(sel, round(val)), num = q => q === b ? I : q, u = min(1, w / 500), v = round(val);
+ctx.lineWidth = 1.5;
+if (sel === "all") {
+const a = bug("all", 0, 11), m = a.morph, k = 4.4 * u, x = w / 2, y = h / 2 + 4, L = m.bodyLength / 2 * k, W = m.bodyWidth / 2 * k;
+put(a, x, y, k);
+const lab = (s, t, tx, ty, al, ...P) => { ctx.strokeStyle = S[s][0], seg(...P), say(s.toUpperCase(), tx, ty, S[s][0], al, 18), say(t, tx, ty + 17, "#eceaf6", al, 14) };
+lab("per", "head, antennae", w - 14, 26, "right", [x + L + 1 * k, y - 4 * k], [x + L + 10 * k, 21], [w - 50, 21]);
+lab("str", "jaws", w - 14, h - 34, "right", [x + L + 11 * k, y + 5 * k], [x + L + 17 * k, h - 38], [w - 50, h - 38]);
+lab("con", "body length", 14, h - 34, "left", [x - L * .75, y + W * .5], [x - L - 6 * k, h - 38], [50, h - 38]);
+lab("arm", "body width", 14, h / 2 - 8, "left", [x - L * .7, y - W * .6], [x - L - 5 * k, h / 2 - 14], [50, h / 2 - 14]);
+lab("agi", "legs", 14, 26, "left", [x - L * .55, y - W - 9 * k], [x - L - 3 * k, 22], [50, 22]);
+} else if (sel === "per") {
+const x = 44 * u + 12, y = h / 2, k = (w - x - 14) / 200, cone = (q, f) => { ctx.beginPath(), ctx.moveTo(x, y), ctx.arc(x, y, visRangeOf(q) * k, -fovHalfOf(q), fovHalfOf(q)), ctx.closePath(), f ? ctx.fill() : ctx.stroke() };
+ctx.save(), ctx.beginPath(), ctx.rect(0, 0, w, h), ctx.clip();
+ctx.fillStyle = "#c79bff33", cone(b, 1), ctx.setLineDash([5, 5]), ctx.strokeStyle = "#9a97b3", cone(o), ctx.setLineDash([]);
+[[62, 6], [48, -42], [70, 44], [105, -22], [122, 34], [150, -8], [160, -40], [178, 22], [193, -14], [20, 42]].forEach(([X, Y]) => { const s = seesPoint(b, { x: 0, y: 0, dir: 0 }, X, Y); ctx.fillStyle = s ? "#ffdf5a" : "#4a4766", ctx.beginPath(), ctx.arc(x + X * k, y + Y * k, s ? 6 : 4.5, 0, TAU), ctx.fill() });
+put(b, x, y, max(1.5, k)), ctx.restore();
+say("PER 1", x + 77 * k, h - 12, "#9a97b3", "center", 14), v > 1 && say("PER " + v, w - 14, 22, c, "right");
+} else if (sel === "agi") {
+const k = 2.1 * u + .3, x = w * .42; d1 += spdOf(o) * dt, d2 += spdOf(b) * dt;
+[[o, d1, h * .27, "AGI 1", "#9a97b3", 1], [b, d2, h * .76, "AGI " + v, c, v]].forEach(([q, d, y, t, col, n]) => {
+ctx.strokeStyle = "#3a3760"; for (let i = 0, g = 60, s = (d * k) % g; i < w / g + 2; i++) seg([i * g - s, y + 38], [i * g - s - 12, y + 48]);
+seg([0, y + 38], [w, y + 38]), put(q, x, y, k, { walk: .32 * d }), say(t, 14, y - 22, col, "left"), say(round(spdOf(num(q))) + " px/s", w - 14, y - 22, col, "right") });
+} else {
+const k = 3.3 * u, y = h / 2 + (sel === "arm" ? -10 : 12), cyc = clock % 1.6, jaw = sel === "str" ? [min(1, cyc / 1.1), cyc > 1.1 ? 500 - (cyc - 1.1) * 1e3 : 0] : null;
+[[o, w * .25, 1, "#9a97b3"], [b, w * .73, v, c]].forEach(([q, x, n, col]) => {
+put(q, x - 8 * u, y, k, { jaw });
+say(sel.toUpperCase() + " " + n, x, 22, col);
+if (sel === "con") { const hp = maxHpOf(num(q)), W = w * .4, l = x - W / 2; ctx.fillStyle = "#2a2840", ctx.fillRect(l, 32, W, 14), ctx.fillStyle = col, ctx.fillRect(l, 32, W * hp / 160, 14), say(hp + " HP", x, h - 14, col, "center", 18) }
+if (sel === "str" && cyc > 1.1) say("−" + round(statLin(num(q), "str", ...rules.dmg)), x + q.morph.bodyLength * k * .5 + 14 * k * .9, y - 38 - 40 * (cyc - 1.1), "#fff", "center", 16 + n * .7);
+if (sel === "arm") { const W = w * .4, l = x - W / 2, bl = 1 - armorCut(num(q), 15) / 15; ctx.fillStyle = "#e4485c", ctx.fillRect(l, h - 40, W, 14), ctx.fillStyle = c, ctx.fillRect(l, h - 40, W * bl, 14), say("blocked " + pc(bl), x, h - 10, c) }
+})
+}
+}
+const PH = Object.keys(S), LEN = [4, 5, 5, 5, 5, 6], SUM = 30;
+function place(t) { t %= SUM; let i = 0; while (t >= LEN[i]) t -= LEN[i++]; const u = clamp((t - .7) / 2.6, 0, 1); (sel !== PH[i]) && (d1 = d2 = 0), sel = PH[i], val = sel === "all" ? 5 : 1 + 19 * u * u * (3 - 2 * u) }
+// one step of the page's clock (also used to film it)
+window.stepBy = dt => { clock += dt, tour && place(T += dt), ui(), stage(dt) };
+const pick = (k, v) => { sel = k, val = v, tour = !1, d1 = d2 = 0 };
+el("tabs").onclick = e => { const k = e.target.dataset.k; k && pick(k, 20) };
+el("v").oninput = e => { tour = !1, val = +e.target.value };
+el("play").onclick = () => { tour = !tour; if (tour) { T = 0; for (const k of PH) { if (k === sel) break; T += LEN[PH.indexOf(k)] } } };
+window.claude?.hot?.snapshot?.(() => ({ sel, val, tour })), window.claude?.hot?.ready?.(d => d?.sel && S[d.sel] && (sel = d.sel, val = d.val, tour = d.tour));
+let was = 0; const loop = t => { const dt = min(.05, (t - was) / 1e3); was = t, stepBy(was ? dt : 0), requestAnimationFrame(loop) };
+window.R = R;
+location.hash === "#film" ? (document.head.insertAdjacentHTML("beforeend", "<style>*{transition:none!important}</style>"), stepBy(0)) : requestAnimationFrame(loop)
+}
+</script></body></html>
