@@ -153,7 +153,7 @@ RECS.forEach(r => {
 r.maxBugs = max(r.maxBugs, bugsOwned.length);
 bugsOwned.forEach(b => {
 (b.killsTotal || 0) > r.bestKill && (r.bestKill = b.killsTotal, r.bestName = b.name);
-const s = round(statSum(b));
+const s = round(statSum(fxOff({ ...b })));
 s > r.bestSum && (r.bestSum = s, r.bestSumName = b.name)
 })
 }), saveRecords(), bugsOwned.forEach(b => hallAdd(b));

@@ -99,8 +99,7 @@ return void($("bt-next").style.display = "")
 allPlayer.forEach(f => hallAdd(f.b, match.st[f.b.id]));
 [13, 15].includes(tutStep) && tutFought(alive0), show(), first ? gameEnd(offerObst) : won ? offerObst() : ov("ov-res", 1)
 }
-// n = text before each number
-const statLine = (s, n = ["", " / ", " / "]) => `<div class="card-line card-st">${n[0]}${round(s.dealt)}${n[1]}${round(s.received)}${n[2]}${s.dodged}</div>`;
+const statLine = s => `<div class="card-line card-st">${round(s.dealt)} / ${round(s.received)} / ${s.dodged}</div>`;
 // Result screen body from the live fight box (HP after feeding) + enemies of earlier MC steps
 function renderResult() {
 const all = bugsInBoxView();

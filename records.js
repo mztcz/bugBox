@@ -1,5 +1,5 @@
-// match titles and the text before each number of the match line
-const HALL_ST = { dealt: "Dealt ", received: " \u00b7 Received ", dodged: " \u00b7 Dodged " };
+// match titles and their names in the match line
+const HALL_ST = { dealt: "Dealt", received: "Received", dodged: "Dodged" };
 function renderRecords() {
 trackDynasty(bugsOwned.reduce((m, b) => max(m, b.gen || 1), 0));
 const r = (l, f, c) => `<div>${l}: ${[run, records].map(R => `<b style="color:${c};">${f(R)}</b>`).join(" / ")}</div>`,
@@ -20,13 +20,15 @@ r("Most bugs at once", R => R.maxBugs, "#4cf") +
 r("Best bug", R => best(R.bestSum, R.bestSumName), "#4f8") +
 r("Top killer", R => best(R.bestKill, R.bestName), "#fd4") +
 '<div style="color:#fd4;">Hall of Fame (this run)</div>';
-// one card per title (a bug may hold more of them); a title without a holder as text
+// 2 columns, one card per title (a bug may hold more of them), its stat or match number in gold; a title without a holder as text
+const g = document.createElement("div");
+g.className = "hof", $("itab-rec").appendChild(g);
 Object.keys(HALL).forEach(k => {
 const { b, st } = run.hall[k] || {}, m = k in HALL_ST, d = document.createElement("div");
-d.style = "max-width:22rem;line-height:normal;margin-bottom:8px", d.innerHTML = `<div style="font-size:1rem;margin-bottom:3px;">${HALL[k]}${m ? " (one match)" : ""}${b ? "" : ": \u2014"}</div>`, $("itab-rec").appendChild(d);
+d.innerHTML = `<div style="font-size:1rem;margin-bottom:3px;">${HALL[k]}${m ? " (one match)" : ""}${b ? "" : ": \u2014"}</div>`, g.appendChild(d);
 if (!b) return;
 const c = makeBugCard({ name: b.name, line3: gkfLine(b) + (b.end ? `<br><span style="color:#f44;">\u2020 ${b.end}</span>` : ""), statsObj: b, abilB: { abilities: b.abilities.filter(a => ABILITIES[a]) }, showHp: !1, imgId: "hof-ph-" + k, img: b });
-m && (c.classList.add("st-on"), c.insertAdjacentHTML("beforeend", statLine(st, Object.values(HALL_ST)))), d.appendChild(c)
+m ? (c.classList.add("st-on"), c.insertAdjacentHTML("beforeend", `<div class="card-line card-st">${Object.entries(HALL_ST).map(([x, t]) => `<span${x === k ? ' class="hof-top"' : ""}>${t} ${round(st[x])}</span>`).join(" \u00b7 ")}</div>`)) : c.querySelectorAll(".sr")[SK.indexOf(k) + 1].classList.add("hof-top"), d.appendChild(c)
 })
 }
 function resetRecords() {
