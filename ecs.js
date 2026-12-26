@@ -10,7 +10,9 @@ combat: new Map,
 food: new Map,
 obstacle: new Map,
 young: new Map,
-shell: new Map
+shell: new Map,
+pop: new Map,
+mark: new Map
 };
 function ecsClear() {
 C.entities.clear();

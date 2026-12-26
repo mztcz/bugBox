@@ -51,8 +51,8 @@ const tint = (b, col, a, x, y, dir, jaw) => a > 0 && a <= 1 && drawMorphBug(boxC
 jawOf = (t, cb) => [cb ? 1 - cb.bitePrep / cb.bitePrepMax : t.prepT > 0 ? 1 - t.prepT / t.prepMax : 0, t.biteT || 0, cb ? cb.bitePrep : t.prepT],
 drawHit = (b, t, x, y, dir, jaw) => (tint(b, "#ff2828", t.hitT, x, y, dir, jaw), tutTint?.b === b && tint(b, "#4cf", 1 - (performance.now() - tutTint.at) / 350, x, y, dir, jaw));
 const drawFood = (p, c1, c2) => {
-boxCx.fillStyle = c1, boxCx.beginPath(), boxCx.arc(p.x, p.y, 4, 0, 7), boxCx.fill();
-boxCx.fillStyle = c2, boxCx.beginPath(), boxCx.arc(p.x - 1, p.y - 1, 1.5, 0, 7), boxCx.fill()
+boxCx.fillStyle = c1, dot(boxCx, p.x, p.y, 4);
+boxCx.fillStyle = c2, dot(boxCx, p.x - 1, p.y - 1, 1.5)
 };
 function sysRender(inCombat) {
 const fe = inspected && (ecsQuery("bug", "pos").find(en => C.bug.get(en) === inspected || C.bug.get(en).id === inspected.id) ?? ecsQuery("young").find(en => C.young.get(en).bug === inspected));
@@ -63,10 +63,11 @@ sysRenderObstacles(!1), drawZoneVisOverlay();
 if (inCombat) {
 ecsQuery("combat", "pos").forEach(e => {
 const cb = C.combat.get(e), p = C.pos.get(e);
-cb.alarmT > 0 && (boxCx.globalAlpha = .15 * min(1, cb.alarmT / 1e3), boxCx.fillStyle = "#fd4", boxCx.beginPath(), boxCx.arc(p.x, p.y, callRadius(C.bug.get(e)), 0, 7), boxCx.fill(), boxCx.globalAlpha = 1)
+cb.alarmT > 0 && (boxCx.globalAlpha = .15 * min(1, cb.alarmT / 1e3), boxCx.fillStyle = "#fd4", dot(boxCx, p.x, p.y, callRadius(C.bug.get(e))), boxCx.globalAlpha = 1)
 });
-groundMarks.forEach(m => {
-boxCx.globalAlpha = .4 * m.t, boxCx.fillStyle = `hsl(${m.hue},40%,18%)`, boxCx.fillRect(m.x - 8, m.y - 4, 16, 8), boxCx.globalAlpha = 1
+ecsQuery("mark").forEach(e => {
+const m = C.mark.get(e), p = C.pos.get(e);
+boxCx.globalAlpha = .4 * m.t, boxCx.fillStyle = `hsl(${m.hue},40%,18%)`, boxCx.fillRect(p.x - 8, p.y - 4, 16, 8), boxCx.globalAlpha = 1
 });
 }
 ecsQuery("food", "pos").forEach(e => drawFood(C.pos.get(e), "#c86", "#eb9"));
@@ -75,9 +76,8 @@ const mk = tutMark && !inCombat && 1 - max(0, performance.now() - tutMark.at - 1
 mk > 0 && (boxCx.globalAlpha = mk, drawFood(tutMark, "#4cf", "#aef"), boxCx.globalAlpha = 1);
 ecsQuery("shell", "pos").forEach(drawShell), ecsQuery("young", "pos").forEach(drawYoung);
 const ents = inCombat ? ecsQuery("bug", "pos", "team", "combat").filter(e => fightMs >= C.combat.get(e).dropT - dropMs()) : ecsQuery("bug", "pos", "vel", "walk");
-const isGrey = e => { const c = C.combat.get(e); return c.dead || c.phoenixT > 0 || c.fakeT > 0 };
 const rk = e => { const t = C.walk.get(e); return (t.pair?.phase && t.pair.b === e ? 1 : 0) + (t.top ? 2 : 0) };
-const drawOrder = inCombat ? [...ents].sort((a, bb) => (isGrey(a) ? 0 : 1) - (isGrey(bb) ? 0 : 1)) :
+const drawOrder = inCombat ? [...ents].sort((a, bb) => !isGrey(C.combat.get(a)) - !isGrey(C.combat.get(bb))) :
 [...ents].sort((a, bb) => rk(a) - rk(bb));
 const post = [];
 drawOrder.forEach(e => {
@@ -98,8 +98,7 @@ return;
 const tm = C.team.get(e),
 cb = C.combat.get(e);
 const cfg = ensureMorph(b), r = morphR(b);
-if (isGrey(e)) {
-cb.greyAt || (cb.greyAt = performance.now());
+if (isGrey(cb)) {
 // legs fold under the body while the colour fades (0.4 s)
 const u = min(1, (performance.now() - cb.greyAt) / 400), k = floor(10 * u) / 10, m = { ...cfg, tuck: u };
 drawBugStyled(boxCx, { ...b, morph: m }, p.x, p.y, p.dir, 1 - k, b === inspected, null, sci("col") ? TEAM_HUE[tm.team] : null);
@@ -107,7 +106,6 @@ drawMorphBug(boxCx, m, "#6e6e76", p.x, p.y, p.dir + HALF_PI, { alpha: k, flat: 1
 return;
 }
 // up again (Phoenix, Fake Death): legs unfold in DROP_LEG[1] ms
-cb.greyAt && (cb.riseAt = performance.now(), cb.greyAt = 0);
 const up = (performance.now() - cb.riseAt) / DROP_LEG[1];
 const hitFrac = t.hitT || 0, jaw = jawOf(t, cb);
 let offX = LUNGE * hitFrac * (cb.hitDx || 0),
@@ -152,7 +150,8 @@ boxCx.strokeStyle = VIS_COL, boxCx.lineWidth = 1.5, boxCx.stroke()
 }
 if (inCombat && sci("dmg")) {
 boxCx.textAlign = "center", boxCx.font = "bold 9px 'Courier New'";
-dmgPops.forEach(d => {
+ecsQuery("pop").forEach(e => {
+const d = C.pop.get(e);
 // fully visible, fades out in the last 0.4 s (t runs 1 → 0 in 0.8 s)
 boxCx.save(), boxCx.globalAlpha = clamp(d.t * 2, 0, 1);
 boxCx.fillStyle = d.team === 0 ? "#f66" : "#4cf";
@@ -161,13 +160,13 @@ boxCx.restore()
 })
 }
 drawCooldowns();
-if (inCombat && scienceOn) { const [a0, a1, h0, h1] = teamAlive(ents); boxCx.save(), boxCx.fillStyle = "#fff", boxCx.font = "9px 'Courier New'", boxCx.textAlign = "center", boxCx.textBaseline = "top";
+const [a0, a1, h0, h1] = inCombat ? teamAlive(ents) : [];
+if (inCombat && scienceOn) { boxCx.save(), boxCx.fillStyle = "#fff", boxCx.font = "9px 'Courier New'", boxCx.textAlign = "center", boxCx.textBaseline = "top";
 const y = boxOY > 24 ? -24 : 4; // above the box when there is room
 boxCx.fillText(`${a0} (${h0}%) : ${a1} (${h1}%)`, boxLW / 2, y), boxCx.fillText(fmtT(max(0, fightMs)), boxLW / 2, y + 11), boxCx.restore() }
 const infoEl = $("box-info");
 if (inspected) { infoEl.innerHTML = inspectLine(inspected); return }
 if (!inCombat) return void(infoEl.textContent = `${bugsOwned.length} bug${1!==bugsOwned.length?"s":""} \u2014 select a bug to inspect`);
-const [a0, a1] = teamAlive(ents);
 infoEl.textContent = `Fight #${fightNum} \u2014 YOURS: ${a0} alive \u00b7 ${a1} alive :ENEMY \u2014 food ${foodLeft}`
 }
 function teamAlive(ents) {
@@ -177,37 +176,37 @@ const n = tm => live.filter(e => tm === C.team.get(e).team).length, h = tm => { 
 return [n(0), n(1), h(0), h(1)]
 }
 // young: egg, larva (animated only while crawling, y.mv) (grub, caterpillar, worm), pupa / cocoon, shells and husks
-const eggShape = (c, r) => (c.fillStyle = "#8d8a80", c.beginPath(), c.ellipse(0, 0, r, r * .74, 0, 0, 7), c.fill(), c.fillStyle = "#a5a298", c.beginPath(), c.ellipse(-r * .22, -r * .22, r * .4, r * .28, 0, 0, 7), c.fill()),
+const eggShape = (c, r) => (c.fillStyle = "#8d8a80", dot(c, 0, 0, r, r * .74), c.fillStyle = "#a5a298", dot(c, -r * .22, -r * .22, r * .4, r * .28)),
 wob = y => y.ready && y.wait < YOUNG_SHAKE ? sin(y.t * 34) * .12 * (1 - y.wait / YOUNG_SHAKE) : 0,
 zigPath = (c, z) => (c.beginPath(), pathPts(c, z.length, i => z[i])),
 inLarva = (c, p, f) => (c.save(), c.translate(p.x, p.y), c.rotate(p.dir + HALF_PI), f(), c.restore());
 const LARVA = [(c, y, p) => {
 const [L, w] = lSize(y);
 inLarva(c, p, () => {
-for (let i = 6; i >= 1; i--) { const u = i / 6, r = w * (1 - .45 * u * u) * (1 + .12 * sin(y.mv * 7 - i * .9)); c.fillStyle = i % 2 ? "#eadcc0" : "#dccba9", c.beginPath(), c.ellipse(sin(u * PI) * w * .25, -L / 2 + u * L, r, r * .7, 0, 0, 7), c.fill(), c.strokeStyle = "rgba(110,80,40,.35)", c.lineWidth = .4, c.stroke() }
-c.fillStyle = "#7a4a22", c.beginPath(), c.ellipse(0, -L / 2 - w * .1, w * .62, w * .55, 0, 0, 7), c.fill(), c.strokeStyle = "#3a2210", c.lineWidth = .6;
+for (let i = 6; i >= 1; i--) { const u = i / 6, r = w * (1 - .45 * u * u) * (1 + .12 * sin(y.mv * 7 - i * .9)); c.fillStyle = i % 2 ? "#eadcc0" : "#dccba9", dot(c, sin(u * PI) * w * .25, -L / 2 + u * L, r, r * .7), c.strokeStyle = "rgba(110,80,40,.35)", c.lineWidth = .4, c.stroke() }
+c.fillStyle = "#7a4a22", dot(c, 0, -L / 2 - w * .1, w * .62, w * .55), c.strokeStyle = "#3a2210", c.lineWidth = .6;
 for (const s of [-1, 1]) c.beginPath(), c.moveTo(s * w * .25, -L / 2 - w * .5), c.lineTo(s * w * .1, -L / 2 - w * .85), c.stroke()
 })
 }, (c, y, p) => {
 const w = lSize(y)[1], pts = larvaPts(y, p);
 for (let i = 7; i >= 0; i--) {
 const [x, yy] = pts[i], r = w * (i ? 1 - .3 * i / 8 : .8) * (1 + .06 * sin(y.mv * 6 - i));
-c.fillStyle = i ? `hsl(${y.bug.hue},55%,${i % 2 ? 60 : 52}%)` : `hsl(${y.bug.hue},40%,28%)`, c.beginPath(), c.arc(x, yy, r, 0, 7), c.fill();
+c.fillStyle = i ? `hsl(${y.bug.hue},55%,${i % 2 ? 60 : 52}%)` : `hsl(${y.bug.hue},40%,28%)`, dot(c, x, yy, r);
 if (!i) continue;
 const nx = i < 7 ? pts[i - 1][0] - pts[i + 1][0] : 1, ny = i < 7 ? pts[i - 1][1] - pts[i + 1][1] : 0, l = hypot(nx, ny) || 1;
 c.fillStyle = "rgba(0,0,0,.45)";
-for (const s of [-1, 1]) c.beginPath(), c.arc(x - ny / l * r * .6 * s, yy + nx / l * r * .6 * s, r * .16, 0, 7), c.fill()
+for (const s of [-1, 1]) dot(c, x - ny / l * r * .6 * s, yy + nx / l * r * .6 * s, r * .16)
 }
 }, (c, y, p) => {
 const [L, w] = lSize(y);
 inLarva(c, p, () => {
 for (let i = 7; i >= 0; i--) {
 const u = i / 7, cy = -L / 2 + u * L, r = w * (.45 + .55 * sin(min(1, u * 1.3 + .15) * PI * .8)), x = sin(y.mv * 5 + i * .8) * w * .35 * i / 8;
-c.fillStyle = i % 2 ? "#d9d2c2" : "#c9c0ad", c.beginPath(), c.ellipse(x, cy, r, r * .8, 0, 0, 7), c.fill();
+c.fillStyle = i % 2 ? "#d9d2c2" : "#c9c0ad", dot(c, x, cy, r, r * .8);
 i % 2 || (c.strokeStyle = "rgba(70,60,45,.5)", c.lineWidth = .5, c.beginPath(), c.ellipse(x, cy, r * .95, r * .25, 0, PI * .1, PI * .9), c.stroke())
 }
 c.fillStyle = "#1d1914";
-for (const s of [-1, 1]) c.beginPath(), c.arc(s * w * .18, -L / 2 - w * .1, w * .13 + .3, 0, 7), c.fill()
+for (const s of [-1, 1]) dot(c, s * w * .18, -L / 2 - w * .1, w * .13 + .3)
 })
 }];
 // t = emerge time (0 = closed), k = pupation fade-in
@@ -222,7 +221,7 @@ for (let i = 1; i < 6; i++) c.beginPath(), c.ellipse(0, -ry + i * ry / 3, rx, ry
 c.restore()
 } else {
 t && (c.beginPath(), c.rect(-rx * 2, -ry * .45, rx * 4, ry * 3), c.clip());
-c.globalAlpha *= k, c.fillStyle = "#d8d2c4", c.beginPath(), c.ellipse(0, 0, rx * 1.05, ry * 1.08, 0, 0, 7), c.fill(), c.strokeStyle = "rgba(250,246,236,.85)", c.lineWidth = .35;
+c.globalAlpha *= k, c.fillStyle = "#d8d2c4", dot(c, 0, 0, rx * 1.05, ry * 1.08), c.strokeStyle = "rgba(250,246,236,.85)", c.lineWidth = .35;
 for (let i = 0; i < 16; i++) c.beginPath(), c.ellipse(0, (-ry + i * .618 % 1 * ry * 2) * .9, rx * 1.05, ry * .3, sin(i * 2.39) * .25, 0, PI * 1.4), c.stroke();
 t && (c.strokeStyle = "#9c9484", c.lineWidth = .6, zigPath(c, zig(-rx, -ry * .45, rx, -ry * .45, 6, ry * .08)), c.stroke())
 }
@@ -244,7 +243,7 @@ function drawShell(e) {
 const s = C.shell.get(e), p = C.pos.get(e), c = boxCx;
 c.save(), c.globalAlpha = min(1, (s.life - s.t) / 3);
 if ("husk" === s.k) drawPupa(c, s.o, p, 1.8);
-else c.translate(p.x, p.y), c.rotate(s.rot), "egg" === s.k ? (zigPath(c, s.poly), c.closePath(), c.clip(), eggShape(c, s.r), c.fillStyle = "rgba(0,0,0,.18)", c.beginPath(), c.ellipse(0, 0, s.r * .7, s.r * .5, 0, 0, 7), c.fill()) :
+else c.translate(p.x, p.y), c.rotate(s.rot), "egg" === s.k ? (zigPath(c, s.poly), c.closePath(), c.clip(), eggShape(c, s.r), c.fillStyle = "rgba(0,0,0,.18)", dot(c, 0, 0, s.r * .7, s.r * .5)) :
 (c.fillStyle = "#9b988e", c.beginPath(), c.moveTo(0, -s.s), c.lineTo(s.s * .8, s.s * .5), c.lineTo(-s.s * .6, s.s * .4), c.closePath(), c.fill());
 c.restore()
 }

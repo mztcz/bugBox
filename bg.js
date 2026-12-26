@@ -94,7 +94,6 @@ const bgDraw = (() => {
 const sqrt = Math.sqrt, acos = Math.acos;
 let LW = 400, LH = 260;
 const hex = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
-const mul = a => () => { a |= 0, a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
 const rr = (R, v) => Array.isArray(v) ? v[0] + R() * (v[1] - v[0]) : v, pick = (R, a) => a[floor(R() * a.length)];
 // pixel ground at density S (texture px per unit): fbm noise, stripes, voronoi cells
 function ground(g, p, R, S) {
@@ -131,7 +130,7 @@ g.beginPath(); for (let j = 0; j < 9; j++) { const a = pts[j], b = pts[(j + 1) %
 // placement with layers: shape s = [x, y, angle, half length, radius] (capsule); level = 1 + highest level of the shapes it overlaps, over L = not placed (returns 0).
 // k > 0: circles may share up to k of the smaller circle's area without counting as overlap
 const ends = ([x, y, a, h]) => [x - cos(a) * h, y - sin(a) * h, x + cos(a) * h, y + sin(a) * h],
-ptSeg = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1))); return hypot(px - ax - t * dx, py - ay - t * dy) },
+ptSeg = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); return hypot(px - ax - t * dx, py - ay - t * dy) },
 side = (ax, ay, bx, by, cx, cy) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax),
 segDist = (P, Q) => { const [a, b, c, d] = ends(P), [e, f, g, h] = ends(Q); return side(a, b, c, d, e, f) * side(a, b, c, d, g, h) < 0 && side(e, f, g, h, a, b) * side(e, f, g, h, c, d) < 0 ? 0 : min(ptSeg(a, b, e, f, g, h), ptSeg(c, d, e, f, g, h), ptSeg(e, f, a, b, c, d), ptSeg(g, h, a, b, c, d)) },
 lens = (d, a, b) => d >= a + b ? 0 : d <= abs(a - b) ? PI * min(a, b) ** 2 : a * a * acos((d * d + a * a - b * b) / (2 * d * a)) + b * b * acos((d * d + b * b - a * a) / (2 * d * b)) - .5 * sqrt((-d + a + b) * (d + a - b) * (d - a + b) * (d + a + b));
@@ -144,7 +143,7 @@ const LY = {
 grain(g,R,p){g.globalAlpha=p.a??1;for(let i=0;i<p.n;i++){g.fillStyle=pick(R,p.c),g.beginPath(),g.arc(R()*LW,R()*LH,rr(R,p.r),0,TAU),g.fill()}g.globalAlpha=1},
 spot(g,R,p){for(let i=0;i<p.n;i++){const x=R()*LW,y=R()*LH,r=rr(R,p.r),[a,b,c]=hex(p.c),gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${a},${b},${c},${p.a})`),gr.addColorStop(1,`rgba(${a},${b},${c},0)`),g.fillStyle=gr,g.fillRect(x-r,y-r,2*r,2*r)}},
 pebble(g,R,p){const A=[];for(let i=0;i<p.n;i++){const x=R()*LW,y=R()*LH,r=rr(R,p.r),e=p.e?rr(R,p.e):1+R()*.3,a=R()*TAU,c=col(R,p,i),seed=R()*1e9;if(p.lv&&!slot(A,[x,y,a,r*(e-1),r],p.lv))continue;
-  obj(g,(p.h??1)*r/4,s=>{const RR=mul(seed);g.save(),g.translate(x,y),g.rotate(a),blob(g,RR,r,e,p.k??.25),g.fillStyle=s||c,g.fill();
+  obj(g,(p.h??1)*r/4,s=>{const RR=seedRng(seed);g.save(),g.translate(x,y),g.rotate(a),blob(g,RR,r,e,p.k??.25),g.fillStyle=s||c,g.fill();
     if(!s){const hx=-r*.35,hy=-r*.4,ca=cos(-a),sa=sin(-a),gr=g.createRadialGradient(hx*ca-hy*sa,hx*sa+hy*ca,0,0,0,r*1.25);gr.addColorStop(0,"rgba(255,255,255,.26)"),gr.addColorStop(.6,"rgba(255,255,255,0)"),gr.addColorStop(1,"rgba(0,0,0,.28)"),g.fillStyle=gr,g.fill()}
     g.restore()})}},
 blade(g,R,p){for(let i=0;i<p.n;i++){const x=R()*LW,y=R()*LH,l=rr(R,p.l),w=rr(R,p.w),a=p.d==null?R()*TAU:p.d+(R()-.5)*p.s,b=(R()-.5)*.8,c=col(R,p,i),tx=x+cos(a)*l,ty=y+sin(a)*l,nx=-sin(a),ny=cos(a),mx=(x+tx)/2+nx*b*l*.35,my=(y+ty)/2+ny*b*l*.35;
@@ -164,7 +163,7 @@ fern(g,R,p){for(let i=0;i<p.n;i++){const x=R()*LW,y=R()*LH,l=rr(R,p.l),a=R()*TAU
     g.fillStyle=s||c;for(let t=.06;t<1;t+=.07*(1-t*.7)){const[u,v]=pt(t),z=l*.1*(1-t*.7);for(const sd of[-1,1]){g.save(),g.translate(u,v),g.rotate(sd*1.05),g.beginPath(),g.ellipse(z*.5,0,z*.55,z*.17,0,0,TAU),g.fill(),g.restore()}}g.restore()})}},
 cone(g,R,p){for(let i=0;i<p.n;i++){const x=R()*LW,y=R()*LH,s=rr(R,p.s),a=R()*TAU;obj(g,2.4,sh=>{g.save(),g.translate(x,y),g.rotate(a),g.fillStyle=sh||"#5a3a20",g.beginPath(),g.ellipse(0,0,s/2,s*.28,0,0,TAU),g.fill();
   if(!sh)for(let u=-s*.42;u<s*.42;u+=s*.09)for(let v=-1;v<=1;v++){const ww=s*.28*sqrt(max(0,1-(2*u/s)**2));g.fillStyle=(v+floor(u))%2?"#7a5430":"#6a4626",g.strokeStyle="rgba(30,16,6,.6)",g.lineWidth=.4,g.beginPath(),g.ellipse(u,v*ww*.55,s*.06,ww*.3,0,0,TAU),g.fill(),g.stroke()}g.restore()})}},
-puddle(g,R,p){const A=[];for(let i=0;i<p.n;i++){const x=R()*LW,y=R()*LH,r=rr(R,p.r),seed=R()*1e9;if(p.lv&&!slot(A,[x,y,0,r*.4,r+2],p.lv))continue;g.save(),g.translate(x,y);blob(g,mul(seed),r,1.4,.35);g.strokeStyle="rgba(0,0,0,.28)",g.lineWidth=4,g.stroke();
+puddle(g,R,p){const A=[];for(let i=0;i<p.n;i++){const x=R()*LW,y=R()*LH,r=rr(R,p.r),seed=R()*1e9;if(p.lv&&!slot(A,[x,y,0,r*.4,r+2],p.lv))continue;g.save(),g.translate(x,y);blob(g,seedRng(seed),r,1.4,.35);g.strokeStyle="rgba(0,0,0,.28)",g.lineWidth=4,g.stroke();
   const gr=g.createRadialGradient(-r*.3,-r*.3,0,0,0,r*1.4);gr.addColorStop(0,p.c[0]),gr.addColorStop(1,p.c[1]),g.fillStyle=gr,g.fill();p.nh||(g.strokeStyle="rgba(220,230,235,.22)",g.lineWidth=1.2,g.beginPath(),g.ellipse(-r*.2,-r*.3,r*.5,r*.12,-.3,0,TAU),g.stroke());g.restore()}},
 crack(g,R,p){g.lineCap=g.lineJoin="round";const walk=(x,y,a,n,w,dpt)=>{const pts=[[x,y]];for(let k=0;k<n;k++){a+=(R()-.5)*.9;x+=cos(a)*rr(R,[4,8]),y+=sin(a)*rr(R,[4,8]),pts.push([x,y]);dpt<2&&R()<.12&&walk(x,y,a+(R()<.5?1:-1)*rr(R,[.6,1.2]),floor(n*.4),w*.6,dpt+1)}
   for(const[c,o,lw]of[["rgba(255,255,255,.12)",.7,w*.6],[p.c,0,w]]){g.strokeStyle=c,g.lineWidth=lw,g.beginPath(),pts.forEach(([u,v],i)=>i?g.lineTo(u+o,v+o):g.moveTo(u+o,v+o)),g.stroke()}};
@@ -213,13 +212,13 @@ shard(g,R,p){for(let i=0;i<p.n;i++){const cx=R()*LW,cy=R()*LH,m=floor(rr(R,p.m))
   s||(g.fillStyle="rgba(255,255,255,.35)",g.beginPath(),g.moveTo(0,-w/2),g.lineTo(l*.8,-w/2),g.lineTo(l,0),g.lineTo(0,0),g.closePath(),g.fill(),g.strokeStyle="rgba(255,255,255,.5)",g.lineWidth=.5,g.beginPath(),g.moveTo(0,0),g.lineTo(l,0),g.stroke());g.restore()})}}},
 tuft(g,R,p){g.lineCap="round";for(let i=0;i<p.n;i++){const x=R()*LW,y=R()*LH;for(let k=0;k<p.m;k++){const a=R()*TAU,l=rr(R,p.l),c=pick(R,p.c),tx=x+cos(a)*l,ty=y+sin(a)*l,b=(R()-.5)*3;
   obj(g,1.5,s=>{g.strokeStyle=s||c,g.lineWidth=p.w,g.beginPath(),g.moveTo(x,y),g.quadraticCurveTo((x+tx)/2+b,(y+ty)/2,tx,ty),g.stroke()})}}},
-lily(g,R,p){const A=[];for(let i=0;i<40;i++){const x=R()*LW,y=R()*LH,r=rr(R,[150,210]),a=R()*TAU,w=rr(R,[20,30])*PI/180,c=pick(R,p.c);if(!slot(A,[x,y,0,0,r],1,.33))continue;
+lily(g,R,p){const A=[];for(let i=0;i<40;i++){const x=R()*LW,y=R()*LH,r=rr(R,[150,210]),a=R()*TAU,w=rr(R,[20,30])*DEG,c=pick(R,p.c);if(!slot(A,[x,y,0,0,r],1,.33))continue;
   obj(g,3,s=>{g.save(),g.beginPath(),g.moveTo(x,y),g.arc(x,y,r,a+w/2,a-w/2+TAU),g.closePath(),g.fillStyle=s||c,g.fill();if(!s){const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,"rgba(255,255,255,.08)"),gr.addColorStop(1,"rgba(0,0,0,.25)"),g.fillStyle=gr,g.fill(),g.clip(),g.lineCap="round";
     for(let k=0;k<18;k++){const b=a+w/2+(k+.5)/18*(TAU-w);for(const[sc,o,lw]of[["rgba(10,30,6,.35)",1.2,2.2],["rgba(180,220,120,.28)",0,1.3]])g.strokeStyle=sc,g.lineWidth=lw,g.beginPath(),g.moveTo(x+o,y+o),g.lineTo(x+cos(b)*r+o,y+sin(b)*r+o),g.stroke()}}g.restore()})}}
 };
 // draws BG_ENV[e] over W × H game px; layer counts n scale with the area (C: also / z², × cm); veins and web (with cx) keep their count
 return (g, e, c, seed, W, H) => {
-const [def, ls, zz] = BG_ENV[e], z = c ? abs(zz) : 1, R = mul(seed), k = W * H / 104e3 / z / z;
+const [def, ls, zz] = BG_ENV[e], z = c ? abs(zz) : 1, R = seedRng(seed), k = W * H / 104e3 / z / z;
 g.save(), g.scale(z, z), LW = W / z, LH = H / z, ground(g, def, R, z);
 for (const [n, p] of ls) LY[n](g, R, p.n && p.cx == null ? { ...p, n: floor(p.n * k * (c && p.cm || 1) + R()) } : p);
 g.restore()
@@ -235,7 +234,7 @@ const key = [bgE, bgC, bgS, boxLW, boxLH, boxB].join();
 if (key !== bgKey) {
 if (bgWait) return 0;
 bgKey = key;
-const dpr = (window.devicePixelRatio || 1) * boxB, g = bgCv.getContext("2d");
+const dpr = pxRatio() * boxB, g = bgCv.getContext("2d");
 bgCv.width = max(1, round(boxLW * dpr)), bgCv.height = max(1, round(boxLH * dpr)), g.setTransform(dpr, 0, 0, dpr, 0, 0);
 bgDraw(g, bgE, bgC, bgS, boxLW, boxLH);
 g.strokeStyle = "rgba(0,0,0,.45)", g.lineWidth = 2, g.strokeRect(1, 1, boxLW - 2, boxLH - 2)

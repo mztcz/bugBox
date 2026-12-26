@@ -13,21 +13,22 @@ const newDir = (e, a = TAU / 3) => C.vel.get(e).wanderAngle = C.pos.get(e).dir +
 // when the victim sees the biter; dodgeAgi trilobit1 [base, × AGI difference, max]; dodgeMax with Learn; prep AGI bite delay ms; fov PER full view angle °; sight PER view range px;
 // walkK / turnK speed × (1 − k · (CON + ARM − 2) / 38); smart PER chance: revenge turn 1 − smart, weakest-attacker switch smart; smartInt trilobit1 PER gate
 // (revenge below, switch from); hunt PER hunt tier limits; kickArm Kick Back uses (CON + ARM) / 2 instead of CON; honey Honey Drop HP; shelter Bark Shelter HP/s
-const RULES = {
-trilobit1: { hp: [12, 120], dmg: [1, 10], armMax: .75, arm: [0, 5], armK: null, crit: null, critK: 1, dodge: null, dodgePer: null, dodgeSee: 0, dodgeAgi: [.12, .02, .25], dodgeMax: .5,
-prep: [2000, 1000], fov: [90, 94.5], sight: [75, 300], walkK: 0, turnK: 0, smart: null, smartInt: 5, hunt: [3, 6, 8], kickArm: 0, honey: 5, shelter: 1 },
-trilobit2: {
-hp: [71.82, 159.6], dmg: [10.22, 21.15], armMax: .75, arm: null, armK: [2.61, 10, 0.738], // DOČASNÉ (temporary)
+// RULES_ALL = the same in all fight rules
+const RULES_ALL = { armMax: .75, dodgeMax: .5, hunt: [3, 6, 8] }, RULES = {
+trilobit1: { ...RULES_ALL, hp: [12, 120], dmg: [1, 10], arm: [0, 5], armK: null, crit: null, critK: 1, dodge: null, dodgePer: null, dodgeSee: 0, dodgeAgi: [.12, .02, .25],
+prep: [2000, 1000], fov: [90, 94.5], sight: [75, 300], walkK: 0, turnK: 0, smart: null, smartInt: 5, kickArm: 0, honey: 5, shelter: 1 },
+trilobit2: { ...RULES_ALL,
+hp: [71.82, 159.6], dmg: [10.22, 21.15], arm: null, armK: [2.61, 10, 0.738], // DOČASNÉ (temporary)
 crit: [0.2183, 0.4477], critK: 1.5, // DOČASNÉ (temporary); crit ignores armor: PLATÍ (final)
-dodge: [0, 0.6004], dodgePer: [0.2037, 0.5462], dodgeW: .5, dodgeSee: 1, dodgeAgi: null, dodgeMax: .5, // DOČASNÉ (temporary)
-prep: [1498, 857.4], fov: [76, 190], sight: [75, 300], walkK: .245, turnK: .198, smart: [0, 1], smartInt: 5, hunt: [3, 6, 8], // DOČASNÉ (temporary)
+dodge: [0, 0.6004], dodgePer: [0.2037, 0.5462], dodgeW: .5, dodgeSee: 1, dodgeAgi: null, // DOČASNÉ (temporary)
+prep: [1498, 857.4], fov: [76, 190], sight: [75, 300], walkK: .245, turnK: .198, smart: [0, 1], // DOČASNÉ (temporary)
 kickArm: 1, // PLATÍ (final)
 honey: 13, shelter: 2.5 }, // DOČASNÉ (temporary)
-trilobit3: {
-hp: [71.82, 159.6], dmg: [10.22, 21.15], armMax: .75, arm: null, armK: [3.7, 24, 0.738], // DOČASNÉ (temporary)
+trilobit3: { ...RULES_ALL,
+hp: [71.82, 159.6], dmg: [10.22, 21.15], arm: null, armK: [3.7, 24, 0.738], // DOČASNÉ (temporary)
 crit: [0.16, 0.38], critK: 1.5, // DOČASNÉ (temporary); crit ignores armor: PLATÍ (final)
-dodge: [0, 0.85], dodgePer: [0.1, 0.25], dodgeW: .8, dodgeSee: 1, dodgeAgi: null, dodgeMax: .5, // DOČASNÉ (temporary)
-prep: [1498, 900], fov: [76, 140], sight: [75, 200], walkK: .1, turnK: .08, smart: [0, 1], smartInt: 5, hunt: [3, 6, 8], // DOČASNÉ (temporary)
+dodge: [0, 0.85], dodgePer: [0.1, 0.25], dodgeW: .8, dodgeSee: 1, dodgeAgi: null, // DOČASNÉ (temporary)
+prep: [1498, 900], fov: [76, 140], sight: [75, 200], walkK: .1, turnK: .08, smart: [0, 1], // DOČASNÉ (temporary)
 kickArm: 1, // PLATÍ (final)
 honey: 13, shelter: 2.5 } // DOČASNÉ (temporary)
 };
@@ -83,7 +84,7 @@ return v.tw = null, abs(d) <= step ? (p.dir = norm(want), v.tk = 0, !0) : (p.dir
 }
 function norm(a) { a %= TAU; return a > PI ? a - TAU : a < -PI ? a + TAU : a }
 function hidpi(canvas, w, h) {
-const dpr = window.devicePixelRatio || 1;
+const dpr = pxRatio();
 canvas.width = round(w * dpr), canvas.height = round(h * dpr), canvas.style.width = w + "px", canvas.style.height = h + "px";
 const ctx = canvas.getContext("2d");
 return ctx.setTransform(dpr, 0, 0, dpr, 0, 0), ctx

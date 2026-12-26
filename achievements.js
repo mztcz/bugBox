@@ -13,7 +13,6 @@ run.hall = Object.fromEntries(Object.keys(HALL).flatMap(k => keys.includes(k) ? 
 },
 // titles bug src wins (st = its match numbers, only after a fight); a tie keeps the holder
 hallAdd = (src, st) => {
-if (src.decoy) return;
 const n = { b: fxOff({ ...src }), st }, keys = Object.keys(HALL).filter(k => hallVal(k, n) > (run.hall[k] ? hallVal(k, run.hall[k]) : 0));
 keys.length && hallPut(src, st, keys)
 },

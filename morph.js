@@ -22,7 +22,9 @@ rove: [1, [[.2, -.35], [.2, -.85], [-.2, -.95]], (u, w) => .6 * w * pow(1 - u, .
 cyclo: [1.35, [[.3, -.3], [.4, -.95], [-.02, -1.15]], (u, w) => .65 * w * (1 - .6 * u), S => tRow(4 + floor(S / 4), .25, .85, .05)],
 molar: [.9, [[.3, -.2], [.3, -.55], [.05, -.7]], (u, w) => .7 * w * (1 - .3 * u), () => [[.6, .1], [.8, .1]]]
 };
-const MAND_KEYS = Object.keys(MAND), MAND_LABEL = Object.fromEntries(MAND_KEYS.map(k => [k, k[0].toUpperCase() + k.slice(1)]));
+// key → key with a capital first letter
+const capLabels = keys => Object.fromEntries(keys.map(k => [k, k[0].toUpperCase() + k.slice(1)]));
+const MAND_KEYS = Object.keys(MAND), MAND_LABEL = capLabels(MAND_KEYS);
 const MORPH_FREE = { bodySegments: [1, 3], segmentGradient: [1, 5] };
 const MORPH_STAT = { bodyLength: [16, 29], bodyWidth: [2, 11], headSize: [2, 6], legLen: [5, 14], headGearSize: [0, 9] };
 const MORPH_RANGE = { ...MORPH_FREE, ...MORPH_STAT };
@@ -42,7 +44,7 @@ const r = random();
 if (r < 1 / 3) return va;
 if (r < 2 / 3) return vb;
 const rest = all && va === vb ? pool : pool.filter(v => v !== va && v !== vb);
-return rest.length ? rest[ri(rest.length)] : va
+return rest.length ? rnd(rest) : va
 }
 function mixMorph(a, b) {
 const ma = ensureMorph(a), mb = ensureMorph(b), m = {};
@@ -59,18 +61,18 @@ g === 4 && (i = segs - 1 - s, g = 2), g === 5 && (i = segs - 1 - s, g = 1);
 let sc = 1;
 return g === 1 ? sc = 1 - .24 * i : g === 2 && (sc = 1 - .12 * i), max(sc, .1)
 }
-const hsl3 = (h, s, l) => `hsl(${h},${s}%,${l}%)`;
+const hsl3 = (h, l) => `hsl(${h},62%,${l}%)`;
 const SHADE = [null, { gear: 0, body: 2 }, { gear: 9, body: 9 }, null];
 const NEON_BG = "#0a0809";
 function bulgeGrad(t, gx, gy, r, hue, vol) {
-if (vol < .05) return hsl3(hue, 62, 38);
+if (vol < .05) return hsl3(hue, 38);
 const sp = vol * 3.6, dk = max(38 - sp, 6), g = t.createRadialGradient(gx, gy, r * .04, gx, gy, r * 1.05);
-return g.addColorStop(0, hsl3(hue, 62, min(38 + sp, 72))), g.addColorStop(.45, hsl3(hue, 62, 38)),
-g.addColorStop(.8, hsl3(hue, 62, (38 + dk) / 2)), g.addColorStop(1, hsl3(hue, 62, dk)), g
+return g.addColorStop(0, hsl3(hue, min(38 + sp, 72))), g.addColorStop(.45, hsl3(hue, 38)),
+g.addColorStop(.8, hsl3(hue, (38 + dk) / 2)), g.addColorStop(1, hsl3(hue, dk)), g
 }
 function strokeShades(hue, vol) {
-return vol < .05 ? { base: hsl3(hue, 62, 38), over: null } :
-{ base: hsl3(hue, 62, max(38 - 2 * vol, 8)), over: hsl3(hue, 62, min(38 + 1.6 * vol, 55)) }
+return vol < .05 ? { base: hsl3(hue, 38), over: null } :
+{ base: hsl3(hue, max(38 - 2 * vol, 8)), over: hsl3(hue, min(38 + 1.6 * vol, 55)) }
 }
 function hexPath(t, cy, rx, ry) {
 t.beginPath();
@@ -119,7 +121,7 @@ spiny: () => ({ p: STD, x: (t, P, s, L) => {
 const [x, y] = P[3], dx = x - P[2][0], dy = y - P[2][1], l = hypot(dx, dy) || 1, ux = dx / l * L * .07, uy = dy / l * L * .07, vx = dy / l * L * .06, vy = dx / l * L * .06;
 LW(t, .55), teeth(t, P[1], P[2], s, 3, L * .1, .5), teeth(t, P[0], P[1], -s, 1, L * .08, .5), pl(t, [[x, y], [x + ux + vx, y + uy - vy]], .5), pl(t, [[x, y], [x + ux - vx, y + uy + vy]], .5) } }),
 strider: i => ({ p: i === 1 ? [[0, 0], [.25, -.1], [.4, -.3], [.45, -.45]] : i === 2 ? [[0, 0], [.6, -.05], [1.3, .05], [1.9, .2]] : [[0, 0], [.5, .15], [1.1, .55], [1.6, 1]], w: [.7, .6, .55] })
-}, LEG_KEYS = Object.keys(LEG), LEG_LABEL = Object.fromEntries(LEG_KEYS.map(k => [k, k[0].toUpperCase() + k.slice(1)])), LEG_TU = { runner: [1.9, 1], digger: [1.15, 1.4] };
+}, LEG_KEYS = Object.keys(LEG), LEG_LABEL = capLabels(LEG_KEYS), LEG_TU = { runner: [1.9, 1], digger: [1.15, 1.4] };
 // cfg.tuck 0–1 = all legs fold at once, 1–2 = they unfold one after another from the front; fold 0–1 of leg n (0–5): each takes half of the time
 const tuckOf = (q = 0, n) => q > 1 ? clamp(1 - (q - 1 - n / 10) * 2, 0, 1) : q;
 // legs pulled under the body (k 0–1): segments keep their length and turn at the joints; the first one towards the body end (front pair: towards the head), the next ones back under the body
@@ -129,7 +131,7 @@ function foldLeg(type, p, i, k) {
 const [f, n] = FOLD[type] || [25, 145];
 let x = 0, y = 0;
 return p.map((q, j) => {
-if (j) { const dx = q[0] - p[j - 1][0], dy = q[1] - p[j - 1][1], l = hypot(dx, dy), a = atan2(dy, dx), b = a + k * norm((i > 1 ? 1 : -1) * (f + (j > 1 ? n : 0) + (j > 2 ? 10 : 0)) * PI / 180 - a); x += l * cos(b), y += l * sin(b) }
+if (j) { const dx = q[0] - p[j - 1][0], dy = q[1] - p[j - 1][1], l = hypot(dx, dy), a = atan2(dy, dx), b = a + k * norm((i > 1 ? 1 : -1) * (f + (j > 1 ? n : 0) + (j > 2 ? 10 : 0)) * DEG - a); x += l * cos(b), y += l * sin(b) }
 return [x, y]
 })
 }
@@ -145,12 +147,12 @@ t.lineWidth = lw, g.x && g.x(t, P, s, L, nl), t.lineWidth = lw / tw
 function renderMorphParts(t, cfg, wp, sh, nl, so) {
 const bl = cfg.bodyLength, [be, segLen, y0] = bodyEnd(cfg), h0 = cfg.headSize - bl / 2, A = be - h0, still = wp === null, L = cfg.legLen, hx = cfg.bodyWidth / 2;
 t.lineWidth = nl ? .9 : .8, t.lineCap = t.lineJoin = nl ? "miter" : "round";
-sh && (t.strokeStyle = hsl3(sh.hue, 62, 38));
+sh && (t.strokeStyle = hsl3(sh.hue, 38));
 for (let i = 1; i <= 3; i++) {
 const ly = h0 + A * (LEG_F + (1 - LEG_F - LEG_R) * (i - 1) / 2), m = i - 2,
 ph = gait ? (i % 2 ? 0 : PI) : i, sw = still ? 0 : min(L * .28 * (m ? 1.35 : .6), bl * .12), c = m * .15 * L;
 // spider walk, saved here, to be used in the future with 4th leg pair:
-// fan = [55, 25, 0][i - 1] * PI / 180; rotate each leg point (dx, dy) around the root (a, ly) towards the head
+// fan = [55, 25, 0][i - 1] * DEG; rotate each leg point (dx, dy) around the root (a, ly) towards the head
 // by s * fan before adding the swing: dx' = dx * cos(fan) + s * dy * sin(fan), dy' = dy * cos(fan) - s * dx * sin(fan)
 for (const s of [-1, 1]) {
 const j = s > 0 ? 1 : 0, x = (cfg.legW ? cfg.legW[j] : wp) + ph, lf = still ? 0 : max(0, s * cos(x));
@@ -246,7 +248,7 @@ let c = -1, o = 0;
 while (c < 1.6 && vis(c + .02).every(([x]) => x >= -.1 * Lv)) c += .02;
 // opening stops early when a visible point near the head (closer than hs + 2 px) turns past the head side zone
 const r = c - PI / 30, mx = 2 * PI / 9, sa = th => max(0, ...vis(th).filter(p => hypot(...p) < hs + 2).map(([x, y]) => atan2(x, -y))),
-lim = max(({ pliers: 110, saw: 90 }[mt] ?? 120) * PI / 180, sa(r) + PI / 90);
+lim = max(({ pliers: 110, saw: 90 }[mt] ?? 120) * DEG, sa(r) + PI / 90);
 while (o < mx - 1e-9 && sa(r - min(mx, o + .02)) <= lim) o = min(mx, o + .02);
 return [c, r - o]
 })
@@ -256,13 +258,13 @@ const mandXm = hs => memo("x" + hs, () => max(...MAND_KEYS.map(t => max(...mandV
 // jaw = [wind-up progress 0–1, biteT ms]: walk = 33 % open, wind-up opens fully, bite: shut in 60 ms, hold to 300 ms, back to walk at 500 ms
 function mandTheta(mt, S, hs, e, [p, bt] = [0, 0]) {
 const [c, o] = mandPose(mt, S, hs, e), W = lerp(c, o, .33), u = 500 - bt;
-return p = clamp(p, 0, 1), bt > 0 ? u < 60 ? lerp(o, c, u / 60) : u < 300 ? c : lerp(c, W, (u - 300) / 200) : lerp(W, o, p * p * (3 - 2 * p))
+return p = clamp(p, 0, 1), bt > 0 ? u < 60 ? lerp(o, c, u / 60) : u < 300 ? c : lerp(c, W, (u - 300) / 200) : lerp(W, o, ease(p))
 }
 // body shift along the bug (+ back), the feet stay, the leg roots follow the body: wind-up slowly back to 14/3 px, its last 83 ms (left) lunge to LUNGE px in front of the legs,
 // the jaws shut there (60 ms), 100 ms after the bite the body goes back to its place in 200 ms
 // LUNGE = also the hit recoil of the bitten bug (render.js), so both move together
 const LUNGE = 3;
-const pullOf = ([p, bt, left = 1 / 0]) => (p = clamp(p, 0, 1), lerp(-LUNGE, 14 / 3 * p * p * (3 - 2 * p), bt > 0 ? clamp((400 - bt) / 200, 0, 1) : clamp(left / 83, 0, 1)));
+const pullOf = ([p, bt, left = 1 / 0]) => (p = clamp(p, 0, 1), lerp(-LUNGE, 14 / 3 * ease(p), bt > 0 ? clamp((400 - bt) / 200, 0, 1) : clamp(left / 83, 0, 1)));
 const gearAt = (gk, f) => { const T = GEAR[gk], i = min(1, floor(f)), k = f - i, o = {}; for (const q in T[i]) o[q] = lerp(T[i][q], T[i + 1][q], k); return o };
 // one head gear on one side (s = 1 right, −1 left) through a pen; G = 4 px base size, m and D grow with PER, xm = mandible zone
 function gearSide(pn, gk, f, hy, hs, xm, str, s) {
@@ -273,7 +275,7 @@ return pn.bez(...[[.95 * hs, hy - .3 * hs], [X, hy - .3 * hs - .2 * p], [X, ty],
 }
 if (gk === "antb") { const g = gearAt(gk, f), A = [.3 * hs + G * (g.spread - .3), hy - .8 * hs - .4 * G]; return pn.line([[.3 * hs, hy - .8 * hs], A, [A[0] - G * g.len, A[1] + 2 * G * g.len]].map(M)) }
 // eyes slide back along the head side (30° at STR 1 to 31.5° at STR 20) and 0–25 % farther out with STR
-if (gk === "eyes") { const g = gearAt(gk, f), dx = hs * g.spread, dy = hs * g.fwd, a = atan2(dx, dy) + (30 + 1.5 * q) * PI / 180, d = hypot(dx, dy) * (1 + .25 * q); return pn.eye(M([d * sin(a), hy - d * cos(a)]), G * g.sizeMult * m) }
+if (gk === "eyes") { const g = gearAt(gk, f), dx = hs * g.spread, dy = hs * g.fwd, a = atan2(dx, dy) + (30 + 1.5 * q) * DEG, d = hypot(dx, dy) * (1 + .25 * q); return pn.eye(M([d * sin(a), hy - d * cos(a)]), G * g.sizeMult * m) }
 if (gk === "stalk") { const r0 = [.9 * hs, hy - .35 * hs], dx = (max(hs + G * m, xm + 1.5 + .42 * G + D) - r0[0]) / 2, X = M([r0[0] + dx, r0[1] - .35 * dx]); return pn.line([M(r0), X]), pn.dot(...X, .42 * G, 1) }
 // antennae: root R on the head side → elbow E outside the mandibles → flagellum F forward and out
 const ex = gk === "ant" ? max(hs + G * (gearAt(gk, f).spread - 1), xm + 1.5 + D) : max(hs + .3 * G, xm + 1.5 + D), E = M([ex, ey]), Lf = 1.1 * G * m + 1.5,

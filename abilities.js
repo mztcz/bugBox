@@ -1,6 +1,6 @@
 const bugLen = b => b ? ensureMorph(b).bodyLength : 22;
 const callRadius = b => bugLen(b) * 7, loudRadius = b => bugLen(b) * 3, tauntRadius = loudRadius, dashRange = b => bugLen(b) * 7, flankRange = b => bugLen(b) * 2, flankEnd = cb => { cb.flankA = 0, cb.cd.flanking = ABILITIES.flanking.cd };
-const GRAB_HOLD_MS = 2500, FRONT_CONE = 20 * PI / 180, KB_DAMP = .72;
+const GRAB_HOLD_MS = 2500, FRONT_CONE = 20 * DEG, KB_DAMP = .72;
 const ABILITIES = {};
 [
 ["dash", "Dash", "agi", 5e3, 2000, `Leaps at 8x walking speed for up to {d}s at a target between biting reach and 7 body lengths away, and bites the instant it arrives, skipping the wind-up.`],
@@ -45,7 +45,7 @@ const ABIL_MAX = 4, ABIL_INHERIT_ONE = .5, ABIL_INHERIT_BOTH = .75;
 const ABIL_ROLL_CHANCE = [.25, .2, .1, .05, 0];
 const ABIL_BY_STAT = {};
 SK.forEach(k => ABIL_BY_STAT[k] = ABIL_IDS.filter(id => ABILITIES[id].stat === k));
-const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
+const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = ri(i + 1); [a[i], a[j]] = [a[j], a[i]] } return a };
 const bitePrepOf = (b, k = 1) => statLin(b, "agi", ...rules.prep) * k + rf(-125, 125),
 biteDone = (e, b, t, k = 1, cb = C.combat.get(e)) => (SFX.bite(t), C.walk.get(e).biteT = 500, cb.bitePrep = cb.bitePrepMax = bitePrepOf(b, k * cb.prepK), cb.prepK = 1);
 // bite reach: half body + 2 × head + half of the mandible length outside the head (all types reach as far as Sickle)
@@ -134,7 +134,7 @@ sp > 0 && (hpHit(cb, sp, tcb), abilShow(tcb, "spikes"), spawnDmgPop(p, sp, atkTe
 function dieCheck(cb, b, p, kcb) {
 if (cb.curHp > 0 || hasAbil(b, "phoenix") && !cb.phoenixUsed && !cb.muted) return;
 cb.dead = !0, cb.curHp = 0, cb.fakeT = 0, SFX.die(), hasAbil(b, "alarm") && (cb.alarmT = ABILITIES.alarm.dur), kcb.killsThis = (kcb.killsThis || 0) + 1, kcb.memT = 0, kcb.searchPhase = 0;
-groundMarks.push({ x: p.x, y: p.y, hue: b.hue, t: 1 })
+ecsSpawn({ mark: { hue: b.hue, t: 1 }, pos: { x: p.x, y: p.y, dir: 0 } })
 }
 const COMBAT_DEFAULTS = {
 dead: !1, killsThis: 0,
@@ -162,13 +162,9 @@ for (const k of abilOrder(b)) {
 if (out.length >= ABIL_MAX) break;
 if (used.has(k) || !(random() < (ABIL_ROLL_CHANCE[out.length] || 0))) continue;
 const pool = ABIL_BY_STAT[k].filter(id => !out.includes(id));
-pool.length && (out.push(pool[ri(pool.length)]), used.add(k))
+pool.length && (out.push(rnd(pool)), used.add(k))
 }
 return out
-}
-function assignBirthAbilities(b) {
-const out = (b.abilities || []).slice(0, ABIL_MAX);
-return rollAbilities(b, out, new Set(out.map(id => ABILITIES[id].stat)))
 }
 function inheritAbilities(child, a, b) {
 const pa = a.abilities || [], pb = b.abilities || [], out = [], used = new Set();

@@ -62,12 +62,12 @@ return o
 function cardRow(d, bugs, fn) {
 const row = document.createElement("div");
 row.style = "display:flex;flex-wrap:wrap;gap:8px;justify-content:center", d.appendChild(row);
-bugs.forEach(b => { const c = makeBugCard({ name: b.name, line3: "", statsObj: b, abilB: b, dead: !1, showHp: !1, imgId: "pk-ph-" + b.id, img: b, style: "width:150px" }); fn && (c.onclick = () => fn(b)), row.appendChild(c) });
+bugs.forEach(b => { const c = makeBugCard({ b, line3: "", imgId: "pk-ph-" + b.id, style: "width:150px" }); fn && (c.onclick = () => fn(b)), row.appendChild(c) });
 return d
 }
 // Arena Ticket: two strangers of a random open tier fight 1v1, the picked one wins = payout
 function openBet(pay) {
-const T = ri(tierMax + 1), pair = [0, 1].map(() => makeBug({ ...genStats(T), hue: 20 * ri(18) })), d = cardRow(popup(`BET: TAP THE WINNER (WIN $${pay})`), pair, b => (d.remove(), leaveFight(), fightMode = 1, fightTeam = [b], startFight(null, T, pair.filter(x => x !== b), pay)))
+const T = ri(tierMax + 1), pair = [0, 1].map(() => makeBug(genStats(T))), d = cardRow(popup(`BET: TAP THE WINNER (WIN $${pay})`), pair, b => (d.remove(), leaveFight(), fightMode = 1, fightTeam = [b], startFight(null, T, pair.filter(x => x !== b), pay)))
 }
 let shopPool = [],
 shopCart = [],
@@ -108,14 +108,9 @@ on && !itemMax(i) && (div.lastChild.onclick = () => buyItem(i, div)), g.appendCh
 }), updateShopFooter(), armOverWatch();
 shopPool[shopTab].forEach((item, i) => {
 const div = makeBugCard({
-name: item.name,
+b: item,
 line3: `<span class="c-money">$${item.cost}</span>`,
-statsObj: item,
-abilB: item,
-dead: !1,
-showHp: !1,
 imgId: "sh-ph-" + i,
-img: item,
 imgW: 52,
 imgH: 52
 });

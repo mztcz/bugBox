@@ -15,7 +15,7 @@ shake();
 ecsQuery("bug", "pos", "combat").forEach(e => {
 const cb = C.combat.get(e), t = C.walk.get(e), p = C.pos.get(e);
 if (cb.dead) return;
-combatState && (achieve("scare"), achStep("scared", [5], "scared"), achieve({ 5: "scare5x", 10: "terrify", 15: "ptsd" }[cb.scares = (cb.scares || 0) + 1]));
+achieve("scare"), achStep("scared", [5], "scared"), achieve({ 5: "scare5x", 10: "terrify", 15: "ptsd" }[cb.scares = (cb.scares || 0) + 1]);
 const cx = p.x < boxLW / 4 ? 0 : p.x > boxLW * .75 ? boxLW : null, cy = p.y < boxLH / 4 ? 0 : p.y > boxLH * .75 ? boxLH : null, k = cx != null && cy != null ? ri(3) : 0,
 c = k && { x: k > 1 ? boxLW - cx : cx, y: k > 1 ? cy : boxLH - cy, j: 0 };
 flee(e, c ? atan2(c.y - p.y, c.x - p.x) : (floor(atan2(p.y - boxLH / 2, p.x - boxLW / 2) / HALF_PI) + random()) * HALF_PI, 1, c), cb.stunT = 0, t.seekX = boxLW / 2 + rf(-30, 30), t.seekY = boxLH / 2 + rf(-30, 30)
@@ -29,6 +29,7 @@ const ACTION_KEYS = ["flyT", "airT", "dashT", "spinRemain", "dashHitPend",
 const clearActionState = cb => ACTION_KEYS.forEach(k => cb[k] = COMBAT_DEFAULTS[k]);
 // a started wind-up that does not go on (target gone) is held BITE_HOLD ms, then goes back at 3× the wind-up speed; holdT = ms since its last progress
 const BITE_HOLD = 4e3;
+const COUNTDOWNS = ["stunT", "loudT", "tauntT", "scutT", "clampT", "abT", "backflipT", "dashT", "airT"];
 function tickTimers(cb, p, dt) {
 cb.bitePrep < cb.bitePrepMax && (cb.holdT += dt) > BITE_HOLD && (cb.bitePrep = min(cb.bitePrepMax, cb.bitePrep + 3 * dt));
 const ticks = dt / COMBAT_STEP_MS;
@@ -42,16 +43,8 @@ const st = cb.kbX || cb.kbY ? cb.spinRemain * (1 - damp) : cb.spinRemain;
 p.dir += cb.spinDir * st, cb.spinRemain -= st;
 }
 for (const k in cb.cd) cb.cd[k] -= dt;
-cb.stunT > 0 && (cb.stunT -= dt);
-cb.loudT > 0 && (cb.loudT -= dt);
-cb.tauntT > 0 && (cb.tauntT -= dt);
-cb.scutT > 0 && (cb.scutT -= dt);
-cb.clampT > 0 && (cb.clampT -= dt);
-cb.abT > 0 && (cb.abT -= dt);
+for (const k of COUNTDOWNS) cb[k] > 0 && (cb[k] -= dt);
 cb.callT > 0 && (cb.callT -= dt, cb.callCry && (cb.callX = p.x, cb.callY = p.y));
-cb.backflipT > 0 && (cb.backflipT -= dt);
-cb.dashT > 0 && (cb.dashT -= dt);
-cb.airT > 0 && (cb.airT -= dt);
 cb.grabTimeLeft > 0 && (cb.grabTimeLeft = max(0, cb.grabTimeLeft - dt));
 if (cb.flyT > 0) {
 const f = min(cb.flyT, dt / cb.airMs);
@@ -98,7 +91,7 @@ if (!gcb || gcb.dead || gcb.grabbedBy !== e || cb.grabDragLeft <= 0 || (cb.grabT
 if (gcb && gcb.grabbedBy === e) { gcb.grabbedBy = -1; gcb.stunT = 0 }
 cb.grabTarget = -1; cb.grabDragLeft = 0; cb.grabTimeLeft = 0;
 } else {
-const step = spd * .5 * dt / 1e3;
+const step = spd * .5 * dtS;
 cb.imX -= cb.grabDx * step, cb.imY -= cb.grabDy * step;
 gcb.imX -= cb.grabDx * step, gcb.imY -= cb.grabDy * step;
 cb.grabDragLeft -= step;
@@ -138,9 +131,8 @@ if (focusOn) { const hp = C.combat.get(oe).curHp; if (hp < focusHp) { focusHp = 
 else if (d2 < minD2) { minD2 = d2; target = oe }
 };
 ents.forEach(oe => {
-const otm = C.team.get(oe), ocb = C.combat.get(oe);
-if (ocb.dead || ocb.curHp <= 0 || fake(ocb) || otm.team === tm.team) return;
-const os = snap.get(oe),
+if (!foe(oe)) return;
+const ocb = C.combat.get(oe), os = snap.get(oe),
 dx = os.x - myS.x,
 dy = os.y - myS.y,
 d2 = dx * dx + dy * dy;
@@ -187,13 +179,13 @@ ents.forEach(oe => { const op = C.pos.get(oe), ocb = C.combat.get(oe); foe(oe) &
 abilFire(e, "taunt")
 }
 if (target) { const ts = snap.get(target); minD = hypot(ts.x - myS.x, ts.y - myS.y) }
-if (abilReady(e, "flee") && "fleeing" !== t.act && !cb.fled && cb.curHp < .25 * (cb.maxHp || 1)) cb.fled = 1, flee(e, p.dir + rf(45, 110) * PI / 180 * rsign()), cb.aimLock = 0, cb.aimTarget = -1, abilFire(e, "flee");
+if (abilReady(e, "flee") && "fleeing" !== t.act && !cb.fled && cb.curHp < .25 * (cb.maxHp || 1)) cb.fled = 1, flee(e, p.dir + rf(45, 110) * DEG * rsign()), cb.aimLock = 0, cb.aimTarget = -1, abilFire(e, "flee");
 if ("fleeing" === t.act) {
 if (cb.fleeT != null) return void(turnToward(e, cb.fleeT, turn, 1) && (cb.fleeT = null));
 const fc = cb.fleeC, v = C.vel.get(e);
-fc && (v.angVel += .9 * (random() - .5) * dtS, v.angVel *= .95, cb.fleeA = atan2(fc.y - p.y, fc.x - p.x) + (fc.j += v.angVel));
+fc && (steerNoise(v, dtS), cb.fleeA = atan2(fc.y - p.y, fc.x - p.x) + (fc.j += v.angVel));
 const fT = hurt(e) && seenFood(b, p);
-return go(fT ? cb.fleeA + max(-PI / 6, min(PI / 6, norm(atan2(fT.y - p.y, fT.x - p.x) - cb.fleeA))) : cb.fleeA), void(cb.mvSpd *= RUSH)
+return go(fT ? cb.fleeA + clamp(norm(atan2(fT.y - p.y, fT.x - p.x) - cb.fleeA), -PI / 6, PI / 6) : cb.fleeA), void(cb.mvSpd *= RUSH)
 }
 if (hurt(e) && !melee() && seenFood(b, p)) return cb.aimLock = 0, cb.aimTarget = -1, void setAct(e, "rushing");
 if (target) {
@@ -245,8 +237,8 @@ const fr = flankRange(b), gap = minD - bugRadius(tb);
 abilReady(e, "flanking") && !cb.flankA && gap < fr && (cb.flankA = 1.5 * PI);
 if (cb.backflipT > 0) {
 cb.mvA = p.dir + PI, cb.mvSpd = spd;
-} else if (air) {
-} else if (cb.flankA > 0 && !cb.muted && gap < 1.5 * fr && abs(norm(toT + PI - tp.dir)) <= TAU / 3) {
+} else if (!air) {
+if (cb.flankA > 0 && !cb.muted && gap < 1.5 * fr && abs(norm(toT + PI - tp.dir)) <= TAU / 3) {
 const predict = (sgn) => {
 const ta = toT + HALF_PI * sgn, st = spd * dtS;
 const nx = p.x + cos(ta) * st, ny = p.y + sin(ta) * st;
@@ -256,6 +248,7 @@ const strafeSign = predict(1) >= predict(-1) ? 1 : -1,
 tangentA = toT + strafeSign * (HALF_PI - (gap > fr ? .2 : 0));
 cb.aimLock = 0, cb.mvA = tangentA, cb.mvSpd = spd, airT = 1, (cb.flankA -= spd * dtS / minD) > 0 || flankEnd(cb);
 } else if (cb.flankA > 0 && flankEnd(cb), minD > attackReach) cb.mvA = p.dir, cb.mvSpd = moveSpd;
+}
 if (hasAbil(b, "tank")) {
 const stepT = moveSpd * dtS;
 if (minD <= attackReach && !cb.mvSpd) cb.mvA = p.dir, cb.mvSpd = moveSpd * facing(p, toT);
@@ -300,8 +293,8 @@ if (abilReady(e, "loud")) { cb.loudT = ABILITIES.loud.dur; abilFire(e, "loud") }
 const inRange = minD <= attackReach * (cb.wasInRange ? 1.1 : 1);
 cb.wasInRange = inRange ? 1 : 0;
 const opp = bossAI && !(inRange && facingOK) && ents.find(oe => {
-const ocb = C.combat.get(oe), op = C.pos.get(oe);
-return oe !== target && !ocb.dead && ocb.curHp > 0 && !fake(ocb) && C.team.get(oe).team !== tm.team && hypot(op.x - p.x, op.y - p.y) <= engageDist + bugRadius(C.bug.get(oe)) && inCone(oe)
+const op = C.pos.get(oe);
+return oe !== target && foe(oe) && hypot(op.x - p.x, op.y - p.y) <= engageDist + bugRadius(C.bug.get(oe)) && inCone(oe)
 }), canBite = inRange && facingOK || opp;
 if (canBite && !airT) {
 cb.holdT = 0;
@@ -357,9 +350,10 @@ const step = min(t.scanRemain, turn);
 p.dir = norm(p.dir + step * (cb.lostSide || 1)), t.scanRemain -= step;
 if (t.scanRemain <= 0) decide(e), t.scanRemain = 0, cb.memT = 0, cb.searchPhase = 0
 }
-});
-dmgPops.forEach(d => (d.t -= dt / 800, d.x += cos(d.a) * dt / 20, d.y += sin(d.a) * dt / 20));
-dmgPops = dmgPops.filter(d => d.t > 0);
-groundMarks.forEach(m => m.t = max(0, m.t - dt / 2800));
-groundMarks = groundMarks.filter(m => m.t > 0);
+})
+}
+// damage numbers fly away from the bite for 0.8 s, ground marks fade in 2.8 s
+function sysFightFx(dt) {
+ecsQuery("pop").forEach(e => { const d = C.pop.get(e); d.x += cos(d.a) * dt / 20, d.y += sin(d.a) * dt / 20, (d.t -= dt / 800) > 0 || ecsKill(e) });
+ecsQuery("mark").forEach(e => (C.mark.get(e).t -= dt / 2800) > 0 || ecsKill(e))
 }

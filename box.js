@@ -4,13 +4,11 @@ let simFrame = null,
 inspected = null,
 simSpd = 1,
 combatState = !1,
-groundMarks = [],
 fightNum = 0,
 foodLeft = 0,
 fightDone = !1,
 fightMs = 0,
 resultTimer = null,
-dmgPops = [],
 enemies = [],
 savedWorld = null;
 const SCI_KEYS = [
@@ -31,8 +29,7 @@ let scienceOn = !0;
 const sciNew = () => SCI_KEYS.reduce((o, [k]) => (o[k] = 0, o), {}),
 sciSt = [sciNew(), sciNew()],
 sciCur = () => sciSt[combatState ? 1 : 0];
-const FOW_HIDE = "zone visr dmg abi nam hp col vis vis1 vis2".split(" ");
-const sci = k => fow && FOW_HIDE.includes(k) ? 0 : scienceOn ? sciCur()[k] : VIZ_OFF[k];
+const sci = k => fow ? 0 : scienceOn ? sciCur()[k] : VIZ_OFF[k];
 function setScience(on) {
 scienceOn = !!on, on && achieve("science"), syncSciHud()
 }
@@ -46,9 +43,8 @@ const sciBtn = (k, lbl, tip, on) =>
 `<button title="${tip}" onclick="${k?`toggleSci('${k}')`:"toggleSciAll()"}" style="font:.8rem 'Courier New';padding:2px 4px;cursor:pointer;border:1px solid #2a2a4a;background:${on?"#2b4":"#0a0a12"};color:${on?"#031":"#9ab"};">${lbl}</button>`;
 function syncSciHud() {
 const el = $("hud-sci");
-const show = scienceOn;
-el.style.display = show ? "flex" : "none";
-if (!show) return;
+el.style.display = scienceOn ? "flex" : "none";
+if (!scienceOn) return;
 el.innerHTML = sciBtn(null, "ALL", "turn every toggle below on or off", allSci()) +
 sciShown().map(([k, lbl, tip]) => sciBtn(k, lbl, tip, sciCur()[k])).join("")
 }
@@ -68,12 +64,12 @@ syncSciHud()
 const MAX_FOOD = 30;
 function canPlaceFood() { return combatState ? foodLeft > 0 : ecsQuery("food").length < MAX_FOOD }
 // starts 1/4 body length of the bitten bug b from its centre in the bite direction a
-function spawnDmgPop(p, amount, team, a, b, h = bugLen(b) / 4) { dmgPops.push({ p, x: h * cos(a), y: h * sin(a), amount, team, a, t: 1 }) }
+function spawnDmgPop(p, amount, team, a, b, h = bugLen(b) / 4) { ecsSpawn({ pop: { p, x: h * cos(a), y: h * sin(a), amount, team, a, t: 1 } }) }
 function openBox() {
 simLastT = 0, updateMoney(), achOwn(0), showScreen("s-box")
 }
 function startSimLoop() {
-simFrame && cancelAnimationFrame(simFrame), simLastT = 0, tickDebt = 0, simFrame = requestAnimationFrame(simLoop)
+simLastT = 0, tickDebt = 0, simFrame = requestAnimationFrame(simLoop)
 }
 function syncSimLoop() {
 $("s-box").classList.contains("active") ? simFrame || startSimLoop() : stopSimLoop()
@@ -89,14 +85,14 @@ const BOX_AREA = 26e4, BOX_RATIO_MIN = .5, BOX_RATIO_MAX = 2;
 // peaceful box: Box Expansion level, at least 1 / 2 after a T0 / T1 boss win
 const boxK = () => Math.sqrt((combatState ? min(tierMax + 1, 4) : max(boxLv, min(tierMax, 2)) + 1) / 4);
 function resizeBoxCV() {
-const dpr = window.devicePixelRatio || 1, k = boxK(), rect = boxCv.getBoundingClientRect(), W = rect.width || 360, H = rect.height || 300,
+const dpr = pxRatio(), k = boxK(), rect = boxCv.getBoundingClientRect(), W = rect.width || 360, H = rect.height || 300,
 keep = ecsQuery("combat").length, ar = clamp(W / H, BOX_RATIO_MIN, BOX_RATIO_MAX), FW = keep ? boxLW / k : Math.sqrt(BOX_AREA * ar), FH = keep ? boxLH / k : BOX_AREA / FW;
 boxB = min(W / FW, H / FH), boxLW = k * FW, boxLH = k * FH, boxCv.width = floor(W * dpr), boxCv.height = floor(H * dpr), boxView(boxV / k, boxLW / 2, boxLH / 2)
 }
 // view zoom z around the world point cx cy (kept inside the box unless free; a box smaller than the view stays centred); pinch (input.js), the zoom slider and boxFollow
 function boxView(z, cx, cy, free) {
 z === boxZ || (boxV = z * boxK());
-const dpr = window.devicePixelRatio || 1, vw = boxCv.width / dpr / (boxS = boxB * (boxZ = clamp(z, 1, 4))), vh = boxCv.height / dpr / boxS, f = dpr * boxS;
+const dpr = pxRatio(), vw = boxCv.width / dpr / (boxS = boxB * (boxZ = clamp(z, 1, 4))), vh = boxCv.height / dpr / boxS, f = dpr * boxS;
 camX = free ? cx : vw >= boxLW ? boxLW / 2 : clamp(cx, vw / 2, boxLW - vw / 2), camY = free ? cy : vh >= boxLH ? boxLH / 2 : clamp(cy, vh / 2, boxLH - vh / 2);
 boxOX = vw / 2 - camX, boxOY = vh / 2 - camY, boxCx.setTransform(f, 0, 0, f, f * boxOX, f * boxOY), $("box-zoom").value = boxZ
 }
@@ -117,7 +113,6 @@ boxW0 = boxLW, boxH0 = boxLH, boxC0 = combatState
 function bugsInBoxView() {
 return ecsQuery("bug", "pos").filter(e => !C.combat.get(e)?.decoy).map(e => {
 const b = C.bug.get(e),
-p = C.pos.get(e),
 tm = C.team.get(e) || {
 team: -1
 },
@@ -125,9 +120,6 @@ cb = C.combat.get(e) || {};
 return {
 eid: e,
 b: b,
-x: p.x,
-y: p.y,
-dir: p.dir,
 team: tm.team,
 dead: cb.dead || !1,
 curHp: cb.curHp,
@@ -139,10 +131,10 @@ killsThis: cb.killsThis || 0
 function placeObst(k, placed, inCombat) {
 const t = OBST[k], v = rnd(t[0]), r = (12 + ri(10)) * (t[2] || 1);
 for (let a = 0; a < 30; a++) {
-const x = 40 + random() * (boxLW - 80), y = 40 + random() * (boxLH - 80);
+const x = rf(40, boxLW - 40), y = rf(40, boxLH - 40);
 if (placed.some(o => hypot(o.x - x, o.y - y) < o.r + r + 18)) continue;
 if (inCombat && (abs(x - .18 * boxLW) < r + 26 || abs(x - .82 * boxLW) < r + 26)) continue;
-const o = { r, kind: k, v, rot: (45 * ri(8) + rf(10, 35)) * PI / 180, x, y };
+const o = { r, kind: k, v, rot: (45 * ri(8) + rf(10, 35)) * DEG, x, y };
 return placed.push(o), o
 }
 }
@@ -213,9 +205,7 @@ savedWorld.food.forEach(f => ecsSpawn({ food: {}, pos: { ...sc(f), dir: 0 } }));
 savedWorld.young.forEach(({ pos, ...y }) => (y.trail.forEach(t => (t[0] *= sx, t[1] *= sy)), ecsSpawn({ young: y, pos: sc(pos), vel: {} })));
 savedWorld = null
 }
-ecsQuery("obstacle").length || genObstacles(!1)
-}
-if (!combatState) {
+ecsQuery("obstacle").length || genObstacles(!1);
 const have = new Map();
 ecsQuery("bug").forEach(e => {
 const b = C.bug.get(e);
@@ -224,7 +214,7 @@ bugsOwned.includes(b) && !b.away ? have.set(b, e) : ecsKill(e)
 awayStep(0), bugsHome().forEach(b => {
 if (have.has(b)) return;
 // each bug starts thinking or walking at a random point of that act, so they do not all start or stop together
-const e = ecsSpawn(bugEntity(b, 30 + random() * (boxLW - 60), 30 + random() * (boxLH - 60), random() * TAU, -1));
+const e = ecsSpawn(bugEntity(b, rf(30, boxLW - 30), rf(30, boxLH - 30), random() * TAU, -1));
 random() < .5 ? think(e) : walkGo(e), C.walk.get(e).actT *= random()
 });
 return void syncHud(!0)
@@ -234,13 +224,14 @@ const q = [[], []], side = (arr, tm) => {
 const gap = boxLH / (arr.length + 1);
 arr.forEach((b, i) => {
 const c = bugEntity(b, abs(tm - (enemyTier < 3 ? .3 : .18)) * boxLW + rf(-.04, .04) * boxLW, gap * (i + 1 + rf(-.25, .25)), (0 === tm ? 0 : PI) + rf(-.35, .35), tm);
-const mhp = maxHpOf(b);
-c.combat = newCombat(b, max(1, min(b.curHp, mhp)), mhp), b.decoy && (c.combat.decoy = b.decoy, c.combat.bit = {});
+const mhp = maxHpOf(b), lv = decoys.get(b);
+c.combat = newCombat(b, max(1, min(b.curHp, mhp)), mhp);
+lv && (c.combat.decoy = lv, c.combat.bit = {});
 const e = ecsSpawn(c);
-b.decoy && setAct(e, "fighting"), q[tm].push(e)
+lv && setAct(e, "fighting"), q[tm].push(e)
 })
 };
-side(fightTeam.concat(decoys), 0), side(enemies, 1);
+side([...fightTeam, ...decoys.keys()], 0), side(enemies, 1);
 // drop-in: fall starts after 1 s, landings by 3 s, teams alternate, random order inside a team; fightMs < 0 until the last landing (loop.js tick)
 const ts = q[0].concat(q[1]).map(() => rf(1e3 + dropMs(), 3e3)).sort((a, b) => a - b), ord = [];
 q.forEach(shuf);

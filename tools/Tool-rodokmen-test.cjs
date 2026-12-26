@@ -26,7 +26,7 @@ const treeReach = (sd, N, m, cap = 200) => {
   // bugsOwned = the round's bugs (names of kids avoid them, like in the game)
   const [co, mk, sum, MAX, start, own] = run("[computeOffspring, makeBug, statSum, STAT_SUM_MAX, bugsOwned, a => bugsOwned = a]"), cmp = (x, y) => sum(y) - sum(x) || y.id - x.id;
   let box = start.slice();
-  for (let g = 1; g <= cap; g++) { const p = box.sort(cmp), all = own([...p]); for (let i = 0; i + 1 < p.length; i += 2) all.push(mk({ ...co(p[i], p[i + 1], m), wins: 0, losses: 0 })); box = all.sort(cmp).slice(0, N); if (box.some(b => sum(b) >= MAX)) return g }
+  for (let g = 1; g <= cap; g++) { const p = box.sort(cmp), all = own([...p]); for (let i = 0; i + 1 < p.length; i += 2) all.push(mk(co(p[i], p[i + 1], m))); box = all.sort(cmp).slice(0, N); if (box.some(b => sum(b) >= MAX)) return g }
   return cap + 1
 };
 const ms = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(run("INHERIT"));

@@ -6,11 +6,10 @@ const MATE_HOLD_MIN = 3000, MATE_HOLD_MAX = 7000, MATE_TURN_MAX = 8000;
 const LOVE_BITE_REACH = 2.5, LOVE_BITE_CONE = 1;
 const mateOdds = () => bugsOwned.length <= 3 ? 1 : bugsOwned.length <= 10 ? .5 : .25;
 // love bite, never below 1 HP; Spikes hurt the biter by 40 % of what the armor took off
-const hpNow = b => b.curHp == null ? maxHpOf(b) : b.curHp;
 function nibble(x, y) {
 const a = C.bug.get(x), t = C.bug.get(y), raw = statLin(a, "str", ...rules.dmg) * rollVar(), cut = armorCut(t, raw);
-C.walk.get(y).hitT = 1, t.curHp = max(1, hpNow(t) - cut);
-hasAbil(t, "spikes") && raw > cut && (C.walk.get(x).hitT = 1, a.curHp = max(1, hpNow(a) - .4 * (raw - cut)))
+C.walk.get(y).hitT = 1, t.curHp = max(1, t.curHp - cut);
+hasAbil(t, "spikes") && raw > cut && (C.walk.get(x).hitT = 1, a.curHp = max(1, a.curHp - .4 * (raw - cut)))
 }
 // clears mated and young (juv) of all owned bugs; a grown bug gets its full max HP and keeps its HP share (also in the fight box)
 const growUp = () => bugsOwned.forEach(b => {
@@ -24,7 +23,6 @@ const b = C.bug.get(e);
 return hpFrac(b) >= 1 && !C.walk.get(e).pair
 }
 function sysMate(dt, ents) {
-const dtS = dt / 1e3;
 for (let i = 0; i < ents.length; i++) {
 const ea = ents[i], ta = C.walk.get(ea), was = ta.touch;
 let now = null;
@@ -54,26 +52,26 @@ ents.forEach(e => {
 const s = C.walk.get(e).pair;
 if (!s || s.a !== e && C.walk.get(s.a)?.pair === s) return;
 if (!C.pos.has(s.a) || !C.pos.has(s.b)) return void pairEnd(s);
-s.phase ? mateStep(s, dt, dtS) : loveStep(s, dt, dtS)
+s.phase ? mateStep(s, dt) : loveStep(s, dt)
 })
 }
 // love bite: the biter leaves the pair at once and walks on (no thinking pause); the other bites only while still in reach
 const loveLeave = e => (C.walk.get(e).pair = C.walk.get(e).prepT = 0, setAct(e, "walking", rf(WALK_MIN, WALK_MAX)), newDir(e));
-function loveStep(s, dt, dtS) {
+function loveStep(s, dt) {
 const pa = C.pos.get(s.a), pb = C.pos.get(s.b);
 if (hypot(pb.x - pa.x, pb.y - pa.y) <= sepPair(s.a, s.b) * LOVE_BITE_REACH) {
 for (const [x, y, k2] of [[s.a, s.b, "ta"], [s.b, s.a, "tb"]]) {
 if (!s[k2]) continue;
 const px = C.pos.get(x), py = C.pos.get(y), bx = C.bug.get(x), tx = C.walk.get(x), a = atan2(py.y - px.y, py.x - px.x);
-C.vel.get(x).wanderAngle = a, turnToward(x, a, turningOf(bx) * dtS);
+C.vel.get(x).wanderAngle = a, turnToward(x, a, turningOf(bx) * (dt / 1e3));
 abs(norm(a - px.dir)) < LOVE_BITE_CONE && (tx.prepT = (tx.prepT || (tx.prepMax = bitePrepOf(bx))) - dt) <= 0 && (s[k2] = 0, tx.biteT = 500, nibble(x, y), SFX.bite(), loveLeave(x))
 }
 if (s.ta || s.tb) return
 }
 [s.a, s.b].forEach(e => C.walk.get(e).pair === s && loveLeave(e))
 }
-function mateStep(m, dt, dtS) {
-const sp = C.pos.get(m.a), tp = C.pos.get(m.b),
+function mateStep(m, dt) {
+const dtS = dt / 1e3, sp = C.pos.get(m.a), tp = C.pos.get(m.b),
 sb = C.bug.get(m.a), tb = C.bug.get(m.b);
 if ("turn" === m.phase) {
 const away = atan2(sp.y - tp.y, sp.x - tp.x),
@@ -81,7 +79,7 @@ dx = tp.x - sp.x, dy = tp.y - sp.y, d = hypot(dx, dy) || .001,
 rem = d - mateGap(m), step = min(abs(rem), spdOf(tb) * dtS);
 if ((m.t += dt) >= MATE_TURN_MAX) return void pairEnd(m);
 turnToward(m.a, away, turningOf(sb) * dtS) & turnToward(m.b, away, turningOf(tb) * dtS) &&
-(tp.x -= dx / d * step * sign(rem), tp.y -= dy / d * step * sign(rem), step === abs(rem) && (m.phase = "hold", m.hold = MATE_HOLD_MIN + random() * (MATE_HOLD_MAX - MATE_HOLD_MIN)));
+(tp.x -= dx / d * step * sign(rem), tp.y -= dy / d * step * sign(rem), step === abs(rem) && (m.phase = "hold", m.hold = rf(MATE_HOLD_MIN, MATE_HOLD_MAX)));
 return
 }
 mateSnap(m), m.hold -= dt;
@@ -114,7 +112,6 @@ t.pair = t.prepT = 0, ok && (C.bug.get(en).mated = 1), think(en, ok && en === s.
 // fight start marks waiting eggs and pupae ready; each peaceful box open gives the ready ones a new 1–10 s window
 const youngReady = fight => youngAll().forEach(y => fight ? ("egg" === y.st || "pupa" === y.st) && (y.ready = 1) : y.ready && (y.wait = rf(1, 10)));
 const YOUNG_SHAKE = 1.6, LARVA_TURN = TAU / 5.99, LARVA_WALK = BASE_WALK / 3,
-ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k),
 lSize = y => [bugLen(y.bug) * (.5 + .1 * y.eaten), ensureMorph(y.bug).bodyWidth * (.55 + .08 * y.eaten) + 1.2],
 youngR = en => { const y = C.young.get(en); return "emerge" === y.st ? 0 : ("egg" === y.st ? y.r : "pupa" === y.st || "pupating" === y.st ? pupaGeo(y.bug)[1] : lSize(y)[0] * .6) + 10 },
 shellAdd = (p, s) => ecsSpawn({ shell: { rot: 0, t: 0, vx: 0, vy: 0, vr: 0, life: rf(8, 12), ...s }, pos: { dir: 0, ...p } });
@@ -125,9 +122,9 @@ return out
 }
 // pupa / cocoon: [half width, half length, centre on the bug's axis] = head tip to body end, 1.2 × max(body width, head)
 function pupaGeo(b) {
-const m = ensureMorph(b), n = m.bodySegments, g = m.segmentGradient ?? 3, bl = m.bodyLength, sl = bl / (1 + .45 * (n - 1)), a = -bl / 2 - m.headSize;
+const m = ensureMorph(b), n = m.bodySegments, g = m.segmentGradient ?? 3, [, sl, y0] = bodyEnd(m), a = -m.bodyLength / 2 - m.headSize;
 let z = -1 / 0;
-for (let s = 0; s < n; s++) z = max(z, -bl / 2 + sl / 2 - sl * (1 - getSegmentScale(g, 0, n)) / 2 + .45 * sl * s + sl * getSegmentScale(g, s, n) / 2);
+for (let s = 0; s < n; s++) z = max(z, y0 + .45 * sl * s + sl * getSegmentScale(g, s, n) / 2);
 return [max(m.bodyWidth, m.headSize) * 1.2, (z - a) / 2, (a + z) / 2]
 }
 // emerging bug: slides forward out of the pupa over 1.8 s

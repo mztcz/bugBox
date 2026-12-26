@@ -14,31 +14,30 @@ c.fillStyle = "#0a0a12", c.fillRect(x, y, w, h);
 c.strokeStyle = "#555566", c.lineWidth = 1, c.strokeRect(x, y, w, h);
 c.fillStyle = col || hpColor(frac), c.fillRect(x, y, w * clamp(frac, 0, 1), h)
 }
+// o.b = the bug, abilB = its copy with other abilities (optional)
 function bugCardBody(o) {
-const img = `<div style="flex-shrink:0;align-self:flex-start;">${o.showHp ? hpBar(o.dead ? 0 : o.hpFrac) : ""}<div class="card-img" id="${o.imgId}"></div></div>`,
-s = round(statSum(o.statsObj)), t = tierOf(s),
-c = o.dead ? "#555" : TIER_COL[t],
-info = `<div class="card-info"><div class="card-line" style="color:${c}">T${t} ${o.statsObj.role}</div><div class="card-line">${o.line3}</div></div>`;
+const { b, dead } = o, img = `<div style="flex-shrink:0;align-self:flex-start;">${o.showHp ? hpBar(dead ? 0 : o.hpFrac) : ""}<div class="card-img" id="${o.imgId}"></div></div>`,
+s = round(statSum(b)), t = tierOf(s),
+c = dead ? "#555" : TIER_COL[t],
+info = `<div class="card-info"><div class="card-line" style="color:${c}">T${t} ${b.role}</div><div class="card-line">${o.line3}</div></div>`;
 // name + info left, HP bar + image right, both from the card top
-return `<div class="card-head"><div style="flex:1;min-width:0;align-self:flex-start;"><div class="card-name" style="color:#fff">${o.name} <span style="color:${c}">${'<span class="sx">★</span>'.repeat(starsOf(s))}</span><span class="card-lbl"></span></div>${info}</div>${img}</div>${statBars(o.statsObj, { dead: !!o.dead })}${abilLine(o.abilB, o.dead)}`
+return `<div class="card-head"><div style="flex:1;min-width:0;align-self:flex-start;"><div class="card-name" style="color:#fff">${b.name} <span style="color:${c}">${'<span class="sx">★</span>'.repeat(starsOf(s))}</span><span class="card-lbl"></span></div>${info}</div>${img}</div>${statBars(b, dead)}${abilLine(o.abilB || b, dead)}`
 }
 function makeBugCard(o) {
 const div = document.createElement("div");
-div.className = "card", div.bug = o.img;
+div.className = "card", div.bug = o.b;
 o.style && (div.style = o.style);
 div.innerHTML = bugCardBody(o);
-const ph = div.querySelector("#" + o.imgId);
-if (ph) { const cv = bugCardH(o.img, o.imgW, o.imgH); ph.appendChild(cv), cv.style.margin = "0" }
-return div
+const cv = bugCardH(o.b, o.imgW, o.imgH);
+return div.querySelector("#" + o.imgId).appendChild(cv), cv.style.margin = "0", div
 }
 // owned bug card: Booker, held bug in the peaceful box, Lab (labCard)
-const bugCard = (b, pre, style) => makeBugCard({ name: b.name, line3: gkfLine(b), statsObj: b, abilB: b, dead: !1, showHp: !0, hpFrac: hpFrac(b), imgId: pre + b.id, img: b, style });
+const bugCard = (b, pre, style) => makeBugCard({ b, line3: gkfLine(b), showHp: !0, hpFrac: hpFrac(b), imgId: pre + b.id, style });
 // bug(s) killed in the Lab: sound, achievements, Last loss
 const culled = name => (SFX.die(), achieve("cull"), achieve("kill"), run.end = name + " culled");
 // Lab card with the kill (skull) button; holding the skull 0.5 s = opts.onHold
 function labCard(bug, opts) {
-opts = opts || {};
-const div = bugCard(bug, "lc-ph-" + (opts.uid || "") + "-", "position:relative;" + (opts.extraStyle || ""));
+const div = bugCard(bug, "lc-ph-" + opts.uid + "-", "position:relative;" + (opts.extraStyle || ""));
 const phEl = div.querySelector(".card-img");
 const infoEl = div.querySelector(".card-info");
 infoEl.style.position = "relative";
@@ -48,17 +47,14 @@ skullWrap.style = "display:none;align-items:center;justify-content:center;cursor
 skullWrap.innerHTML = '<span style="font-size:2rem;">💀</span>';
 infoEl.appendChild(skullWrap);
 const infoKids = () => Array.from(infoEl.children).filter(k => k !== skullWrap);
-if (phEl) {
 phEl.style.cursor = "pointer";
-const bc = phEl.firstChild;
-bc.onclick = ev => {
+phEl.firstChild.onclick = ev => {
 if (ev.stopPropagation(), killPh === phEl) return closeKill(), void flashBlocked(div);
 closeKill(), killPh = phEl, flashBlocked(div);
 infoKids().forEach(k => k.style.visibility = "hidden"), skullWrap.style.display = "flex";
 killPhClose = () => { infoKids().forEach(k => k.style.visibility = ""), skullWrap.style.display = "none" };
 opts.onImgTap && opts.onImgTap(div)
-}
-}
+};
 let holdSk = 0;
 skullWrap.onpointerdown = e => { e.stopPropagation(), clearTimeout(holdSk), opts.onHold && (holdSk = setTimeout(() => (closeKill(), opts.onHold()), 500)) };
 skullWrap.onpointerup = skullWrap.onpointercancel = skullWrap.onpointerleave = () => clearTimeout(holdSk);
@@ -80,7 +76,8 @@ const fixedW = div.offsetWidth, fixedH = div.offsetHeight;
 div.style.width = fixedW + "px", div.style.height = fixedH + "px", div.style.boxSizing = "border-box";
 div.innerHTML = '<div style="font-size:.9rem;color:#445;text-align:center;padding:' + max(0, (fixedH - 20) / 2) + 'px 0;">— gone —</div>'
 }
-function gkfLine(b) { return `G${b.gen} L${b.line || b.gen} \u00b7 K${b.killsTotal||0}/F${b.fights||0}${b.mated || b.juv ? `<br><span style="color:#c8f;">${b.mated ? "mated" : "young"}</span>` : ""}${b.away ? `<br><span style="color:#fa4;">away ${b.away}</span>` : ""}${b.fx ? "<br>" + (b.fx.str ? "🥩" : "") + (b.fx.pol ? "🛡️" : "") : ""}` }
+const genLine = b => `G${b.gen} L${b.line || b.gen}`;
+function gkfLine(b) { return `${genLine(b)} \u00b7 K${b.killsTotal||0}/F${b.fights||0}${b.mated || b.juv ? `<br><span style="color:#c8f;">${b.mated ? "mated" : "young"}</span>` : ""}${b.away ? `<br><span style="color:#fa4;">away ${b.away}</span>` : ""}${b.fx ? "<br>" + (b.fx.str ? "🥩" : "") + (b.fx.pol ? "🛡️" : "") : ""}` }
 let fow = 0, killPh = null, killPhClose = null;
 function toggleFow() { fow = fow ? 0 : 1, syncFowBtn(), syncHud(!0) }
 function syncFowBtn() {
@@ -93,7 +90,7 @@ show && el.classList.toggle("prim", !!fow)
 const entOf = b => ecsQuery("bug").find(en => C.bug.get(en) === b);
 function liveHp(b) {
 const cb = C.combat.get(entOf(b));
-return cb ? [cb.dead ? 0 : max(1, round(cb.curHp)), cb.maxHp] : [round(b.curHp == null ? maxHpOf(b) : b.curHp), maxHpOf(b)]
+return cb ? [cb.dead ? 0 : max(1, round(cb.curHp)), cb.maxHp] : [round(b.curHp), maxHpOf(b)]
 }
 // every frame: HP bars of the held card and the result cards follow the live HP (bugs of earlier MC steps are not in the box: kept)
 const liveBars = () => document.querySelectorAll("#hold-card .card, #res-body .card").forEach(d => {
@@ -122,12 +119,12 @@ const blocked = (div, msg) => (flashBlocked(div), SFX.lock(), msg && toast(msg))
 function screenFlash(col) {
 const d = document.createElement("div");
 d.style = `position:fixed;inset:0;background:${col};opacity:.6;pointer-events:none;z-index:450;transition:opacity .35s`, document.body.appendChild(d);
-requestAnimationFrame(() => requestAnimationFrame(() => d.style.opacity = 0)), setTimeout(() => d.remove(), 400)
+raf2(() => d.style.opacity = 0), setTimeout(() => d.remove(), 400)
 }
 function flashBlocked(div, ms = 0) {
-div.classList.remove("blocked-fade"), div.classList.add("card-sel2", "blocked-fill"), setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+div.classList.remove("blocked-fade"), div.classList.add("card-sel2", "blocked-fill"), setTimeout(() => raf2(() => {
 div.classList.add("blocked-fade"), div.classList.remove("blocked-fill", "card-sel2")
-})), ms), setTimeout(() => {
+}), ms), setTimeout(() => {
 div.classList.remove("card-sel2", "blocked-fill", "blocked-fade")
 }, ms + 350)
 }

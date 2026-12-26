@@ -28,11 +28,7 @@ document.querySelectorAll(".screen").forEach(s => s.classList.remove("active")),
 if ("s-box" === id) {
 combatState || youngReady(0);
 const wantCombat = combatState;
-requestAnimationFrame(() => {
-requestAnimationFrame(() => {
-combatState === wantCombat && (combatState && ecsQuery("bug").length ? resizeBoxCV() : spawnBox())
-})
-})
+raf2(() => combatState === wantCombat && (combatState && ecsQuery("bug").length ? resizeBoxCV() : spawnBox()))
 }
 tutCheck(1), saveGame()
 }

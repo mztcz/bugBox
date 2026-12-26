@@ -1,6 +1,6 @@
 const BOSS = { boss: [1.5, 3], rb: [3, 10], wb: [3, 50] }, weekOf = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7).toDateString() };
-// fightFx = item effects of the running fight (bet payout, mir = Mirror Shard, slip payout); decoys = decoy bugs of the player team
-let bosses = {}, wbWeek = "", match = null, fightFx = {}, decoys = [];
+// fightFx = item effects of the running fight (bet payout, mir = Mirror Shard, slip payout); decoys = decoy bugs of the player team → bites that hide them
+let bosses = {}, wbWeek = "", match = null, fightFx = {}, decoys = new Map;
 try { const s = JSON.parse(localStorage.getItem("bugbox_wb")); s?.v === SAVE_VER && (wbWeek = s.week, Object.entries(s.bugs).forEach(([k, b]) => bosses[k] = { ...b, id: bid++, role: roleOf(b), abilities: b.abilities.filter(a => ABILITIES[a]) })) } catch (e) {}
 function wbKeep() {
 if ("wb" !== fightMode || !combatState) return;
@@ -12,7 +12,7 @@ const m = BOSS[fightMode], k = fightMode + T, w = weekOf(), c = "chaos" === figh
 // tutorial first fight: all stats 1, half HP; CHAOS: player count ±33 %, each enemy tier T±1
 if (!m) return Array.from({ length: c ? max(1, round(fightTeam.length * rf(.67, 1.33))) : fightTeam.length }, () => makeBug([12, 14].includes(tutStep) ? { con: 1, str: 1, arm: 1, agi: 1, per: 1, hue: rf(0, 45), hpMul: .5, abilities: [] } : { ...genStats(c ? clamp(T + ri(3) - 1, 0, 5) : T), hue: rf(0, 45) }));
 wbWeek !== w && (Object.keys(bosses).forEach(x => "w" === x[0] && delete bosses[x]), wbWeek = w);
-const S = min(bossSum(T), SK.length * tierLim(T));
+const S = min(bossSum(T), SK.length * STAT_LIM[T]);
 if (!bosses[k] || statSum(bosses[k]) !== S || bosses[k].hpMul !== m[1]) {
 const b = bosses[k] = makeBug({ ...genStats(T, S), hue: rf(0, 45), hpMul: m[1], abilities: shuf(ABIL_IDS.slice()).slice(0, min(4, T)) });
 ["bodyLength", "bodyWidth", "headSize", "legLen"].forEach(x => b.morph[x] *= m[0])
@@ -38,24 +38,24 @@ if (peek) { armed[11]--; const d = cardRow(popup(`ENEMIES · ENTRY $${fee}`), fo
 money -= fee, enemyTier = T, updateMoney(), keepHp();
 fightFx = bet ? { bet } : plain ? { mir: foes.mir && armed[17]--, slip: useArmed(33) && 2 * itemCost(33) } : {};
 if (open && useArmed(19)) { const b = rnd(foes); b.bounty = 1, b.name = "📜 " + b.name }
-decoys = plain ? [50, 60, 61].flatMap((i, n) => useArmed(i) ? [makeBug({ ...lookOf(rnd(fightTeam)), name: "Decoy", abilities: [], decoy: n + 1 })] : []) : [];
+decoys = new Map(plain ? [50, 60, 61].flatMap((i, n) => useArmed(i) ? [[makeBug({ ...lookOf(rnd(fightTeam)), name: "Decoy", abilities: [] }), n + 1]] : []) : []);
 // Protein Chunk, Chitin Polish: on for this match
 fightTeam.forEach(b => b.fx && !b.fx.on && (b.fx.on = 1, b.str += b.fx.d = b.fx.str ? min(20, b.str + 1) - b.str : 0, b.arm += b.fx.a = b.fx.pol ? min(20, b.arm + 1) - b.arm : 0));
 // one match = one fight, or all steps of one MC
 "mc" === fightMode && T && match || (match = { st: {}, foes: [], prize: 0, kills: 0, ms: 0 });
-bgPick(), bet || fightNum++, enemies = foes, groundMarks = [], dmgPops = [], fightDone = !1, foodLeft = 3, combatState = !0, simSpd = 1, tickDebt = 0, syncSpeedLabel();
+bgPick(), bet || fightNum++, enemies = foes, fightDone = !1, foodLeft = 3, combatState = !0, simSpd = 1, tickDebt = 0, syncSpeedLabel();
 youngReady(1);
-showScreen("s-box"), resizeBoxCV(), spawnBox()
+showScreen("s-box"), spawnBox()
 }
 function endFight() {
 resultTimer && (clearTimeout(resultTimer), resultTimer = null);
 keepHp(), buryDead(bugsInBoxView().filter(f => 0 === f.team && f.dead)), dev && combatState && growUp(), fxEnd(), fightFx = {};
-combatState = !1, tickDebt = 0, simSpd = speedBeforePause, ecsQuery("team").forEach(ecsKill), ov("ov-res", 0), syncHud(!0)
+combatState = !1, tickDebt = 0, simSpd = speedBeforePause, ["team", "pop", "mark"].forEach(k => ecsQuery(k).forEach(ecsKill)), ov("ov-res", 0), syncHud(!0)
 }
 const tallyFight = (lb, f) => (lb.fights = (lb.fights || 0) + 1, lb.killsTotal = (lb.killsTotal || 0) + (f.killsThis || 0)),
 buryDead = dead => dead.forEach(f => {
 const lb = ownedById(f.b.id), c = C.combat.get(f.eid) || f;
-lb && !c.buried && (c.buried = 1, tallyFight(lb, f), hasAbil(lb, "fake") ? lb.curHp = 1 : (lb.losses++, bugsDrop(b => b === lb, `died in fight T${enemyTier}`), run.end = `${lb.name} ${lb.end}`))
+lb && !c.buried && (c.buried = 1, tallyFight(lb, f), hasAbil(lb, "fake") ? lb.curHp = 1 : (bugsDrop(b => b === lb, `died in fight T${enemyTier}`), run.end = `${lb.name} ${lb.end}`))
 });
 function showFightResult() {
 resultTimer = null;
@@ -82,7 +82,7 @@ if (won) {
 const prize = foePrize(allEnemy.reduce((s, f) => s + bugValue(statSum(f.b)) * (f.b.bounty ? 3 : 1), 0) * (fightFx.mir ? 2 : 1)) + (fightFx.slip || 0);
 money += prize, match.prize += prize, alive0.forEach(f => {
 const lb = ownedById(f.b.id);
-lb && (lb.wins++, tallyFight(lb, f), achSurvive(lb))
+lb && (tallyFight(lb, f), achSurvive(lb))
 })
 }
 updateMoney();
@@ -93,7 +93,7 @@ achFight(won, dead0.length, alive0.length), achOwn(0), growUp();
 match.ms += fightMs, match.kills += kills, saveGame();
 if (won && "mc" === fightMode && enemyTier < 5) {
 match.foes.push(...allEnemy);
-for (let n = 1 + ri(3); n--;) ecsSpawn({ food: {}, pos: { x: 30 + random() * (boxLW - 60), y: 30 + random() * (boxLH - 60), dir: 0 } });
+for (let n = 1 + ri(3); n--;) ecsSpawn({ food: {}, pos: { x: rf(30, boxLW - 30), y: rf(30, boxLH - 30), dir: 0 } });
 return void($("bt-next").style.display = "")
 }
 allPlayer.forEach(f => hallAdd(f.b, match.st[f.b.id]));
@@ -111,19 +111,16 @@ const b = f.b,
 isDead = f.dead,
 lb = isPlayer ? ownedById(b.id) : null,
 killsThis = f.killsThis || 0,
-killsTot = isPlayer && lb ? lb.killsTotal || 0 : killsThis,
-fightCount = isPlayer && lb ? lb.fights || 0 : 1,
+killsTot = lb ? lb.killsTotal || 0 : killsThis,
+fightCount = lb ? lb.fights || 0 : 1,
 imgId = `rc-ph-${isPlayer?"p":"e"}-${b.id}`;
 const div = makeBugCard({
-name: b.name,
-line3: `G${b.gen || 1} L${b.line || b.gen || 1} \u00b7 K${killsTot}${killsThis ? `(+${killsThis})` : ""}/F${fightCount}`,
-statsObj: b,
-abilB: b,
+b,
+line3: `${genLine(b)} \u00b7 K${killsTot}${killsThis ? `(+${killsThis})` : ""}/F${fightCount}`,
 dead: isDead,
 showHp: !0,
 hpFrac: isDead ? 0 : f.curHp / f.maxHp,
-imgId: imgId,
-img: b
+imgId
 });
 div.dataset.bid = b.id;
 // numbers line: hidden until the Dealt / Received / Dodged button (all cards) or a tap (this card)
@@ -131,21 +128,17 @@ div.insertAdjacentHTML("beforeend", statLine(match.st[b.id])), div.onclick = () 
 isPlayer || !BOSS[fightMode] || (div.querySelector(".card-lbl").innerHTML = ` <span style="color:#fa4">(${({ boss: "Boss", rb: "Raid Boss", wb: "World Boss" })[fightMode]})</span>`);
 if (isDead) {
 div.style.borderColor = "#442222";
-const nm = div.querySelector(".card-name");
-nm && (nm.style.color = "#555");
-const cv = div.querySelector("#" + imgId).firstChild;
-if (cv) {
-const ctx = cv.getContext("2d"),
+div.querySelector(".card-name").style.color = "#555";
+const cv = div.querySelector("#" + imgId).firstChild, ctx = cv.getContext("2d"),
 id = ctx.getImageData(0, 0, cv.width, cv.height), d = id.data;
 for (let i = 0; i < d.length; i += 4) d[i + 3] > 0 && (d[i] = d[i + 1] = d[i + 2] = 90);
 ctx.putImageData(id, 0, 0)
-}
 }
 return div
 };
 const btnRow = `<div style="display:flex;gap:8px;">\n    <button class="nav-shop bt bt-shop f1">Shop 🛒</button>\n    <button class="nav-box bt bt-box f1">BugBox</button>\n    <button class="nav-lab bt bt-lab f1">Lab 🧬</button>\n    ${bugsOwned.length?'<button class="warn bt f1" onclick="leaveToBoo()">↺ Fight</button>':""}\n  </div>`;
 bugsOwned.length || (html += '<p style="color:#ffdd44;font-size:1rem;margin-bottom:8px;">⚠ No bugs left! Visit the Shop.</p>'), html += btnRow + `<button id="bt-dealt" class="bt" style="width:100%;margin:8px 0;">Dealt / Received / Dodged</button>`;
-html += `<div class="grid2">\n    <div>\n      <div class="lbl-yours">YOUR BUGS</div>\n      <div id="rc-player-col" class="col4"></div>\n    </div>\n    <div>\n      <div class="lbl-enemy">ENEMY BUGS</div>\n      <div id="rc-enemy-col" class="col4"></div>\n    </div>\n  </div>` + btnRow + `<div id="res-cnt" style="position:absolute;right:6px;top:4px;font-size:.8rem;color:#44ccff;">${run.wins}/${fightNum}</div>`
+html += `<div class="grid2">\n    <div>\n      <div class="lbl-yours">YOUR BUGS</div>\n      <div id="rc-player-col" class="col4"></div>\n    </div>\n    <div>\n      <div class="lbl-enemy">ENEMY BUGS</div>\n      <div id="rc-enemy-col" class="col4"></div>\n    </div>\n  </div>` + btnRow + `<div style="position:absolute;right:6px;top:4px;font-size:.8rem;color:#44ccff;">${run.wins}/${fightNum}</div>`
 $("res-body").innerHTML = html;
 $("bt-dealt").onclick = e => { const on = e.currentTarget.classList.toggle("prim"); document.querySelectorAll("#res-body .card").forEach(d => d.classList.toggle("st-on", on)) };
 const playerCol = $("rc-player-col"),
@@ -162,7 +155,7 @@ wbKeep(), endFight(), fightTeam = fightTeam.filter(b => ownedById(b.id))
 }
 function leaveToBoo() {
 const survivors = bugsInBoxView().filter(f => 0 === f.team && !f.dead).map(f => f.b);
-leaveFight(), openBoo(!0, survivors), showScreen("s-boo")
+leaveFight(), openBoo(survivors), showScreen("s-boo")
 }
 function checkFightEnd() {
 const ents = ecsQuery("team", "combat");
@@ -174,7 +167,6 @@ const c = C.combat.get(e);
 // the fight time stops now: a bug still falling or thinking after its landing starts moving
 c.dropT = min(c.dropT, fightMs), c.legT = min(c.legT, fightMs);
 if (c.curHp <= 0) { c.dead = !0, c.curHp = 0, c.phoenixT = 0, c.fakeT = 0, clearActionState(c) }
-else if (c.dead) { c.phoenixT = 0, c.fakeT = 0 }
 });
 fightDone = !0, resultTimer = setTimeout(showFightResult, 1000), slowT = 600
 }

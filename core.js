@@ -1,9 +1,17 @@
-const GAME_VERSION = "76.39";
+const GAME_VERSION = "76.40";
 const {PI,max,min,hypot,sin,cos,atan2,round,abs,sign,pow,floor,ceil}=Math;
 // random = the game's only random source; rng can be swapped for a seeded one (seedRng, mulberry32), e.g. by the Lab Sim and Tree tabs
 let rng = Math.random;
 const random = () => rng(), seedRng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
-const TAU=2*PI, HALF_PI=PI/2;
+const TAU=2*PI, HALF_PI=PI/2, DEG=PI/180;
+// smoothstep 0–1
+const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
+// screen pixels per CSS px; raf2 = fn after 2 frames (the layout is done by then)
+const pxRatio = () => devicePixelRatio || 1, raf2 = fn => requestAnimationFrame(() => requestAnimationFrame(fn));
+// distance and midpoint of two fingers [x, y]
+const twoFinger = (a, b) => [hypot(a[0] - b[0], a[1] - b[1]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+// filled circle, with ry a filled ellipse
+const dot = (g, x, y, rx, ry, rot = 0) => (g.beginPath(), ry ? g.ellipse(x, y, rx, ry, rot, 0, 7) : g.arc(x, y, rx, 0, 7), g.fill());
 const $ = id => document.getElementById(id);
 function pathPts(g, n, fn) { for (let i = 0; i < n; i++) { const [x, y] = fn(i); i ? g.lineTo(x, y) : g.moveTo(x, y) } }
 const SK = ["con", "str", "arm", "agi", "per"];

@@ -11,23 +11,20 @@ starsOf = s => s >= STAT_SUM_MAX ? 5 : s < 10 ? 0 : max(0, s % 10 - 5), ROLES = 
 roleOf = o => { const i = shuf(SK.map((_, j) => j)).sort((a, b) => o[SK[b]] - o[SK[a]]), v = i.map(j => o[SK[j]]), R = (g, j) => ROLES[g][i[j]], T = tierOf(statSum(o)), h = T > 2 ? 3 : 2, l = max(2, T + 1), n = SK.length - 1;
 return v[1] >= v[2] + h ? R(1, 1) + " " + R(0, 0) : v[0] >= v[1] + h ? R(0, 0) : v[n - 1] <= v[n - 2] - l ? R(3, n - 1) + " " + R(2, n) : v[n] <= v[n - 1] - l ? R(2, n) : "Brawler" };
 function genStats(T, S = T > 0 ? 10 * T + min(ri(10), ri(10)) : 7 + ri(3)) {
-const lim = tierLim(T), ks = shuf(SK.slice()), s = {};
+const lim = STAT_LIM[T], ks = shuf(SK.slice()), s = {};
 S = min(S, SK.length * lim);
 for (let n = SK.length - 1; n >= 0; n--) { const lo = max(1, S - lim * n); S -= s[ks[n]] = lo + ri(min(lim, S - n) - lo + 1) }
 return s
 }
 const capSum = (o, lo = () => 1) => { let ks; while (statSum(o) > STAT_SUM_MAX && (ks = SK.filter(k => o[k] > lo(k))).length) o[rnd(ks)]--; return o };
-const statScale = () => { const m = max(0, ...bugsOwned.flatMap(b => SK.map(k => b[k]))); return statCap = max(statCap, m >= 11 || tierOpen(3) ? 20 : m >= 6 || tierOpen(2) ? 10 : 5) },
-tierLim = T => STAT_LIM[T];
-function statBars(statsObj, opts) {
-const fs = (opts = opts || {}).fontSize || .8,
-dead = opts.dead || !1,
-scale = 100 / statScale(),
+const statScale = () => { const m = max(0, ...bugsOwned.flatMap(b => SK.map(k => b[k]))); return statCap = max(statCap, m >= 11 || tierOpen(3) ? 20 : m >= 6 || tierOpen(2) ? 10 : 5) };
+function statBars(statsObj, dead) {
+const scale = 100 / statScale(),
 total = round(statSum(statsObj));
-return `<div class="sr" style="justify-content:flex-end;"><span class="sv" style="width:2ch;display:flex;justify-content:center;font-size:${fs}rem;color:${dead?"#555":"#888"}">(${total})</span></div>` + SK.map((k, i) => {
+return `<div class="sr" style="justify-content:flex-end;"><span class="sv" style="width:2ch;display:flex;justify-content:center;font-size:.8rem;color:${dead?"#555":"#888"}">(${total})</span></div>` + SK.map((k, i) => {
 const sv = statsObj[k],
 bc = dead ? "#444" : statColor(sv);
-return `<div class="sr"><span class="sl" style="font-size:${fs}rem;">${SN[i]}</span><div class="st"${opts.barW?` style="width:${opts.barW}px;flex:none;"`:""}><div class="sf" style="width:${clamp(scale*sv,0,100)}%;background:${bc}"></div></div><span class="sv" style="font-size:${fs}rem;color:${dead?"#555":"#888"}">${round(sv)}</span></div>`
+return `<div class="sr"><span class="sl" style="font-size:.8rem;">${SN[i]}</span><div class="st"><div class="sf" style="width:${clamp(scale*sv,0,100)}%;background:${bc}"></div></div><span class="sv" style="font-size:.8rem;color:${dead?"#555":"#888"}">${round(sv)}</span></div>`
 }).join("")
 }
 const SYL1 = ["Kr", "Veth", "Dor", "Br", "Zeph", "Th", "Ol", "Nex", "Grix", "Vael", "Mir", "Jex", "Wyr", "Sk", "Ph"],
@@ -41,27 +38,20 @@ used = n => bugsOwned.some(x => x.name === n) || youngAll().some(y => y.bug.name
 for (const f of [() => b1 + a2, () => a1 + b2, () => rnd(SYL1) + a2, () => rnd(SYL1) + b2, genName])
 for (let i = 5; i--;) { const n = f(); if (!used(n)) return n }
 }
-function makeBug(o = {}) {
+// o: all 5 stats needed; without abilities they are rolled
+function makeBug(o) {
 const b = {
 id: bid++,
 name: genName(),
 gen: 1,
 hue: 20 * ri(18),
 morph: randomMorph(),
-wins: 0,
-losses: 0,
 killsTotal: 0,
 fights: 0,
-con: 4,
-str: 3,
-agi: 3,
-per: 5,
-arm: 3,
-abilities: [],
 ...o
 };
-return o.abilities || b.abilities.length || (b.abilities = assignBirthAbilities(b)), b.curHp == null && (b.curHp = maxHpOf(b)), b.role = roleOf(b), syncMorph(b), b
+return b.abilities ||= rollAbilities(b, [], new Set), b.curHp ??= maxHpOf(b), b.role = roleOf(b), syncMorph(b), b
 }
 // a young bug (juv) has half max HP
 function maxHpOf(b) { return round(statLin(b, "con", ...rules.hp) * (hasAbil(b, "resilient") ? 1.2 : 1) * (b.hpMul || 1) * (b.juv ? .5 : 1)) }
-function hpFrac(b) { const m = maxHpOf(b); return clamp((b.curHp == null ? m : b.curHp) / m, 0, 1) }
+function hpFrac(b) { return clamp(b.curHp / maxHpOf(b), 0, 1) }

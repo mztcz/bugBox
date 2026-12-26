@@ -111,7 +111,7 @@ async function playGame(browser, strat, gi) {
       const p = await ev(`bugsOwned.length >= ${BREED_MAX} || boxFull() ? null : (p => (p.filter(b => tierOf(statSum(b)) === tierMax).length >= 2 ? p.filter(b => tierOf(statSum(b)) === tierMax) : p).sort((a, b) => b.con + b.str + statSum(b) / 2 - a.con - a.str - statSum(a) / 2).slice(0, 2).map(b => b.id))(bugsOwned.filter(canParent))`);
       if (!p || p.length < 2) break;
       for (const id of p) if (!await tap(`.pick-grid .card[data-bid="${id}"]`, "lab card")) return;
-      if (!await tap(".bt-breed:visible", "breed")) return;
+      if (!await tap(".ab-row .nav-lab:visible", "breed")) return;
       await run(300); await tap(".phase-box .nav-lab", "lab back");
     }
   };

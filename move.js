@@ -19,7 +19,7 @@ stag: ["Stag beetle", 20, 60, 60, 300, 150, 120, 55, -.3, -.2, 90, .6],
 darkling: ["Darkling beetle", 30, 60, 60, 0, 0, 150, 50, -.2, .1, 0, .3],
 me: ["ME", 30, 15, 60, 150, 0, 360, 70, -.4, -.3, 65, 0]
 }, TURN_KEYS = ["tiger", "dung", "ground", "stag", "darkling"], TURN_LABEL = Object.fromEntries(TURN_KEYS.map(k => [k, TURN_STYLES[k][0]])),
-DEG = PI / 180, TURN_MIN = 15 * DEG;
+TURN_MIN = 15 * DEG;
 let turnMode = "bug", walkMode = "bug"; // Dev Settings Turn: old (before v75.34), bug (gene), me, or one style for every bug; Walk style: old (before v75.39), bug, or one style
 // Free walk by style (same gene, act walking from decide). WALK_STYLES row: [speed × spdOf, walk min ms, max ms, steer noise ×, new direction ±°,
 // thinking ×, leg phase per px, special: "sg" stop-and-go (every 0.3–0.8 s a stop of 150–300 ms, longer until its tiger turn ±0–45° ends), "dance" (30 % after a walk, also one ended by a wall:
@@ -36,7 +36,7 @@ const turnStyleOf = b => TURN_STYLES[turnMode] ? turnMode : ensureMorph(b).turnS
 turnN = (b, T, s) => max(1, min(ceil(T / (statLin(b, "agi", s[2], s[3]) * DEG) - 1e-9), floor(T / TURN_MIN + 1e-9))), // steps of a turn T
 turnEase = (E, u) => 1 - E + E * HALF_PI * sin(PI * clamp(u, .03, .97)),
 turnEaseK = E => memo("te" + E, () => { let k = 0; for (let i = 0; i < 1e3; i++) k += 1e-3 / turnEase(E, (i + .5) / 1e3); return k }), // step time / (step / speed)
-halfTurnS = (b, k = turnStyleOf(b)) => { const s = TURN_STYLES[k], n = turnN(b, PI, s); return PI > s[1] * DEG ? PI / min(turningOf(b), s[6] * DEG) * turnEaseK(s[11]) + (n - 1) * statLin(b, "agi", s[4], s[5]) / 1e3 : PI / turningOf(b) }; // half turn in place, s (Info)
+halfTurnS = (b, k) => { const s = TURN_STYLES[k], n = turnN(b, PI, s); return PI > s[1] * DEG ? PI / min(turningOf(b), s[6] * DEG) * turnEaseK(s[11]) + (n - 1) * statLin(b, "agi", s[4], s[5]) / 1e3 : PI / turningOf(b) }; // half turn in place, s (Info)
 function turnIP(e, d, step, k) {
 const p = C.pos.get(e), v = C.vel.get(e), t = C.walk.get(e), b = C.bug.get(e), s = TURN_STYLES[TURN_STYLES[k] ? k : turnStyleOf(b)], g = sign(d), o = g > 0 ? 1 : 0, L = bugLen(b),
 pv = (s[7] / 100 - .5) * L, sh = s[9] * L, ip = t.ip ||= [0, 0, 0], lw = t.lw ||= [0, 0], mv = (dx, dy) => (p.x += dx, p.y += dy, ip[0] += dx, ip[1] += dy);
@@ -82,8 +82,10 @@ function decide(e) {
 const b = C.bug.get(e), t = C.walk.get(e);
 if (t.turnA != null) return setAct(e, "turning");
 if (combatState || hpFrac(b) < 1 || random() < .7) return walkGo(e);
-setAct(e, RARE_ACT[b.per > 4 ? ri(hasAbil(b, "flanking") ? 4 : 3) : 0], RARE_MIN + random() * RARE_SPAN), t.rareA = PI / 3, t.rareS = rsign(), t.rareE = null
+setAct(e, RARE_ACT[b.per > 4 ? ri(hasAbil(b, "flanking") ? 4 : 3) : 0], rf(RARE_MIN, RARE_MAX)), t.rareA = PI / 3, t.rareS = rsign(), t.rareE = null
 }
+// random drift of the turn speed, k = strength
+const steerNoise = (v, dtS, k = 1) => (v.angVel += .9 * k * (random() - .5) * dtS, v.angVel *= .95);
 function sysSteer(dt, ents) {
 const dtS = dt / 1e3, foods = ecsQuery("food", "pos"), obs = ecsQuery("obstacle", "pos");
 ents.forEach(e => {
@@ -115,7 +117,7 @@ ru || setAct(e, "rushing"), turnToward(e, want, turningOf(b) * dtS), (t.rushK = 
 return
 }
 if (ru) return void decide(e);
-v.angVel += .9 * (t.ws ? t.wn : 1) * (random() - .5) * dtS, v.angVel *= .95, v.wanderAngle += v.angVel;
+steerNoise(v, dtS, t.ws ? t.wn : 1), v.wanderAngle += v.angVel;
 if (combatState && t.seekX == null) {
 const fx = p.x / boxLW, fy = p.y / boxLH, r = (t.mid ? PULL_WEAK : PULL_STRONG) * dtS;
 (!t.mid || min(fx, 1 - fx, fy, 1 - fy) < WALL_NEAR) && (v.wanderAngle += clamp(norm(atan2(boxLH / 2 - p.y, boxLW / 2 - p.x) - v.wanderAngle), -r, r))
@@ -283,7 +285,7 @@ isFinite(p.x + p.y) || (p.x = v.lx ?? m, p.y = v.ly ?? m);
 p.x = clamp(p.x, m, boxLW - m), p.y = clamp(p.y, m, boxLH - m)
 }
 function sysResolve(ents, dtS) {
-const step = RESOLVE_MAX * (dtS || COMBAT_STEP_MS / 1e3);
+const step = RESOLVE_MAX * dtS;
 resolveBodies(ents, step);
 resolveObstacles(ents, dtS);
 ents.forEach(e => {
@@ -311,7 +313,7 @@ boxCx.restore()
 }
 })
 }
-const RARE_MIN = 3000, RARE_SPAN = 5000, RARE_GAP = 2, RARE_ACT = ["waiting", "observing", "stalking", "flankTraining"];
+const RARE_MIN = 3000, RARE_MAX = 8000, RARE_GAP = 2, RARE_ACT = ["waiting", "observing", "stalking", "flankTraining"];
 function sysRareAct(dt, ents) {
 const dtS = dt / 1e3;
 ents.forEach(e => {
@@ -339,7 +341,7 @@ if ((t.rareA -= w) <= 0) return void think(e);
 p.x = op.x + cos(th) * t.rareR, p.y = op.y + sin(th) * t.rareR, p.dir = norm(th + PI)
 } else {
 const s = spdOf(b) * RUSH * facing(p, a) * dtS;
-d - s > flankRange(b) + (C.obstacle.get(t.rareE)?.r || 0) ? (p.x += cos(p.dir) * s, p.y += sin(p.dir) * s) : (t.rareR = max(d, bugRadius(b) + 10), t.rareA = 3 * PI, t.actT = RARE_MIN + random() * RARE_SPAN)
+d - s > flankRange(b) + (C.obstacle.get(t.rareE)?.r || 0) ? (p.x += cos(p.dir) * s, p.y += sin(p.dir) * s) : (t.rareR = max(d, bugRadius(b) + 10), t.rareA = 3 * PI, t.actT = rf(RARE_MIN, RARE_MAX))
 }
 } else {
 if ("stalking" !== t.act || d <= bugLen(b) * RARE_GAP) return;

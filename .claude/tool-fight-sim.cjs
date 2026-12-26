@@ -128,7 +128,7 @@ const MAKERS = {
   // boss modes: random tier bugs; BOSS variants: max tier sum, or max tier sum with CON and STR at the tier limit
   boss: (ctx, { size, tier, v }) => [Array.from({ length: size }, () => {
     if (!v) return {};
-    const S = ctx.vm(`min(bossSum(${tier}), SK.length * tierLim(${tier}))`), L = ctx.vm(`tierLim(${tier})`);
+    const S = ctx.vm(`min(bossSum(${tier}), SK.length * STAT_LIM[${tier}])`), L = ctx.vm(`STAT_LIM[${tier}]`);
     if (v === "max") return ctx.genStats(tier, S);
     const o = { con: L, str: L }, rest = S - 2 * L, ks = ctx.vm("SK").filter(x => !o[x]); ks.forEach((x, i) => o[x] = Math.floor(rest / ks.length) + (i < rest % ks.length)); return o
   }), null]

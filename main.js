@@ -107,7 +107,7 @@ $("gset-txt").onchange = e => (setTextSize(e.target.value), dispatchEvent(new Ev
 ["pointerdown", "pointerup"].forEach(t => addEventListener(t, () => document.hidden || "running" === sound.ctx?.state || actx().resume(), !0));
 document.addEventListener("visibilitychange", () => sound.ctx && sound.ctx[document.hidden ? "suspend" : "resume"]());
 setInterval(musTick, 100);
-$("bt-fow").onclick = () => toggleFow();
+$("bt-fow").onclick = toggleFow;
 let tap0, cardDrag = 0;
 document.addEventListener("touchstart", e => tap0 = e.touches[0], { passive: !0 });
 document.addEventListener("touchmove", e => cardDrag && (e.preventDefault(), drag && dragMove({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY, preventDefault() {} })), { passive: !1 });
@@ -128,10 +128,10 @@ b && findBug(b, e, 1)
 })
 });
 // Find a bug: peaceful box + focus, dragIt = drag it with the finger while held; tutorial hold: 3 red hit flashes
-const findBug = (b, e, dragIt) => (dragIt && [8, 9].includes(tutStep) && [300, 700, 1100].forEach(ms => setTimeout(() => bugHit(b), ms)), achieve("find"), closeKill(), leaveFight(), openBox(), cardDrag = dragIt, requestAnimationFrame(() => requestAnimationFrame(() => {
-const en = ecsQuery("bug").find(x => C.bug.get(x) === b), [cx, cy] = boxPt(e);
+const findBug = (b, e, dragIt) => (dragIt && [8, 9].includes(tutStep) && [300, 700, 1100].forEach(ms => setTimeout(() => bugHit(b), ms)), achieve("find"), closeKill(), leaveFight(), openBox(), cardDrag = dragIt, raf2(() => {
+const en = entOf(b), [cx, cy] = boxPt(e);
 inspected = b, cardDrag && en != null && dragAt({ e: en, kind: "bug", pad: 21 }, cx, cy)
-})));
+}));
 // tutorial gate (capture): in forced steps only the current targets react, any other tap flashes them
 ["pointerdown", "click"].forEach(k => addEventListener(k, e => {
 const s = TUT[tutStep], x = e.target, on = el => el?.contains?.(x);

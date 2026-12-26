@@ -24,7 +24,7 @@ e = obstacleAt(cx, cy);
 return e == null ? null : { e: e, kind: "obstacle", pad: C.obstacle.get(e).r }
 }
 // pinch zoom: pts = fingers on the box, pinch = [finger distance, zoom, world point under the midpoint] at the 2nd finger
-const pts = new Map(), mid = () => { const [a, b] = [...pts.values()]; return [hypot(a[0] - b[0], a[1] - b[1]), { clientX: (a[0] + b[0]) / 2, clientY: (a[1] + b[1]) / 2 }] };
+const pts = new Map(), mid = () => { const [d, clientX, clientY] = twoFinger(...pts.values()); return [d, { clientX, clientY }] };
 let pinch = null;
 function dragStart(e) {
 if (pts.set(e.pointerId, [e.clientX, e.clientY]), boxCv.setPointerCapture?.(e.pointerId), pts.size > 1) {
@@ -41,7 +41,7 @@ function dragMove(e) {
 if (pinch && pts.has(e.pointerId)) {
 pts.set(e.pointerId, [e.clientX, e.clientY]);
 const [d, m] = mid(), z = clamp(pinch[1] * d / pinch[0], 1, 4), s = boxB * z, r = boxCv.getBoundingClientRect(), w = pinch[2];
-return void boxView(z, w[0] + boxCv.width / (window.devicePixelRatio || 1) / s / 2 - (m.clientX - r.left) / s, w[1] + boxCv.height / (window.devicePixelRatio || 1) / s / 2 - (m.clientY - r.top) / s)
+return void boxView(z, w[0] + boxCv.width / pxRatio() / s / 2 - (m.clientX - r.left) / s, w[1] + boxCv.height / pxRatio() / s / 2 - (m.clientY - r.top) / s)
 }
 if (!drag) return;
 const [cx, cy] = boxPt(e), p = C.pos.get(drag.e);
