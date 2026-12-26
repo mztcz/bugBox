@@ -276,7 +276,7 @@ return p.t < p.life && p.y < H + 40
 parts.length || left ? requestAnimationFrame(step) : cv.remove()
 })
 }
-// child of a and b: name, gen, line, hue, morph, abilities here; stats by inheritance method m from inherit.js (default = Settings Breeding method, Pure always game)
+// child of a and b: name, gen, line, hue, morph, abilities here; stats by inheritance method m from inherit.js (default = Settings Breeding method, Pure always INH_DEF)
 function computeOffspring(a, b, m = inhNow()) {
 const name = childName(a, b), child = { gen: max(a.gen, b.gen) + 1, line: min(a.gen, b.gen) + 1, name: name || "Dead", dead: !name, meta: {}, pa: a.id, pb: b.id };
 const hr = random();
@@ -516,8 +516,8 @@ ui(), layout(), draw(), treeUI = () => (layout(), draw())
 // Each mating pairs the two unmated bugs with the highest Pwr; charts, new bugs per round, log, bug table.
 function simOpen() {
 if (simUI) return simUI();
-const R = $("lab-sim"), q = id => $("sm-" + id), MS = Object.keys(INHERIT), COL = {}, PAL = ["#fa4", "#4f8", "#4cf", "#c8f", "#e44"];
-MS.forEach((m, i) => COL[m] = PAL[i % PAL.length]);
+const R = $("lab-sim"), q = id => $("sm-" + id), MS = Object.keys(INHERIT), COL = {}, PAL = ["#fa4", "#4f8", "#4cf", "#c8f", "#e44", "#fff", "#46f"];
+MS.forEach((m, i) => COL[m] = PAL[i]);
 const sel = (id, vals, d) => `<select id="sm-${id}">${vals.map(v => `<option${v === d ? " selected" : ""}${"max" === v ? ' value="0"' : ""}>${v}</option>`).join("")}</select>`, hb = h => `<button class="sm-q" data-h="${h}">?</button>`;
 R.innerHTML = `<div class="sm-ctl" id="sm-ctl"><label>Method ${sel("cur", MS, inhNow())}</label>${hb("hM")}<label>Max bugs ${sel("cap", [5, 10, 20, 30, 50, 100, 200], 100)}</label><label>Can mate after ${sel("mat", [0, 1, 2, 3], 0)} rounds</label><label>Mates/round ${sel("nMate", ["max", 1, 2, 3, 4, 5, 6, 8, 10], "max")}</label>
 <div class="sm-seg" id="sm-cmp"></div>
@@ -638,7 +638,7 @@ q("allM").onchange = render;
 const seg = (id, f) => q(id).onclick = e => { const b = e.target.closest("[data-v]"); b && (q(id).querySelectorAll("button").forEach(x => x.classList.toggle("card-sel", x === b)), f(b.dataset.v), render()) };
 seg("xMode", v => xm = v), seg("pSort", v => pSort = v);
 R.querySelectorAll(".sm-q").forEach(b => b.onclick = () => { const h = q(b.dataset.h); h.hidden = !h.hidden });
-q("hM").innerHTML = MS.map(m => { const [n, b, w, p] = INHERIT[m]; return `<p><b style="color:${COL[m]}">${m}</b> ${n}: base ${{ p: "average, .5 random", r: "random between the parents" }[b]}; mutates ${{ 2: "2 random stats", 5: "all 5", xy: "x or y + 1 of z" }[w]}; −2/−1/0/+1/+2 = ${p.join("/")} %</p>` }).join("");
+q("hM").innerHTML = MS.map(m => { const [n, b, w, p] = INHERIT[m]; return `<p><b style="color:${COL[m]}">${m}</b> ${n}: base ${{ p: "average, .5 random", r: "random between the parents", x: "random from the lower parent − 1 to the higher parent + 1" }[b]}; mutates ${{ 1: "1 random stat", 2: "2 random stats", 5: "all 5", xy: "x or y + 1 of z" }[w]}; −2/−1/0/+1/+2 = ${p.join("/")} %</p>` }).join("");
 q("nbR").onchange = e => { nbR = +e.target.value, render() };
 q("nb").onclick = e => { const c = e.target.closest("[data-c]"); c && (selC = selC === +c.dataset.c ? 0 : +c.dataset.c, render()) };
 // automatic matings stop and the simulation is dropped when the Lab is left or reopened
