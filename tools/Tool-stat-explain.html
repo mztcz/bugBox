@@ -48,7 +48,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <div id="mx"></div>
 <p id="ab"></p>
 </main>
-<!-- values and the bug drawing come from the game files; the Kick Back and dodge formulas are repeated in R and dodge below -->
+<!-- values and the bug drawing come from the game files -->
 <script src="../core.js"></script>
 <script src="../state.js"></script>
 <script src="../bug.js"></script>
@@ -67,14 +67,13 @@ agi: ["#4fe08a", "Walks and turns faster, bites sooner and dodges slightly more.
 per: ["#c79bff", "Sees further and wider, dodges bites it sees coming, lands critical hits, thinks faster and remembers enemies longer.", 272]
 };
 const bug = (k, v, base = 5) => { const b = { con: base, str: base, arm: base, agi: base, per: base, abilities: [], hue: 45, morph: { bodySegments: 2, segmentGradient: 3, headGear: "ant", mandType: "stag", turnStyle: "tiger", legType: "standard" } }; k !== "all" && (b[k] = v, b.hue = S[k][2]); syncMorph(b), b.morph.mand = round(b.str); return b };
-const dodge = b => statLin({ s: b.per * rules.dodgeW + b.agi * (1 - rules.dodgeW) }, "s", ...rules.dodge) * (1 - statLin({ per: 5 }, "per", ...rules.dodgePer));
 const pc = x => round(100 * x) + " %", px = x => round(x) + " px", sec = x => x.toFixed(1) + " s";
 // name, value(bug), format, 1 = lower is better, first row of a group. All values from the game's own functions
 const R = [
 ["Max health", maxHpOf, x => x + " HP", 0, 1],
 ["Damage blocked", b => 1 - armorCut(b, 15) / 15, pc],
-["Dodge chance", dodge, pc],
-["Kick Back shove", b => max(.25, 1.5 + .14 * (10 - (b.con + rules.kickArm * b.arm) / (1 + rules.kickArm))), x => x.toFixed(1) + " len", 1],
+["Dodge chance", b => dodgeOf(b, { per: 5, agi: 5 }), pc],
+["Kick Back shove", b => kickLen({ str: 10 }, b), x => x.toFixed(1) + " len", 1],
 ["Bite damage", b => statLin(b, "str", ...rules.dmg), x => x.toFixed(0), 0, 1],
 ["Critical hit", b => statLin(b, "per", ...rules.crit), pc],
 ["Bite wind-up", b => statLin(b, "agi", ...rules.prep) / 1e3, x => x.toFixed(2) + " s", 1],

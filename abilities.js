@@ -67,10 +67,12 @@ const rollVar = () => .8 + .4 * random(), armorCut = (b, d) => { const k = rules
 // crit (trilobit2): PER chance per bite; a crit ignores the victim's armor
 function critRoll(b) { return rules.crit && random() < statLin(b, "per", ...rules.crit) }
 const abilShow = (cb, id) => (cb.abTxt = ABILITIES[id].name, cb.abT = 2e3);
+// chance of tb to dodge a bite of atkB it sees, without Learn; kickLen = Kick Back shove of b on tb in body lengths of tb, before Braced
+const dodgeOf = (tb, atkB) => { const d = rules.dodgeAgi; return d ? clamp(d[0] + d[1] * (tb.agi - atkB.agi), 0, d[2]) : statLin({ s: tb.per * rules.dodgeW + tb.agi * (1 - rules.dodgeW) }, "s", ...rules.dodge) * (1 - statLin(atkB, "per", ...rules.dodgePer)) },
+kickLen = (b, tb) => max(.25, 1.5 + .14 * (b.str - (tb.con + rules.kickArm * tb.arm) / (1 + rules.kickArm)));
 function biteDodged(atkB, p, tb, tp, atkTeam, tcb, atkE) {
-const d = rules.dodgeAgi;
 if (rules.dodgeSee && !seesPoint(tb, tp, p.x, p.y)) return !1;
-const base = d ? clamp(d[0] + d[1] * (tb.agi - atkB.agi), 0, d[2]) : statLin({ s: tb.per * rules.dodgeW + tb.agi * (1 - rules.dodgeW) }, "s", ...rules.dodge) * (1 - statLin(atkB, "per", ...rules.dodgePer)), r = random() - base;
+const base = dodgeOf(tb, atkB), r = random() - base;
 if (r >= (hasAbil(tb, "learn") ? min(.25, .05 * (tcb.learn[atkE] || 0), rules.dodgeMax - base) : 0)) return !1;
 return r >= 0 && abilShow(tcb, "learn"), spawnDmgPop(tp, 0, atkTeam, atan2(tp.y - p.y, tp.x - p.x), tb), !0
 }
