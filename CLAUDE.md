@@ -126,7 +126,7 @@ Details and symbols of each file: `.claude/rules/<file>.md` (e.g. `shop.js.md`).
 - `camelCase` — variables and functions.
 - **stats** = a single bug's `con str arm agi per` and HP.
   Cross-game totals are **records**. One game's unlocks are **achievements**.
-- ECS components: `bug pos vel walk team combat food obstacle young shell`,
+- ECS components: `bug pos vel walk team combat food obstacle young shell pop mark`,
   read with `C.pos.get(entity)`, listed with `ecsQuery("bug","pos")`.
   Fields of `pos`, `walk`, `vel`: `.claude/rules/ecs-components.md`.
 - **act** = what a bug does now, one timer: `walk.act` + `walk.actT`.
