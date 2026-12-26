@@ -19,16 +19,16 @@ r("Longest dynasty", R => "Gen " + R.longestDynasty, "#a4f") +
 r("Most bugs at once", R => R.maxBugs, "#4cf") +
 r("Best bug", R => best(R.bestSum, R.bestSumName), "#4f8") +
 r("Top killer", R => best(R.bestKill, R.bestName), "#fd4") +
-'<div style="color:#fd4;">Hall of Fame (all games)</div>';
+'<div style="color:#fd4;">Hall of Fame (this run)</div>';
 // one card per bug, all its titles above it; empty titles as text
 const cards = new Map();
-Object.keys(HALL).forEach(k => { const id = records.hall[k]?.b.hof || k; cards.set(id, [...cards.get(id) || [], k]) });
+Object.keys(HALL).forEach(k => { const id = run.hall[k]?.b.id ?? k; cards.set(id, [...cards.get(id) || [], k]) });
 cards.forEach(ks => {
-const { b } = records.hall[ks[0]] || {}, d = document.createElement("div");
+const { b } = run.hall[ks[0]] || {}, d = document.createElement("div");
 d.style = "max-width:22rem;line-height:normal;margin-bottom:8px", d.innerHTML = `<div style="font-size:1rem;margin-bottom:3px;">${ks.map(k => HALL[k] + (k in HALL_ST ? " (one match)" : "")).join("<br>")}${b ? "" : ": \u2014"}</div>`, $("itab-rec").appendChild(d);
 if (!b) return;
 const c = makeBugCard({ name: b.name, line3: gkfLine(b) + (b.end ? `<br><span style="color:#f44;">\u2020 ${b.end}</span>` : ""), statsObj: b, abilB: { abilities: b.abilities.filter(a => ABILITIES[a]) }, showHp: !1, imgId: "hof-ph-" + ks[0], img: b });
-c.classList.add("st-on"), new Set(ks.filter(k => k in HALL_ST).map(k => statLine(records.hall[k].st, Object.values(HALL_ST)))).forEach(t => c.insertAdjacentHTML("beforeend", t)), d.appendChild(c)
+c.classList.add("st-on"), new Set(ks.filter(k => k in HALL_ST).map(k => statLine(run.hall[k].st, Object.values(HALL_ST)))).forEach(t => c.insertAdjacentHTML("beforeend", t)), d.appendChild(c)
 })
 }
 function resetRecords() {
@@ -49,5 +49,5 @@ ov("ov-over", 1), next && confetti(spans5(t), 5)
 }
 // New game start (from the intro): Shop, tutorial
 function gameGo(tut) {
-gameOn = 1, records.games++, hallLoad(), updateMoney(), openShop(), tut && tutGo(2)
+gameOn = 1, records.games++, saveRecords(), updateMoney(), openShop(), tut && tutGo(2)
 }

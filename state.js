@@ -72,7 +72,7 @@ bugsHome = () => bugsOwned.filter(b => !b.away),
 // bug without the running fight item bonuses (Protein Chunk, Chitin Polish)
 fxOff = b => (b.fx?.on && (b.str -= b.fx.d, b.arm -= b.fx.a, delete b.fx), b),
 // only way a bug leaves the game: d = predicate, end = how it died (b.end, shown in the Hall of Fame); removed bugs go to the archive bugsGone (saved, shown crossed in the Lab Tree)
-bugsDrop = (d, end) => (bugsOwned.filter(d).forEach(b => { b.end = end, bugsGone.push(b), b.hof && hallPut(b) }), bugsOwned = bugsOwned.filter(b => !d(b))),
+bugsDrop = (d, end) => (bugsOwned.filter(d).forEach(b => { b.end = end, bugsGone.push(b), hallPut(b) }), bugsOwned = bugsOwned.filter(b => !d(b))),
 fmtT = ms => { const d = floor(ms / 100), p = n => String(n).padStart(2, "0"); return p(floor(d / 600)) + ":" + p(floor(d / 10) % 60) + "." + d % 10 };
 // ip = turn in place (no forward move): runs turnIP (move.js) unless Dev Settings Turn = Old; ip = a TURN_STYLES key forces that style
 function turnToward(e, want, step, ip) {
@@ -102,7 +102,7 @@ Object.assign(run, s.run), Object.assign(bosses, s.bosses), Object.values(bosses
 s.set && ([sound.sfx, bgOn, bugTheme, gait, palette] = s.set, rules = RULES[s.set[5]] || rules, inhKey = INHERIT[s.set[6]] ? s.set[6] : "game", sound.sfx.length ? [sound.sfx, sound.mus, sound.mv] = sound.sfx : sound.sfx = sound.sfx ? .8 : 0), s.items && ([inv, armed, boxLv, trophy, medal = 0] = s.items);
 // saves before v76.11: young bugs had full max HP
 bugsOwned.forEach(b => b.juv && (b.curHp = min(b.curHp, maxHpOf(b))));
-hallLoad(!s.run.hall9);
+s.run.hallRun || hallLoad();
 const F = s.fight;
 F && (fxEnd(), enemyTier = F.T, F.d || achieve("abandon"), F.f.forEach(f => { const b = ownedById(f.b.id); b && !f.dead && (b.curHp = max(1, round(f.curHp))) }), buryDead(F.f.filter(f => f.dead)), dev && growUp())
 }

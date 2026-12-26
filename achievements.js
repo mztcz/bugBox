@@ -1,34 +1,28 @@
 const RECORDS0 = { games: 0, kills: 0, fights: 0, wins: 0, maxBugs: 0, bestKill: 0, bestName: "\u2014", bestSum: 0, bestSumName: "\u2014", longestDynasty: 0, fN: 0, fSum: 0, fMin: 0, fMax: 0, won: 0, fast: 0, hall: {} };
-const records = { ...RECORDS0 }, run = { ...RECORDS0, games: 1, ms: 0, cf: 0, hall9: 1 }, RECS = [records, run];
+const records = { ...RECORDS0 }, run = { ...RECORDS0, games: 1, ms: 0, cf: 0, hallRun: 1 }, RECS = [records, run];
 // v76.29 stored received as taken
 try { const s = localStorage.getItem("bugbox_records"); s && Object.assign(records, JSON.parse(s.replaceAll('"taken":', '"received":'))) } catch (e) {}
 function saveRecords() { try { localStorage.setItem("bugbox_records", JSON.stringify(records)) } catch (e) {} }
-// Hall of Fame (records.hall, all games): title → { b: copy of the bug, st: its match numbers }. b.hof = random id given to a bug with its first title, the same in the game and in the copy
-// (bug ids repeat in every new game); all titles of one bug share one copy
+// Hall of Fame (run.hall, this game only): title → { b: copy of the bug, st: its match numbers }; all titles of one bug share one copy
 const HALL = { dealt: "Most dealt", received: "Most received", dodged: "Most dodged", pwr: "Highest Pwr", ...Object.fromEntries(SK.map(k => [k, "Highest " + k.toUpperCase()])) },
 hallVal = (k, { b, st }) => ("pwr" === k ? statSum(b) : SK.includes(k) ? b[k] : st?.[k]) || 0,
-hallNew = () => random().toString(36).slice(2),
 // refreshes the copy of bug src in its titles, keys = titles it wins now
 hallPut = (src, st, keys = []) => {
-const b = JSON.parse(JSON.stringify({ ...fxOff({ ...src }), mated: 0, juv: 0, fx: undefined, away: undefined })), H = records.hall;
-records.hall = Object.fromEntries(Object.keys(HALL).flatMap(k => keys.includes(k) ? [[k, { b, st }]] : H[k] ? [[k, H[k].b.hof === b.hof ? { ...H[k], b } : H[k]]] : [])), saveRecords()
+const b = JSON.parse(JSON.stringify({ ...fxOff({ ...src }), mated: 0, juv: 0, fx: undefined, away: undefined })), H = run.hall;
+run.hall = Object.fromEntries(Object.keys(HALL).flatMap(k => keys.includes(k) ? [[k, { b, st }]] : H[k] ? [[k, H[k].b.id === b.id ? { ...H[k], b } : H[k]]] : []))
 },
 // titles bug src wins (st = its match numbers, only after a fight); a tie keeps the holder
 hallAdd = (src, st) => {
 if (src.decoy) return;
-const n = { b: fxOff({ ...src }), st }, keys = Object.keys(HALL).filter(k => hallVal(k, n) > (records.hall[k] ? hallVal(k, records.hall[k]) : 0));
-keys.length && (src.hof ||= hallNew(), hallPut(src, st, keys))
+const n = { b: fxOff({ ...src }), st }, keys = Object.keys(HALL).filter(k => hallVal(k, n) > (run.hall[k] ? hallVal(k, run.hall[k]) : 0));
+keys.length && hallPut(src, st, keys)
 },
 hallSig = b => { const o = fxOff({ ...b }), m = b.morph; return [b.id, b.name, b.gen, ...SK.map(k => o[k]), m.headGear, m.mandType, m.bodySegments, m.segmentGradient].join() },
-hallTwin = b => Object.values(records.hall).find(h => h.b.hof && hallSig(h.b) === hallSig(b))?.b.hof,
-// game start; loaded game: old = save from before v76.33: its living and dead bugs get their old titles linked and enter the stat titles; then the copies follow the loaded bugs
-hallLoad = old => {
-// records from before v76.33: 3 match titles without hof
-Object.values(records.hall).filter(h => !h.b.hof).forEach(h => { h.b.hof = hallTwin(h.b) || hallNew(), hallAdd(h.b) });
-old && [...bugsOwned, ...bugsGone].sort((a, b) => a.id - b.id).forEach(b => {
-bugsOwned.includes(b) || (b.end ||= b.losses ? "died in fight" : "culled"), b.hof ||= hallTwin(b), hallAdd(b)
-});
-[...bugsOwned, ...bugsGone].forEach(b => b.hof && hallPut(b)), saveRecords()
+// save without its own hall (before v76.36): match titles from the old common hall (records.hall, kept in storage) if their bug is from this game, then all its living and dead bugs enter the stat titles
+hallLoad = () => {
+const all = [...bugsOwned, ...bugsGone].sort((a, b) => a.id - b.id);
+Object.values(records.hall).forEach(h => { const b = h.st && all.find(b => hallSig(b) === hallSig(h.b)); b && hallAdd(b, h.st) });
+all.forEach(b => { bugsOwned.includes(b) || (b.end ||= b.losses ? "died in fight" : "culled"), hallAdd(b), hallPut(b) })
 };
 let achSt = { done: {}, own: 0, ownMax: 0, fed: 0, bought: 0, kills: 0, wins: 0, streak: 0, bred: 0, lost: 0, hatched: 0, scared: 0 };
 const TUTORIAL = [
