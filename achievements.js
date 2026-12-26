@@ -1,6 +1,7 @@
-const RECORDS0 = { games: 0, kills: 0, fights: 0, wins: 0, maxBugs: 0, bestKill: 0, bestName: "\u2014", bestSum: 0, bestSumName: "\u2014", longestDynasty: 0, fN: 0, fSum: 0, fMin: 0, fMax: 0, won: 0, fast: 0 };
+const RECORDS0 = { games: 0, kills: 0, fights: 0, wins: 0, maxBugs: 0, bestKill: 0, bestName: "\u2014", bestSum: 0, bestSumName: "\u2014", longestDynasty: 0, fN: 0, fSum: 0, fMin: 0, fMax: 0, won: 0, fast: 0, hall: {} };
 const records = { ...RECORDS0 }, run = { ...RECORDS0, games: 1, ms: 0, cf: 0 }, RECS = [records, run];
-try { const s = localStorage.getItem("bugbox_records"); s && Object.assign(records, JSON.parse(s)) } catch (e) {}
+// v76.29 stored received as taken
+try { const s = localStorage.getItem("bugbox_records"); s && Object.assign(records, JSON.parse(s.replaceAll('"taken":', '"received":'))) } catch (e) {}
 function saveRecords() { try { localStorage.setItem("bugbox_records", JSON.stringify(records)) } catch (e) {} }
 let achSt = { done: {}, own: 0, ownMax: 0, fed: 0, bought: 0, kills: 0, wins: 0, streak: 0, bred: 0, lost: 0, hatched: 0, scared: 0 };
 const TUTORIAL = [
@@ -98,7 +99,8 @@ const ACHIEVEMENTS = [
 ["bred50", "breed 50 bugs"],
 ["allFive", "breed a bug with every stat 5+"],
 ["statTen", "breed a bug with a stat at 10"],
-["perfect", "breed a perfect bug (all records 10)"],
+["statTwenty", "breed a bug with a stat at 20"],
+["perfect", "breed a perfect bug (every stat 10+)"],
 ["cull", "cull a bug in the lab"],
 ["science", "turn on Science mode"],
 ["abandon", "abandon a fight"],
@@ -163,6 +165,7 @@ achAt(sum, [[20, "powerful"], [30, "superior"], [40, "elite"], [50, "supreme"], 
 achAt(na, [[1, "skilled"], [2, "skilful"], [3, "expert"], [4, "master"]]);
 SK.every(k => b[k] >= 5) && achieve("allFive"),
 SK.some(k => b[k] >= 10) && achieve("statTen"),
+SK.some(k => b[k] >= 20) && achieve("statTwenty"),
 SK.every(k => b[k] >= 10) && achieve("perfect")
 }
 function achSurvive(b) {
@@ -178,12 +181,13 @@ achieve("tier" + enemyTier), achieve("win" + fightMode), achieve(fightMode + ene
 achSt.streak++, achStep("wins", [5, 25, 50], "win"),
 achSt.streak >= 5 && achieve("streak5"), lost || achieve("flawless"), 1 === alive && achieve("lastStand")
 }
+const achN = () => ACHIEVEMENTS.filter(([k]) => achSt.done[k]).length;
 function achList(list) {
 return list.map(([k, t]) => `<div style="color:${achSt.done[k]?"#44ff88":"#445566"};">${achSt.done[k]?"\u2714":"\u2610"} ${t}</div>`).join("")
 }
 function renderTutorial() { $("itab-tut").innerHTML = achList(TUTORIAL) }
 function renderAchievements() {
-$("itab-ach").innerHTML = `<div style="color:#ffdd44;margin-bottom:6px;">${ACHIEVEMENTS.filter(([k])=>achSt.done[k]).length} / ${ACHIEVEMENTS.length}</div>` + achList(ACHIEVEMENTS)
+$("itab-ach").innerHTML = `<div style="color:#ffdd44;margin-bottom:6px;">${achN()} / ${ACHIEVEMENTS.length}</div>` + achList(ACHIEVEMENTS)
 }
 // Tutorial walkthrough (one game, not saved): tutStep 0 = off. Step: d first delay, t() blink targets (selected ones drop out), ok() = go to step "to" or the next one,
 // f = forced (only targets react, except the held element p; c(e) extra allowed click, p() element that may be held, x(e) action on any other click), h = flash ms, n = flashes before the next step

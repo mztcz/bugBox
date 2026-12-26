@@ -278,7 +278,7 @@ abilFire(e, "jump");
 }
 const bite = (target, tb, tp, tcb, toT) => {
 // shoved by an enemy Tank in the last 100 ms: 15 % of its bites miss
-if (!(fightMs - cb.shoveMs < 100 && random() < .15) && !biteDodged(b, p, tb, tp, tm.team, tcb, e)) {
+if (!(fightMs - cb.shoveMs < 100 && random() < .15 && ++tcb.st.dodged) && !biteDodged(b, p, tb, tp, tm.team, tcb, e)) {
 let strongMult = 1;
 if (cb.strongPend) { strongMult = 2; cb.strongPend = 0 }
 applyBite(cb, b, p, target, tb, tp, strongMult, tm.team, e), biteNoticed(target);

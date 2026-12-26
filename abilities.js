@@ -74,7 +74,7 @@ function biteDodged(atkB, p, tb, tp, atkTeam, tcb, atkE) {
 if (rules.dodgeSee && !seesPoint(tb, tp, p.x, p.y)) return !1;
 const base = dodgeOf(tb, atkB), r = random() - base;
 if (r >= (hasAbil(tb, "learn") ? min(.25, .05 * (tcb.learn[atkE] || 0), rules.dodgeMax - base) : 0)) return !1;
-return r >= 0 && abilShow(tcb, "learn"), spawnDmgPop(tp, 0, atkTeam, atan2(tp.y - p.y, tp.x - p.x), tb), !0
+return r >= 0 && abilShow(tcb, "learn"), spawnDmgPop(tp, 0, atkTeam, atan2(tp.y - p.y, tp.x - p.x), tb), !!++tcb.st.dodged
 }
 function wakeToFight(e) {
 const t = C.walk.get(e);
@@ -99,6 +99,11 @@ if (ocb && ocb.dead) return;
 seesPoint(C.bug.get(oe), C.pos.get(oe), tp.x, tp.y) && wakeToFight(oe)
 })
 }
+// HP loss of a fight bug; counts only the HP it really had left; kcb = biter
+function hpHit(cb, dmg, kcb) {
+const d = min(dmg, max(0, cb.curHp));
+cb.st.received += d, kcb.st.dealt += d, cb.curHp -= dmg
+}
 function applyBite(cb, ab, p, te, tb, tp, mult, atkTeam, atkE) {
 const tcb = C.combat.get(te), fd = abs(norm(atan2(p.y - tp.y, p.x - tp.x) - tp.dir)),
 hb = fd >= PI / 3 && hasAbil(tb, "hardback"), flankMult = fd < PI / 3 || hb ? 1 : fd < TAU / 3 ? 1.5 : 2;
@@ -116,14 +121,14 @@ if (hasAbil(tb, "laststand") && tcb.curHp < tcb.maxHp * .25) dmg *= .6, abilShow
 hasAbil(tb, "learn") && (tcb.learn[atkE] = (tcb.learn[atkE] || 0) + 1);
 abilReady(te, "badtaste") && (cb.prepK = 2, abilFire(te, "badtaste"));
 abilReady(te, "scuttle") && (tcb.scutT = ABILITIES.scuttle.dur, abilFire(te, "scuttle"));
-tcb.curHp -= dmg, C.walk.get(te).hitT = 1;
+hpHit(tcb, dmg, cb), C.walk.get(te).hitT = 1;
 tcb.hitDx = cos(ha), tcb.hitDy = sin(ha);
 const sh = bugLen(tb) * .15 * rsign();
 tcb.imX -= tcb.hitDy * sh, tcb.imY += tcb.hitDx * sh;
 spawnDmgPop(tp, dmg, atkTeam, ha, tb);
 hasAbil(tb, "cry") && (tcb.callT = ABILITIES.cry.dur, tcb.callR = callRadius(tb), tcb.callTeam = atkTeam ? 0 : 1, tcb.callCry = 1, tcb.callX = tp.x, tcb.callY = tp.y);
 dieCheck(tcb, tb, tp, cb);
-sp > 0 && (cb.curHp -= sp, abilShow(tcb, "spikes"), spawnDmgPop(p, sp, atkTeam ? 0 : 1, ha + PI, ab), dieCheck(cb, ab, p, tcb))
+sp > 0 && (hpHit(cb, sp, tcb), abilShow(tcb, "spikes"), spawnDmgPop(p, sp, atkTeam ? 0 : 1, ha + PI, ab), dieCheck(cb, ab, p, tcb))
 }
 // death after a hit (phoenix revives later in sysCombatAI); kcb = killer
 function dieCheck(cb, b, p, kcb) {
@@ -149,7 +154,8 @@ imX: 0, imY: 0,
 prepK: 1, holdT: 0, scutT: 0, clampT: 0, alarmT: 0, trailE: -1, trailT: 0,
 phoenixUsed: 0, phoenixT: 0, fakeUsed: 0, fakeT: 0, tauntE: -1, tauntT: 0, muted: 0, abT: 0, abTxt: ""
 };
-const newCombat = (b, curHp, maxHp, w = bitePrepOf(b)) => ({ ...COMBAT_DEFAULTS, cd: {}, learn: {}, curHp, maxHp, bitePrep: w, bitePrepMax: w });
+// st = this match's numbers of the bug, kept in match.st (one MC = one sum)
+const newCombat = (b, curHp, maxHp, w = bitePrepOf(b)) => ({ ...COMBAT_DEFAULTS, cd: {}, learn: {}, st: match.st[b.id] ||= { dealt: 0, received: 0, dodged: 0 }, curHp, maxHp, bitePrep: w, bitePrepMax: w });
 const abilOrder = b => SK.filter(k => b[k] >= 5).sort((x, y) => b[y] - b[x] || (x < y ? -1 : 1));
 function rollAbilities(b, out, used) {
 for (const k of abilOrder(b)) {
