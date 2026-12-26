@@ -43,7 +43,7 @@ const v = allSci() ? 0 : 1;
 sciShown().forEach(([k]) => sciCur()[k] = v), syncSciHud()
 }
 const sciBtn = (k, lbl, tip, on) =>
-`<button title="${tip}" onclick="${k?`toggleSci('${k}')`:"toggleSciAll()"}" style="font:8px 'Courier New';padding:2px 4px;cursor:pointer;border:1px solid #2a2a4a;background:${on?"#2b4":"#0a0a12"};color:${on?"#031":"#9ab"};">${lbl}</button>`;
+`<button title="${tip}" onclick="${k?`toggleSci('${k}')`:"toggleSciAll()"}" style="font:.8rem 'Courier New';padding:2px 4px;cursor:pointer;border:1px solid #2a2a4a;background:${on?"#2b4":"#0a0a12"};color:${on?"#031":"#9ab"};">${lbl}</button>`;
 function syncSciHud() {
 const el = $("hud-sci");
 const show = scienceOn;
@@ -172,7 +172,7 @@ confetti([[r.left - 14, r.left - 4, r.bottom], [r.right + 4, r.right + 14, r.bot
 function popup(title) {
 const d = document.createElement("div");
 d.style = "position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:160;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:20px;overflow:auto";
-d.innerHTML = `<div class="dos-title" style="font-size:15px">${title}</div>`;
+d.innerHTML = `<div class="dos-title" style="font-size:1.5rem">${title}</div>`;
 return document.body.appendChild(d)
 }
 function bugEntity(b, x, y, dir, tm) {

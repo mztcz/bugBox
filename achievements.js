@@ -1,8 +1,35 @@
 const RECORDS0 = { games: 0, kills: 0, fights: 0, wins: 0, maxBugs: 0, bestKill: 0, bestName: "\u2014", bestSum: 0, bestSumName: "\u2014", longestDynasty: 0, fN: 0, fSum: 0, fMin: 0, fMax: 0, won: 0, fast: 0, hall: {} };
-const records = { ...RECORDS0 }, run = { ...RECORDS0, games: 1, ms: 0, cf: 0 }, RECS = [records, run];
+const records = { ...RECORDS0 }, run = { ...RECORDS0, games: 1, ms: 0, cf: 0, hall9: 1 }, RECS = [records, run];
 // v76.29 stored received as taken
 try { const s = localStorage.getItem("bugbox_records"); s && Object.assign(records, JSON.parse(s.replaceAll('"taken":', '"received":'))) } catch (e) {}
 function saveRecords() { try { localStorage.setItem("bugbox_records", JSON.stringify(records)) } catch (e) {} }
+// Hall of Fame (records.hall, all games): title → { b: copy of the bug, st: its match numbers }. b.hof = random id given to a bug with its first title, the same in the game and in the copy
+// (bug ids repeat in every new game); all titles of one bug share one copy
+const HALL = { dealt: "Most dealt", received: "Most received", dodged: "Most dodged", pwr: "Highest Pwr", ...Object.fromEntries(SK.map(k => [k, "Highest " + k.toUpperCase()])) },
+hallVal = (k, { b, st }) => ("pwr" === k ? statSum(b) : SK.includes(k) ? b[k] : st?.[k]) || 0,
+hallNew = () => random().toString(36).slice(2),
+// refreshes the copy of bug src in its titles, keys = titles it wins now
+hallPut = (src, st, keys = []) => {
+const b = JSON.parse(JSON.stringify({ ...fxOff({ ...src }), mated: 0, juv: 0, fx: undefined, away: undefined })), H = records.hall;
+records.hall = Object.fromEntries(Object.keys(HALL).flatMap(k => keys.includes(k) ? [[k, { b, st }]] : H[k] ? [[k, H[k].b.hof === b.hof ? { ...H[k], b } : H[k]]] : [])), saveRecords()
+},
+// titles bug src wins (st = its match numbers, only after a fight); a tie keeps the holder
+hallAdd = (src, st) => {
+if (src.decoy) return;
+const n = { b: fxOff({ ...src }), st }, keys = Object.keys(HALL).filter(k => hallVal(k, n) > (records.hall[k] ? hallVal(k, records.hall[k]) : 0));
+keys.length && (src.hof ||= hallNew(), hallPut(src, st, keys))
+},
+hallSig = b => { const o = fxOff({ ...b }), m = b.morph; return [b.id, b.name, b.gen, ...SK.map(k => o[k]), m.headGear, m.mandType, m.bodySegments, m.segmentGradient].join() },
+hallTwin = b => Object.values(records.hall).find(h => h.b.hof && hallSig(h.b) === hallSig(b))?.b.hof,
+// game start; loaded game: old = save from before v76.33: its living and dead bugs get their old titles linked and enter the stat titles; then the copies follow the loaded bugs
+hallLoad = old => {
+// records from before v76.33: 3 match titles without hof
+Object.values(records.hall).filter(h => !h.b.hof).forEach(h => { h.b.hof = hallTwin(h.b) || hallNew(), hallAdd(h.b) });
+old && [...bugsOwned, ...bugsGone].sort((a, b) => a.id - b.id).forEach(b => {
+bugsOwned.includes(b) || (b.end ||= b.losses ? "died in fight" : "culled"), b.hof ||= hallTwin(b), hallAdd(b)
+});
+[...bugsOwned, ...bugsGone].forEach(b => b.hof && hallPut(b)), saveRecords()
+};
 let achSt = { done: {}, own: 0, ownMax: 0, fed: 0, bought: 0, kills: 0, wins: 0, streak: 0, bred: 0, lost: 0, hatched: 0, scared: 0 };
 const TUTORIAL = [
 ["own", "own a bug"],
@@ -119,12 +146,13 @@ const ACH_TEXT = {};
 [...TUTORIAL, ...ACHIEVEMENTS].forEach(([k, t]) => ACH_TEXT[k] = t);
 function achieve(k) {
 if (!ACH_TEXT[k] || achSt.done[k]) return;
-achSt.done[k] = 1, TUT_K.has(k) || toast("Achieved: " + ACH_TEXT[k])
+achSt.done[k] = 1, TUT_K.has(k) || toast("Achieved: " + ACH_TEXT[k]), $("itab-ach")?.offsetParent && renderAchievements()
 }
 function achAt(x, marks, pre) { marks.forEach(m => { const [v, a] = pre ? [m, pre + m] : m; x >= v && achieve(a) }) }
 function achStep(field, marks, prefix, add) {
 achSt[field] += add == null ? 1 : add; achAt(achSt[field], marks, prefix)
 }
+const bugKinds = () => new Set(bugsOwned.flatMap(b => b.abilities || [])).size, bugs4 = () => bugsOwned.filter(b => (b.abilities || []).length >= 4).length, boxN = () => bugsOwned.length + youngAll().length;
 function achOwn(added) {
 added && (achSt.own += added), achSt.ownMax = max(achSt.ownMax, bugsOwned.length);
 RECS.forEach(r => {
@@ -134,21 +162,21 @@ bugsOwned.forEach(b => {
 const s = round(statSum(b));
 s > r.bestSum && (r.bestSum = s, r.bestSumName = b.name)
 })
-}), saveRecords();
+}), saveRecords(), bugsOwned.forEach(b => hallAdd(b));
 bugsOwned.length && achieve("own"), achSt.ownMax >= 10 && achieve("own10"),
 achAt(achSt.own, [50, 75, 100], "own");
-const kinds = new Set;
-bugsOwned.forEach(b => (b.abilities || []).forEach(a => kinds.add(a)));
-kinds.size >= 10 && achieve("breeder10"), kinds.size >= ABIL_IDS.length && achieve("breeder20");
-bugsOwned.filter(b => (b.abilities || []).length >= 4).length >= 3 && achieve("elite4");
-bugsOwned.length + youngAll().length >= 100 && achieve("fullBox");
+const kinds = bugKinds();
+kinds >= 10 && achieve("breeder10"), kinds >= ABIL_IDS.length && achieve("breeder20");
+bugs4() >= 3 && achieve("elite4");
+boxN() >= 100 && achieve("fullBox");
 bugsOwned.length > 1 && bugsOwned.every(b => b.mated) && achieve("matedAll")
 }
+const ACH_KIDS = [[5, "playboy"], [10, "familyMan"], [15, "rabbit"], [20, "genghisKhan"]], ACH_FIGHTS = [[5, "tough"], [10, "rough"], [15, "veteran"], [20, "hero"], [30, "legendary"]];
 function achKids(...parents) {
 parents.forEach(p => {
 if (!p) return;
 p.kids = (p.kids || 0) + 1;
-achAt(p.kids, [[5, "playboy"], [10, "familyMan"], [15, "rabbit"], [20, "genghisKhan"]])
+achAt(p.kids, ACH_KIDS)
 })
 }
 function achBug(b) {
@@ -169,7 +197,7 @@ SK.some(k => b[k] >= 20) && achieve("statTwenty"),
 SK.every(k => b[k] >= 10) && achieve("perfect")
 }
 function achSurvive(b) {
-achAt(b.fights || 0, [[5, "tough"], [10, "rough"], [15, "veteran"], [20, "hero"], [30, "legendary"]])
+achAt(b.fights || 0, ACH_FIGHTS)
 }
 function achFight(won, lost, alive) {
 achieve("fight");
@@ -182,12 +210,24 @@ achSt.streak++, achStep("wins", [5, 25, 50], "win"),
 achSt.streak >= 5 && achieve("streak5"), lost || achieve("flawless"), 1 === alive && achieve("lastStand")
 }
 const achN = () => ACHIEVEMENTS.filter(([k]) => achSt.done[k]).length;
+// progress: counter by the key's prefix, goal = its number (k = thousands); ACH_ONE = keys without that form: [counter, goal]
+const mostOf = (f, M) => M.map(([n, k]) => [k, () => [max(0, ...bugsOwned.map(b => b[f] || 0)), n]]),
+ACH_NUM = { own: n => n > 10 ? achSt.own : achSt.ownMax, gen: () => run.longestDynasty, fed: () => achSt.fed, scared: () => achSt.scared, hatch: () => achSt.hatched, buy: () => achSt.bought, rich: () => money, kill: () => achSt.kills, win: () => achSt.wins, streak: () => achSt.streak, lost: () => achSt.lost, bred: () => achSt.bred, breeder: bugKinds },
+ACH_ONE = { breeder20: () => [bugKinds(), ABIL_IDS.length], elite4: () => [bugs4(), 3], fullBox: () => [boxN(), 100], ...Object.fromEntries([...mostOf("fights", ACH_FIGHTS), ...mostOf("kids", ACH_KIDS)]) };
+// [state, goal] of an open achievement with a counted goal above 1, else undefined (win1 win2 win3 win6 = fight modes)
+function achProg(k) {
+if (achSt.done[k]) return;
+const [, p, n, th] = k.match(/^([a-z]+)(\d+)(k?)$/) || [], [v, g] = ACH_ONE[k]?.() || (ACH_NUM[p] && !("win" === p && MODES.includes(+n)) ? [ACH_NUM[p](+n), n * (th ? 1e3 : 1)] : []);
+if (g > 1) return [clamp(v, 0, g), g]
+}
 function achList(list) {
-return list.map(([k, t]) => `<div style="color:${achSt.done[k]?"#44ff88":"#445566"};">${achSt.done[k]?"\u2714":"\u2610"} ${t}</div>`).join("")
+return list.map(([k, t]) => `<div style="color:${achSt.done[k]?"#44ff88":"#445566"};">${achSt.done[k]?"\u2714":"\u2610"} ${t}${(p => p ? ` <span style="color:#889;white-space:nowrap;">${p.join(" / ")}</span>` : "")(achProg(k))}</div>`).join("")
 }
 function renderTutorial() { $("itab-tut").innerHTML = achList(TUTORIAL) }
 function renderAchievements() {
-$("itab-ach").innerHTML = `<div style="color:#ffdd44;margin-bottom:6px;">${achN()} / ${ACHIEVEMENTS.length}</div>` + achList(ACHIEVEMENTS)
+// Closest = 3 open achievements with the highest share of the goal
+const part = ([k]) => { const p = achProg(k); return p ? p[0] / p[1] : 0 }, near = ACHIEVEMENTS.filter(a => part(a) > 0).sort((a, b) => part(b) - part(a)).slice(0, 3);
+$("itab-ach").innerHTML = `<div style="color:#ffdd44;margin-bottom:6px;">${achN()} / ${ACHIEVEMENTS.length}</div>` + (near.length ? `<div class="panel" id="ach-near"><div style="color:#4cf;">Closest</div>${achList(near)}</div>` : "") + achList(ACHIEVEMENTS)
 }
 // Tutorial walkthrough (one game, not saved): tutStep 0 = off. Step: d first delay, t() blink targets (selected ones drop out), ok() = go to step "to" or the next one,
 // f = forced (only targets react, except the held element p; c(e) extra allowed click, p() element that may be held, x(e) action on any other click), h = flash ms, n = flashes before the next step
@@ -252,8 +292,8 @@ const w = alive.filter(f => f.curHp < f.maxHp).sort((a, b) => a.curHp / a.maxHp 
 tutFoc = w && ownedById(w.b.id), tutGo(15)
 }
 function tutDone() {
-achieve("tutorial"), renderAchievements();
-const r = $("itab-ach").children[1].getBoundingClientRect();
+achieve("tutorial");
+const L = $("itab-ach").children, r = L[L.length - ACHIEVEMENTS.length].getBoundingClientRect();
 r.width && confetti([[r.left, r.left + 11, r.bottom]], 5)
 }
 function addKills(n) { n > 0 && (RECS.forEach(r => r.kills += n), saveRecords(), achStep("kills", [10, 50, 100], "kill", n)) }

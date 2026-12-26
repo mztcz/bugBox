@@ -15,7 +15,7 @@ const bar = document.createElement("div");
 bar.id = "lab-topbar", bar.style = "width:100%;max-width:700px;";
 if (labSplit) return bar.style.maxWidth = "", lay.append(labCol(0), labCol(1), bar), void labBar();
 const tip = document.createElement("div");
-tip.style = "font-size:8px;color:#888;width:100%;max-width:700px;text-align:center;margin-bottom:2px;";
+tip.style = "font-size:.8rem;color:#888;width:100%;max-width:700px;text-align:center;margin-bottom:2px;";
 tip.textContent = "Tip: Tap any bug's picture to kill it. Hold the skull to kill the bug and all bugs below it. Hold any bug's card to find it.";
 lay.appendChild(tip);
 lay.appendChild(fillSort(document.createElement("div")));
@@ -51,7 +51,7 @@ const card = labCard(bug, {
 uid: "hatch",
 extraStyle: "flex:1;min-width:0;max-width:170px;",
 onKill: cardDiv => {
-bugsDrop(x => x.id === bug.id);
+bugsDrop(x => x.id === bug.id, "culled");
 isChild ? (l.dead = !0) : (pA === bug ? st.pAdead = !0 : st.pBdead = !0);
 freezeCardAsGone(cardDiv)
 }
@@ -69,8 +69,8 @@ sv && ps.length && (cs > max(...ps) ? sv.style.color = "#4f8" : cs < min(...ps) 
 return
 }
 }
-// range column width: "lo–hi" of the Pwr row, 5 chars × 4.32 px (Share Tech Mono 8 px) + 9 px gap (the brackets of (sum) reach 4 px into it)
-const RNG_W = 31;
+// range column width: "lo–hi" of the Pwr row, 5 chars × 4.32 px (Share Tech Mono 8 px) + 9 px gap (the brackets of (sum) reach 4 px into it), in rem = grows with the text size
+const RNG_W = 3.1;
 const abLbl = (card, l) => card.querySelector(".card-lbl").innerHTML = l ? ` <span style="color:#c8f">(${l})</span>` : "";
 function labApplyCard(div, b) {
 const isA = labSt.pA?.id === b.id,
@@ -81,7 +81,7 @@ const old = div.querySelector(".ab-row");
 old && old.remove(), div.querySelectorAll(".rng").forEach(e => e.parentNode.remove());
 const both = labSt.pA && labSt.pB && on, rows = div.querySelectorAll(".sr");
 // every Lab card keeps the range column RNG_W (card-meta + row padding), so selecting never moves the bars or numbers
-div.classList.add("card-meta"), rows.forEach(r => r.style.paddingRight = RNG_W + "px");
+div.classList.add("card-meta"), rows.forEach(r => r.style.paddingRight = RNG_W + "rem");
 // both parents selected: grey min–max at the Pwr row and each stat row = the child's possible range (inheritRange, method inhNow)
 if (both) {
 const r = inheritRange(labSt.pA, labSt.pB, inhNow());
@@ -90,8 +90,8 @@ const r = inheritRange(labSt.pA, labSt.pB, inhNow());
 // parent letter + Breed button: absolute, so selecting never moves the card content; z-index 1 = above the stat rows (tap area), below the skull
 if (isA || isB) {
 const row = document.createElement("div"), gb = document.createElement("button");
-row.className = "ab-row", row.style = "position:absolute;left:0;top:calc(100% - 6px);z-index:1;display:flex;align-items:center;gap:4px;white-space:nowrap;", row.innerHTML = `<span style="color:#c8f;font-size:10px">${isA ? "A" : "B"}</span>`;
-gb.className = "nav-lab bt-breed", gb.style = "font-size:10px;padding:1px 8px;", gb.textContent = "🧬 Breed", gb.onclick = e => { e.stopPropagation(), breedNow() };
+row.className = "ab-row", row.style = "position:absolute;left:0;top:calc(100% - 6px);z-index:1;display:flex;align-items:center;gap:4px;white-space:nowrap;", row.innerHTML = `<span style="color:#c8f;font-size:1rem">${isA ? "A" : "B"}</span>`;
+gb.className = "nav-lab bt-breed", gb.style = "font-size:1rem;padding:1px 8px;", gb.textContent = "🧬 Breed", gb.onclick = e => { e.stopPropagation(), breedNow() };
 both && row.append(gb), div.querySelector(".card-info")?.append(row)
 }
 const btn = div.querySelector(".bt-sel");
@@ -146,8 +146,8 @@ return col.append(sort, grid), renderLabGrid(grid, i), col
 function setLabSort(k, i = 0) { labDir[i] = labSort[i] === k ? -labDir[i] : "name" === k ? 1 : -1, labSort[i] = k, $("s-lab").classList.contains("active") ? labSplit ? (closeKill(), $("lab-layout").children[i].replaceWith(labCol(i))) : renderLab() : renderBooGrid() }
 function fillSort(el, i = 0) {
 el.style = "display:flex;gap:4px;flex-wrap:wrap;align-items:center;justify-content:center;width:100%;max-width:700px;margin-bottom:4px;";
-el.innerHTML = '<span style="font-size:9px;color:#888;">Sort by</span>' +
-BREED_SORT.map(([k, l]) => `<button class="bt${labSort[i]===k?" card-sel":""}" style="min-width:0;height:auto;padding:2px 7px;font-size:9px;" onclick="setLabSort('${k}',${i})">${l}</button>`).join("");
+el.innerHTML = '<span style="font-size:.9rem;color:#888;">Sort by</span>' +
+BREED_SORT.map(([k, l]) => `<button class="bt${labSort[i]===k?" card-sel":""}" style="min-width:0;height:auto;padding:2px 7px;font-size:.9rem;" onclick="setLabSort('${k}',${i})">${l}</button>`).join("");
 return el
 }
 // a stat sort orders equal values by Pwr in the same direction
@@ -156,7 +156,7 @@ const sortedOwned = (i = 0) => { const val = BREED_SORT.find(r => r[0] === labSo
 function labKill(bs) {
 const s = new Set(bs);
 ["pA", "pB"].forEach(k => s.has(labSt[k]) && (labSt[k] = null));
-labCards().forEach(d => s.has(bugOfCard(d)) && freezeCardAsGone(d)), bugsDrop(b => s.has(b)), labApplyAll()
+labCards().forEach(d => s.has(bugOfCard(d)) && freezeCardAsGone(d)), bugsDrop(b => s.has(b), "culled"), labApplyAll()
 }
 function renderLabGrid(grid, i = 0) {
 grid.innerHTML = "", sortedOwned(i).forEach(b => {
@@ -173,7 +173,7 @@ no.onclick = () => d.remove(), yes.onclick = () => (d.remove(), culled(n > 1 ? `
 }
 });
 const btn = document.createElement("button");
-btn.className = "bt-sel", btn.style = "width:100%;margin-top:4px;font-size:10px;", div.appendChild(btn), div.dataset.bid = b.id, labSplit && (div.dataset.side = i ? "pB" : "pA"), labApplyCard(div, b), div.onclick = e => {
+btn.className = "bt-sel", btn.style = "width:100%;margin-top:4px;font-size:1rem;", div.appendChild(btn), div.dataset.bid = b.id, labSplit && (div.dataset.side = i ? "pB" : "pA"), labApplyCard(div, b), div.onclick = e => {
 if (e.stopPropagation(), div.dataset.gone) return;
 closeKill(), labPick(b, div, !1)
 }, grid.appendChild(div)
@@ -204,17 +204,17 @@ const rows = card.querySelectorAll(".sr");
 SK.forEach((k, i) => {
 const row = rows[i + 1], m = b.meta[k], p = b.meta[k + "P"];
 if (!row || !(m || p)) return;
-rowTag(row, `<span style="display:inline-block;width:1ch;margin:0 4px 0 8px;color:${p?.[1] ? "#4f8" : "#e44"}">${p ? p[0] : ""}</span>` + (m ? (m > 0 ? "+" : "") + m : ""), 25, m > 0 ? "#4f8" : "#e44")
+rowTag(row, `<span style="display:inline-block;width:1ch;margin:0 4px 0 8px;color:${p?.[1] ? "#4f8" : "#e44"}">${p ? p[0] : ""}</span>` + (m ? (m > 0 ? "+" : "") + m : ""), 2.5, m > 0 ? "#4f8" : "#e44")
 })
 }
 // text at the right end of a stat row (card-meta)
-const rowTag = (row, html, w = 25, col = "#888") => row.insertAdjacentHTML("beforeend", `<span style="position:absolute;right:0;width:${w}px;white-space:nowrap;font-size:8px;color:${col}">${html}</span>`);
+const rowTag = (row, html, w = 2.5, col = "#888") => row.insertAdjacentHTML("beforeend", `<span style="position:absolute;right:0;width:${w}rem;white-space:nowrap;font-size:.8rem;color:${col}">${html}</span>`);
 // parent card on the NEW BUG! screen: a mark in the child's colour (dark edge) on every stat bar = the child's value; child − parent in grey at the row end of every stat and of the Pwr row
 function parDiff(card, b, l) {
 const k = 100 / statScale();
 ["", ...SK].forEach((s, i) => {
 const row = card.querySelectorAll(".sr")[i], d = s ? l[s] - b[s] : statSum(l) - statSum(b);
-d && rowTag(row, `<span style="margin-left:6px">${d > 0 ? "+" : ""}${d}</span>`);
+d && rowTag(row, `<span style="margin-left:.6rem">${d > 0 ? "+" : ""}${d}</span>`);
 if (!s) return;
 const st = row.querySelector(".st");
 st.style.position = "relative", st.style.overflow = "visible", st.insertAdjacentHTML("beforeend", `<div style="position:absolute;left:calc(${min(100, k * l[s])}% - 1px);top:-2px;width:2px;height:9px;background:${morphColor(l.hue)};box-shadow:0 0 0 1px #0d0d1a"></div>`)
@@ -228,7 +228,7 @@ if (l.dead) return;
 let src = [], lv = starsOf(s);
 if (tierOf(s) > parentTier(labSt.pA, labSt.pB)) {
 const u = document.createElement("span");
-u.textContent = " ▲", u.style = "color:#fd4;font-size:8px", cc.querySelector(".card-lbl").appendChild(u), lv = 5;
+u.textContent = " ▲", u.style = "color:#fd4;font-size:.8rem", cc.querySelector(".card-lbl").appendChild(u), lv = 5;
 src = spans5(u)
 } else if (tierOf(s) === parentTier(labSt.pA, labSt.pB) && s > max(statSum(labSt.pA), statSum(labSt.pB))) src = [...cc.querySelectorAll(".sx")].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.bottom] });
 src.length && confetti(src, lv);

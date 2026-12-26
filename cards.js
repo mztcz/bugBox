@@ -42,10 +42,10 @@ const div = bugCard(bug, "lc-ph-" + (opts.uid || "") + "-", "position:relative;"
 const phEl = div.querySelector(".card-img");
 const infoEl = div.querySelector(".card-info");
 infoEl.style.position = "relative";
-infoEl.style.minHeight = "30px";
+infoEl.style.minHeight = "3rem";
 const skullWrap = document.createElement("div");
 skullWrap.style = "display:none;align-items:center;justify-content:center;cursor:pointer;position:absolute;inset:0;z-index:2;border:1px solid #2a2a4a;background:#0a0a12;box-sizing:border-box;";
-skullWrap.innerHTML = '<span style="font-size:20px;">💀</span>';
+skullWrap.innerHTML = '<span style="font-size:2rem;">💀</span>';
 infoEl.appendChild(skullWrap);
 const infoKids = () => Array.from(infoEl.children).filter(k => k !== skullWrap);
 if (phEl) {
@@ -78,7 +78,7 @@ delete div.dataset.bid;
 div.dataset.gone = "1", div.style.cursor = "default";
 const fixedW = div.offsetWidth, fixedH = div.offsetHeight;
 div.style.width = fixedW + "px", div.style.height = fixedH + "px", div.style.boxSizing = "border-box";
-div.innerHTML = '<div style="font-size:9px;color:#445;text-align:center;padding:' + max(0, (fixedH - 20) / 2) + 'px 0;">— gone —</div>'
+div.innerHTML = '<div style="font-size:.9rem;color:#445;text-align:center;padding:' + max(0, (fixedH - 20) / 2) + 'px 0;">— gone —</div>'
 }
 function gkfLine(b) { return `G${b.gen} L${b.line || b.gen} \u00b7 K${b.killsTotal||0}/F${b.fights||0}${b.mated || b.juv ? `<br><span style="color:#c8f;">${b.mated ? "mated" : "young"}</span>` : ""}${b.away ? `<br><span style="color:#fa4;">away ${b.away}</span>` : ""}${b.fx ? "<br>" + (b.fx.str ? "🥩" : "") + (b.fx.pol ? "🛡️" : "") : ""}` }
 let fow = 0, killPh = null, killPhClose = null;
@@ -104,7 +104,7 @@ s.width = 100 * hp / mhp + "%", s.background = hpColor(hp / mhp)
 function inspectLine(b) {
 const [hp, mhp] = liveHp(b);
 return `${b.name} | Gen${b.gen} | K${b.killsTotal||0}/F${b.fights||0} | ` +
-SK.map((k, i) => `<span style="color:#44ff88;font-size:9px;">${SN[i]}:${round(b[k])}</span>`).join(" ") + ` <span style="color:#888;font-size:9px;">(${statSum(b)})</span>` +
+SK.map((k, i) => `<span style="color:#44ff88;font-size:.9rem;">${SN[i]}:${round(b[k])}</span>`).join(" ") + ` <span style="color:#888;font-size:.9rem;">(${statSum(b)})</span>` +
 ` | <span style="color:${hp>=mhp?"#44ff88":"#ff5555"};">${hp}/${mhp}</span> ${hp > 0 ? C.walk.get(entOf(b))?.act ?? "" : "Dead"} | Style: ${TURN_STYLES[turnStyleOf(b)][0]}` +
 abilTags(b)
 }

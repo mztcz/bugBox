@@ -37,7 +37,7 @@ return
 fillSort($("boo-sort")), sortedOwned().forEach(b => {
 const div = bugCard(b, "fs-ph-");
 const btn = document.createElement("button");
-btn.style = "width:100%;margin-top:7px;font-size:10px;", div.appendChild(btn), booApplyCard(div, btn, b), div.onclick = e => {
+btn.style = "width:100%;margin-top:7px;font-size:1rem;", div.appendChild(btn), booApplyCard(div, btn, b), div.onclick = e => {
 e.stopPropagation();
 if (itemSel != null) return itemOnBug(b), void openBoo(!0, fightTeam);
 const idx = fightTeam.findIndex(x => x.id === b.id);

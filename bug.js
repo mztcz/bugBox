@@ -20,14 +20,14 @@ const capSum = (o, lo = () => 1) => { let ks; while (statSum(o) > STAT_SUM_MAX &
 const statScale = () => { const m = max(0, ...bugsOwned.flatMap(b => SK.map(k => b[k]))); return statCap = max(statCap, m >= 11 || tierOpen(3) ? 20 : m >= 6 || tierOpen(2) ? 10 : 5) },
 tierLim = T => STAT_LIM[T];
 function statBars(statsObj, opts) {
-const fs = (opts = opts || {}).fontSize || 8,
+const fs = (opts = opts || {}).fontSize || .8,
 dead = opts.dead || !1,
 scale = 100 / statScale(),
 total = round(statSum(statsObj));
-return `<div class="sr" style="justify-content:flex-end;"><span class="sv" style="width:2ch;display:flex;justify-content:center;font-size:${fs}px;color:${dead?"#555":"#888"}">(${total})</span></div>` + SK.map((k, i) => {
+return `<div class="sr" style="justify-content:flex-end;"><span class="sv" style="width:2ch;display:flex;justify-content:center;font-size:${fs}rem;color:${dead?"#555":"#888"}">(${total})</span></div>` + SK.map((k, i) => {
 const sv = statsObj[k],
 bc = dead ? "#444" : statColor(sv);
-return `<div class="sr"><span class="sl" style="font-size:${fs}px;">${SN[i]}</span><div class="st"${opts.barW?` style="width:${opts.barW}px;flex:none;"`:""}><div class="sf" style="width:${clamp(scale*sv,0,100)}%;background:${bc}"></div></div><span class="sv" style="font-size:${fs}px;color:${dead?"#555":"#888"}">${round(sv)}</span></div>`
+return `<div class="sr"><span class="sl" style="font-size:${fs}rem;">${SN[i]}</span><div class="st"${opts.barW?` style="width:${opts.barW}px;flex:none;"`:""}><div class="sf" style="width:${clamp(scale*sv,0,100)}%;background:${bc}"></div></div><span class="sv" style="font-size:${fs}rem;color:${dead?"#555":"#888"}">${round(sv)}</span></div>`
 }).join("")
 }
 const SYL1 = ["Kr", "Veth", "Dor", "Br", "Zeph", "Th", "Ol", "Nex", "Grix", "Vael", "Mir", "Jex", "Wyr", "Sk", "Ph"],

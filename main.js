@@ -92,7 +92,7 @@ saveOk(s) ? confirm("Load this save? The current game is replaced.") && (gameOn 
 $("bt-set").onclick = () => {
 $("gset-mus").value = sound.mus * 100, $("gset-sfx").value = sound.sfx * 100, $("gset-mv").value = sound.mv;
 $("gset-sci").checked = scienceOn;
-$("gset-bg").checked = !!bgOn;
+$("gset-bg").checked = !!bgOn, $("gset-txt").value = textSize;
 $("gset-thm").value = bugTheme;
 $("gset-gait").value = gait, $("gset-turn").value = turnMode, $("gset-wst").value = walkMode, $("gset-inh").value = inhKey, $("gset-turn").parentNode.style.display = $("gset-wst").parentNode.style.display = $("gset-inh").parentNode.style.display = dev ? "" : "none";
 $("gset-pal").value = palette, $("gset-fs").value = rulesKey(), $("gset-fs").disabled = combatState;
@@ -101,6 +101,8 @@ impRow(0), ov("ov-set", 1)
 $("gset-mus").oninput = e => (sound.mus = e.target.value / 100, mus.side = -1);
 $("gset-sfx").onchange = e => (sound.sfx = e.target.value / 100, SFX.feed());
 $("gset-mv").onchange = e => sound.mv = +e.target.value;
+// the bars get another height: the box canvas is measured again
+$("gset-txt").onchange = e => (setTextSize(e.target.value), dispatchEvent(new Event("resize")));
 // audio starts on the first tap (browser rule), pauses while the page is hidden; music scheduler every 100 ms
 ["pointerdown", "pointerup"].forEach(t => addEventListener(t, () => document.hidden || "running" === sound.ctx?.state || actx().resume(), !0));
 document.addEventListener("visibilitychange", () => sound.ctx && sound.ctx[document.hidden ? "suspend" : "resume"]());

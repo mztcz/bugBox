@@ -183,5 +183,5 @@ return child.abilities = out, out
 function hasAbil(b, id) { return b && b.abilities && b.abilities.includes(id) }
 function abilTags(b) {
 if (!b || !b.abilities || !b.abilities.length) return "";
-return " | " + b.abilities.map(id => `<span style="color:#c8f;font-size:9px;">⬢${ABILITIES[id].name}</span>`).join(" ")
+return " | " + b.abilities.map(id => `<span style="color:#c8f;font-size:.9rem;">⬢${ABILITIES[id].name}</span>`).join(" ")
 }

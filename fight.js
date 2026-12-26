@@ -25,7 +25,7 @@ foePrize = v => round(v * prizeK() * (1 + medal * achN() / 100)),
 entryFee = (T, n = foeN()) => 1 === fightMode && 0 === T ? 0 : 2 * (T + 1) * tierRate(T) * n;
 const keepHp = () => ecsQuery("team", "combat").forEach(e => { const c = C.combat.get(e); C.team.get(e).team || c.dead || (C.bug.get(e).curHp = max(1, round(c.curHp))) });
 const lookOf = b => ({ ...Object.fromEntries(SK.map(k => [k, b[k]])), morph: JSON.parse(JSON.stringify(b.morph)), hue: b.hue }),
-fxOff = b => (b.fx?.on && (b.str -= b.fx.d, b.arm -= b.fx.a, delete b.fx), b), fxEnd = () => bugsOwned.forEach(fxOff);
+fxEnd = () => bugsOwned.forEach(fxOff);
 // foes + bet are given by the Arena Ticket (bet = payout) and by the Magnifier preview (foes only); fight items work in all modes but MC, Mirror Shard and Bounty not in boss modes
 function startFight(btn, T, foes, bet) {
 const plain = !bet && "mc" !== fightMode, open = plain && !BOSS[fightMode], peek = plain && !foes && armed[11] > 0;
@@ -55,7 +55,7 @@ combatState = !1, tickDebt = 0, simSpd = speedBeforePause, ecsQuery("team").forE
 const tallyFight = (lb, f) => (lb.fights = (lb.fights || 0) + 1, lb.killsTotal = (lb.killsTotal || 0) + (f.killsThis || 0)),
 buryDead = dead => dead.forEach(f => {
 const lb = ownedById(f.b.id), c = C.combat.get(f.eid) || f;
-lb && !c.buried && (c.buried = 1, tallyFight(lb, f), hasAbil(lb, "fake") ? lb.curHp = 1 : (lb.losses++, bugsDrop(b => b.id === f.b.id), run.end = `${lb.name} died in fight T${enemyTier}`))
+lb && !c.buried && (c.buried = 1, tallyFight(lb, f), hasAbil(lb, "fake") ? lb.curHp = 1 : (lb.losses++, bugsDrop(b => b === lb, `died in fight T${enemyTier}`), run.end = `${lb.name} ${lb.end}`))
 });
 function showFightResult() {
 resultTimer = null;
@@ -96,14 +96,8 @@ match.foes.push(...allEnemy);
 for (let n = 1 + ri(3); n--;) ecsSpawn({ food: {}, pos: { x: 30 + random() * (boxLW - 60), y: 30 + random() * (boxLH - 60), dir: 0 } });
 return void($("bt-next").style.display = "")
 }
-hallCheck(allPlayer);
+allPlayer.forEach(f => hallAdd(f.b, match.st[f.b.id]));
 [13, 15].includes(tutStep) && tutFought(alive0), show(), first ? gameEnd(offerObst) : won ? offerObst() : ov("ov-res", 1)
-}
-// Hall of Fame (all games): the player's bug with the most dealt / received / dodged in one match, stored as a copy with its numbers
-function hallCheck(own) {
-own.forEach(({ b }) => b.decoy || Object.entries(match.st[b.id]).forEach(([k, v]) => {
-v > (records.hall[k]?.st[k] || 0) && (records.hall = { ...records.hall, [k]: JSON.parse(JSON.stringify({ b, st: match.st[b.id] })) }, fxOff(records.hall[k].b).mated = 0)
-})), saveRecords()
 }
 // n = text before each number
 const statLine = (s, n = ["", " / ", " / "]) => `<div class="card-line card-st">${n[0]}${round(s.dealt)}${n[1]}${round(s.received)}${n[2]}${s.dodged}</div>`;
@@ -111,8 +105,8 @@ const statLine = (s, n = ["", " / ", " / "]) => `<div class="card-line card-st">
 function renderResult() {
 const all = bugsInBoxView();
 let html = "";
-match.prize && (html += `<p style="color:#44ff88;font-size:10px;margin-bottom:8px;">+$${match.prize}</p>`);
-scienceOn && (html += `<p style="color:#888;font-size:10px;margin-bottom:8px;">Time ${fmtT(match.ms)}</p>`);
+match.prize && (html += `<p style="color:#44ff88;font-size:1rem;margin-bottom:8px;">+$${match.prize}</p>`);
+scienceOn && (html += `<p style="color:#888;font-size:1rem;margin-bottom:8px;">Time ${fmtT(match.ms)}</p>`);
 const buildCard = (f, isPlayer) => {
 const b = f.b,
 isDead = f.dead,
@@ -151,8 +145,8 @@ ctx.putImageData(id, 0, 0)
 return div
 };
 const btnRow = `<div style="display:flex;gap:8px;">\n    <button class="nav-shop bt bt-shop f1">Shop 🛒</button>\n    <button class="nav-box bt bt-box f1">BugBox</button>\n    <button class="nav-lab bt bt-lab f1">Lab 🧬</button>\n    ${bugsOwned.length?'<button class="warn bt f1" onclick="leaveToBoo()">↺ Fight</button>':""}\n  </div>`;
-bugsOwned.length || (html += '<p style="color:#ffdd44;font-size:10px;margin-bottom:8px;">⚠ No bugs left! Visit the Shop.</p>'), html += btnRow + `<button id="bt-dealt" class="bt" style="width:100%;margin:8px 0;">Dealt / Received / Dodged</button>`;
-html += `<div class="grid2">\n    <div>\n      <div class="lbl-yours">YOUR BUGS</div>\n      <div id="rc-player-col" class="col4"></div>\n    </div>\n    <div>\n      <div class="lbl-enemy">ENEMY BUGS</div>\n      <div id="rc-enemy-col" class="col4"></div>\n    </div>\n  </div>` + btnRow + `<div id="res-cnt" style="position:absolute;right:6px;top:4px;font-size:8px;color:#44ccff;">${run.wins}/${fightNum}</div>`
+bugsOwned.length || (html += '<p style="color:#ffdd44;font-size:1rem;margin-bottom:8px;">⚠ No bugs left! Visit the Shop.</p>'), html += btnRow + `<button id="bt-dealt" class="bt" style="width:100%;margin:8px 0;">Dealt / Received / Dodged</button>`;
+html += `<div class="grid2">\n    <div>\n      <div class="lbl-yours">YOUR BUGS</div>\n      <div id="rc-player-col" class="col4"></div>\n    </div>\n    <div>\n      <div class="lbl-enemy">ENEMY BUGS</div>\n      <div id="rc-enemy-col" class="col4"></div>\n    </div>\n  </div>` + btnRow + `<div id="res-cnt" style="position:absolute;right:6px;top:4px;font-size:.8rem;color:#44ccff;">${run.wins}/${fightNum}</div>`
 $("res-body").innerHTML = html;
 $("bt-dealt").onclick = e => { const on = e.currentTarget.classList.toggle("prim"); document.querySelectorAll("#res-body .card").forEach(d => d.classList.toggle("st-on", on)) };
 const playerCol = $("rc-player-col"),

@@ -18,8 +18,8 @@ money -= c, SFX.buy(), itemGet(i), updateMoney(), renderShop(), saveGame()
 function openInv() {
 itemSel = null;
 const d = popup("ITEMS"), ids = ITEM_ON.filter(i => inv[i] > 0 || armed[i] > 0), bt = (html, fn) => { const b = document.createElement("button"); b.className = "bt", b.style = "width:100%;max-width:340px;height:auto;text-align:left;padding:6px;flex:none", b.innerHTML = html, b.onclick = () => (d.remove(), fn()), d.appendChild(b) };
-ids.length || d.insertAdjacentHTML("beforeend", '<div style="font-size:10px;color:#888">No items. Buy them in the Shop, tab Items.</div>');
-ids.forEach(i => { const [ic, nm, , ds] = SHOP_ITEMS[i]; bt(`${ic} ${nm} ×${inv[i] || 0}${armed[i] ? ` <span style="color:#4f8">ready ×${armed[i]}</span>` : ""}<br><span style="font-size:8px;color:#888">${ITEM_NOTE[i] || ds}</span>`, () => inv[i] > 0 && useItem(i)) });
+ids.length || d.insertAdjacentHTML("beforeend", '<div style="font-size:1rem;color:#888">No items. Buy them in the Shop, tab Items.</div>');
+ids.forEach(i => { const [ic, nm, , ds] = SHOP_ITEMS[i]; bt(`${ic} ${nm} ×${inv[i] || 0}${armed[i] ? ` <span style="color:#4f8">ready ×${armed[i]}</span>` : ""}<br><span style="font-size:.8rem;color:#888">${ITEM_NOTE[i] || ds}</span>`, () => inv[i] > 0 && useItem(i)) });
 bt("Close", () => {}), d.lastChild.style.textAlign = "center"
 }
 function useItem(i) {
@@ -103,7 +103,7 @@ g.innerHTML = "";
 // Items tab: working items first, bought at once (no cart)
 if (shopTab > 5) return SHOP_ITEMS.map((_, i) => i).sort((a, b) => ITEM_ON.includes(b) - ITEM_ON.includes(a)).forEach(i => {
 const [icon, name, , desc] = SHOP_ITEMS[i], on = ITEM_ON.includes(i), cost = itemCost(i), div = document.createElement("div"), own = 12 === i ? `level ${boxLv}/3` : [14, 42].includes(i) ? itemMax(i) ? "owned" : "" : inv[i] ? "own " + inv[i] : "";
-div.className = "card" + (on && !itemMax(i) && (dev || money >= cost) ? "" : " card-off"), div.innerHTML = `<div class="card-head"><div class="card-img" style="font-size:30px;">${icon}</div><div class="card-info"><div class="card-name">#${i + 1} ${name}</div><div class="card-line"><span class="c-money">$${cost}</span> ${own}</div><div class="card-line">${desc}</div></div></div><button class="card-bt${on ? " bt-sel" : ""}" style="width:100%;margin-top:8px;"${on && !itemMax(i) ? "" : " disabled"}>${on ? itemMax(i) ? "Max" : "Buy $" + cost : "Coming soon"}</button>`;
+div.className = "card" + (on && !itemMax(i) && (dev || money >= cost) ? "" : " card-off"), div.innerHTML = `<div class="card-head"><div class="card-img" style="font-size:3rem;">${icon}</div><div class="card-info"><div class="card-name">#${i + 1} ${name}</div><div class="card-line"><span class="c-money">$${cost}</span> ${own}</div><div class="card-line">${desc}</div></div></div><button class="card-bt${on ? " bt-sel" : ""}" style="width:100%;margin-top:8px;"${on && !itemMax(i) ? "" : " disabled"}>${on ? itemMax(i) ? "Max" : "Buy $" + cost : "Coming soon"}</button>`;
 on && !itemMax(i) && (div.lastChild.onclick = () => buyItem(i, div)), g.appendChild(div)
 }), updateShopFooter(), armOverWatch();
 shopPool[shopTab].forEach((item, i) => {

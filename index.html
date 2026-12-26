@@ -25,16 +25,16 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <div class="screen active" id="s-intro1">
 <div class="intro-frame">
 <canvas id="intro-art" width="200" height="60" style="display:block;margin:0 auto 10px;image-rendering:pixelated;"></canvas>
-<div class="dos-title" style="font-size:clamp(14px,5vw,24px);">★ BUGBOX ★</div>
-<div class="dos-sub" style="font-size:10px;margin-bottom:10px;">UNDERGROUND BUG COMBAT  ·  © 1994 BUGBOX LABS</div>
+<div class="dos-title" style="font-size:calc(clamp(14px,5vw,24px)*var(--fs));">★ BUGBOX ★</div>
+<div class="dos-sub" style="font-size:1rem;margin-bottom:10px;">UNDERGROUND BUG COMBAT  ·  © 1994 BUGBOX LABS</div>
 <hr class="dos-hr">
-<div class="dos-body" style="text-align:center;font-size:11px;line-height:2;">
+<div class="dos-body" style="text-align:center;font-size:1.1rem;line-height:2;">
 <span class="gr">BUY</span> &nbsp;·&nbsp; <span class="pu">BREED</span> &nbsp;·&nbsp; <span class="or">DOMINATE</span>
 </div>
 <hr class="dos-hr">
-<div class="press-key" style="font-size:10px;">[ TAP TO ENTER ]</div>
-<div id="game-version-tag" style="position:absolute;right:6px;bottom:4px;font-size:8px;color:#44ccff;"></div>
-<button id="bt-tut" class="bt" style="position:absolute;right:-2px;top:calc(100% + 8px);font-size:6px;padding:2px 5px;min-width:43px;height:16px;color:#556;border-color:#1a1a2e;">TUTORIAL</button>
+<div class="press-key" style="font-size:1rem;">[ TAP TO ENTER ]</div>
+<div id="game-version-tag" style="position:absolute;right:6px;bottom:4px;font-size:.8rem;color:#44ccff;"></div>
+<button id="bt-tut" class="bt" style="position:absolute;right:-2px;top:calc(100% + 8px);font-size:.6rem;padding:2px 5px;min-width:43px;height:16px;color:#556;border-color:#1a1a2e;">TUTORIAL</button>
 </div>
 </div>
 <div class="screen" id="s-shop">
@@ -46,7 +46,7 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <div class="nav"><button class="nav-shop bt" disabled title="Shop">🛒</button><button class="nav-lab bt" disabled title="Lab">🧬</button><button class="nav-box bt" id="bt-buy" title="BugBox">📦</button><button class="warn bt" disabled title="Booker">⚔</button><button class="warn bt" disabled title="Leave">🏳️</button></div>
 </div>
 <div class="scroll">
-<p style="font-size:9px;color:#555566;margin-bottom:10px;">
+<p style="font-size:.9rem;color:#555566;margin-bottom:10px;">
 ▸ Click bugs to select / deselect the ones you want to buy.
 </p>
 <div class="mode-row" id="shop-tabs"></div>
@@ -105,12 +105,12 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <span class="money" id="boo-money">$0</span>
 <div class="nav"><button id="bt-boo-shop" class="nav-shop bt bt-shop" disabled title="Shop">🛒</button><button class="nav-lab bt bt-lab" title="Lab">🧬</button><button class="nav-box bt bt-box" title="BugBox">📦</button><button class="warn bt" id="bt-combat" disabled title="Fight">⚔</button><button class="warn bt" disabled title="Leave">🏳️</button></div>
 </div>
-<div style="display:flex;align-items:center;padding:3px 12px 0;"><button class="bt bt-inv">🎒 Items</button><div id="boo-fee" style="margin-left:auto;color:#888;font-size:10px;"></div></div>
+<div style="display:flex;align-items:center;padding:3px 12px 0;"><button class="bt bt-inv">🎒 Items</button><div id="boo-fee" style="margin-left:auto;color:#888;font-size:1rem;"></div></div>
 <div class="boo-layout">
 <div>
-<span style="font-size:9px;color:#555566;">Tier:</span>
+<span style="font-size:.9rem;color:#555566;">Tier:</span>
 <div class="mode-row" id="tier-row" style="margin-top:4px;"></div>
-<span style="font-size:10px;color:#888;">Mode: </span>
+<span style="font-size:1rem;color:#888;">Mode: </span>
 <div class="mode-row">
 <button class="bt-mode prim" onclick="setMode(1)">1v1</button>
 <button class="bt-mode" onclick="setMode(2)">2v2</button>
@@ -125,7 +125,7 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <button class="bt-mode" onclick="setMode('rb')">RB</button>
 <button class="bt-mode" onclick="setMode('wb')">WB</button>
 </div>
-<p id="boo-tip" style="font-size:9px;color:#555566;margin-top:4px;"></p>
+<p id="boo-tip" style="font-size:.9rem;color:#555566;margin-top:4px;"></p>
 </div>
 <div id="boo-sort"></div>
 <div class="boo-grid" id="boo-grid"></div>
@@ -134,10 +134,10 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <div id="ov-over" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:300;align-items:center;justify-content:center;padding:20px;">
 <div class="intro-frame" style="max-width:520px;width:94%;min-height:max(33vh,190px);display:flex;flex-direction:column;justify-content:center;">
 <div style="flex:0.85;"></div>
-<div class="dos-title" id="over-title" style="font-size:clamp(20px,8vw,40px);"></div>
+<div class="dos-title" id="over-title" style="font-size:calc(clamp(20px,8vw,40px)*var(--fs));"></div>
 <div class="dos-sub" style="margin-bottom:0;">UNDERGROUND BUG COMBAT  ·  BUGBOX LABS</div>
 <div style="flex:1.15;"></div>
-<div class="dos-body" id="over-body" style="text-align:center;font-size:10px;color:#889;"></div>
+<div class="dos-body" id="over-body" style="text-align:center;font-size:1rem;color:#889;"></div>
 <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;">
 <button class="ok bt" id="bt-cont">Continue</button><button class="warn bt" onclick="newGame()">New game</button>
 <button class="bt" onclick="openInfoTab('ach')">🏅 Achievements</button>
@@ -157,7 +157,7 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <button class="bt info-tab" data-tab="abil" onclick="infoTab('abil')">⬢ Abilities</button>
 </div>
 <hr class="dos-hr">
-<div id="itab-info" class="itab" style="font-size:10px;color:#aabbaa;line-height:1.8;max-height:60vh;overflow-y:auto;padding:0 4px;">
+<div id="itab-info" class="itab" style="font-size:1rem;color:#aabbaa;line-height:1.8;max-height:60vh;overflow-y:auto;padding:0 4px;">
 <p><b style="color:#ffdd44;">STATS</b><br>
 CON toughness · STR power · ARM armor · AGI speed · PER perception</p>
 <p><b style="color:#ffdd44;">FEEDING</b><br>
@@ -174,19 +174,19 @@ Bugs that LOSE a fight DIE permanently.</p>
 <p><b style="color:#ffdd44;">CARD INFO</b><br>
 Gen = generation · K = kills · F = fights fought</p>
 </div>
-<div id="itab-tut" class="itab" style="display:none;font-size:11px;line-height:1.9;max-height:60vh;overflow-y:auto;padding:0 4px;"></div>
-<div id="itab-ach" class="itab" style="display:none;font-size:11px;line-height:1.9;max-height:60vh;overflow-y:auto;padding:0 4px;"></div>
+<div id="itab-tut" class="itab" style="display:none;font-size:1.1rem;line-height:1.9;max-height:60vh;overflow-y:auto;padding:0 4px;"></div>
+<div id="itab-ach" class="itab" style="display:none;font-size:1.1rem;line-height:1.9;max-height:60vh;overflow-y:auto;padding:0 4px;"></div>
 <div id="itab-morph" class="itab" style="display:none;max-height:60vh;overflow-y:auto;padding:0 4px;"></div>
-<div id="itab-abil" class="itab" style="display:none;font-size:10px;color:#aabbaa;line-height:1.7;max-height:60vh;overflow-y:auto;padding:0 4px;"></div>
-<div id="itab-rec" class="itab" style="display:none;font-size:12px;color:#ccc;line-height:2;padding:4px 2px;max-height:60vh;overflow-y:auto;"></div>
+<div id="itab-abil" class="itab" style="display:none;font-size:1rem;color:#aabbaa;line-height:1.7;max-height:60vh;overflow-y:auto;padding:0 4px;"></div>
+<div id="itab-rec" class="itab" style="display:none;font-size:1.2rem;color:#ccc;line-height:2;padding:4px 2px;max-height:60vh;overflow-y:auto;"></div>
 <hr class="dos-hr">
 <div id="info-foot" style="display:flex;gap:8px;justify-content:center;"></div>
 </div>
 </div>
 <div id="ov-design" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:150;align-items:flex-start;justify-content:center;padding:6px;box-sizing:border-box;">
 <div class="intro-frame" id="dz-box" style="max-width:100vw;width:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow-y:auto;">
-<div class="dos-title" style="font-size:15px;margin-bottom:2px;">🎨 BUG DESIGNER</div>
-<div style="color:#886;font-size:9px;text-align:center;margin:0 0 3px;">Temporary tool - free while movement and combat are being tuned. Can be opened during a fight.</div>
+<div class="dos-title" style="font-size:1.5rem;margin-bottom:2px;">🎨 BUG DESIGNER</div>
+<div style="color:#886;font-size:.9rem;text-align:center;margin:0 0 3px;">Temporary tool - free while movement and combat are being tuned. Can be opened during a fight.</div>
 <hr class="dos-hr">
 <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;">
 <canvas id="dz-cv" style="background:#0a0a12;border:1px solid #2a2a4a;flex-shrink:0;"></canvas>
@@ -210,50 +210,58 @@ Gen = generation · K = kills · F = fights fought</p>
 </div>
 <div id="ov-set" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:150;align-items:center;justify-content:center;padding:20px;">
 <div class="intro-frame" style="max-width:320px;width:100%;">
-<div class="dos-title" style="font-size:15px;margin-bottom:4px;">⚙ SETTINGS</div>
+<div class="dos-title" style="font-size:1.5rem;margin-bottom:4px;">⚙ SETTINGS</div>
 <hr class="dos-hr">
-<label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#aabbaa;padding:6px 2px;">
+<label style="display:flex;align-items:center;gap:8px;font-size:1.1rem;color:#aabbaa;padding:6px 2px;">
 Music
 <input type="range" id="gset-mus" min="0" max="100" style="flex:1;accent-color:#4f8;">
 </label>
-<label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#aabbaa;padding:6px 2px;">
+<label style="display:flex;align-items:center;gap:8px;font-size:1.1rem;color:#aabbaa;padding:6px 2px;">
 Sound
 <input type="range" id="gset-sfx" min="0" max="100" style="flex:1;accent-color:#4f8;">
 </label>
-<label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#aabbaa;padding:6px 2px;">
+<label style="display:flex;align-items:center;gap:8px;font-size:1.1rem;color:#aabbaa;padding:6px 2px;">
 Music style
-<select id="gset-mv" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:11px;padding:2px;">
+<select id="gset-mv" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:1.1rem;padding:2px;">
 <option value="0">A</option>
 <option value="1">B</option>
 </select>
 </label>
-<label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#aabbaa;padding:6px 2px;cursor:pointer;">
+<label style="display:flex;align-items:center;gap:8px;font-size:1.1rem;color:#aabbaa;padding:6px 2px;cursor:pointer;">
 <input type="checkbox" id="gset-sci" style="accent-color:#4f8;width:14px;height:14px;" onchange="setScience(this.checked)">
 Science!
 </label>
-<label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#aabbaa;padding:6px 2px;">
+<label style="display:flex;align-items:center;gap:8px;font-size:1.1rem;color:#aabbaa;padding:6px 2px;">
+Text size
+<select id="gset-txt" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:1.1rem;padding:2px;">
+<option value="100">100 %</option>
+<option value="115">115 %</option>
+<option value="130">130 %</option>
+</select>
+</label>
+<label style="display:flex;align-items:center;gap:8px;font-size:1.1rem;color:#aabbaa;padding:6px 2px;">
 Bug graphics
-<select id="gset-thm" onchange="setBugTheme(this.value)" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:11px;padding:2px;">
+<select id="gset-thm" onchange="setBugTheme(this.value)" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:1.1rem;padding:2px;">
 <option value="0">Standard</option>
 <option value="1">Grad 1</option>
 <option value="2">Grad 2</option>
 <option value="3">Neon Lab</option>
 </select>
 </label>
-<label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#aabbaa;padding:6px 2px;cursor:pointer;">
+<label style="display:flex;align-items:center;gap:8px;font-size:1.1rem;color:#aabbaa;padding:6px 2px;cursor:pointer;">
 <input type="checkbox" id="gset-bg" checked style="accent-color:#4f8;width:14px;height:14px;" onchange="bgOn = this.checked ? 1 : 0">
 Background graphics
 </label>
-<label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#aabbaa;padding:6px 2px;">
+<label style="display:flex;align-items:center;gap:8px;font-size:1.1rem;color:#aabbaa;padding:6px 2px;">
 Walk
-<select id="gset-gait" onchange="setGait(this.value)" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:11px;padding:2px;">
+<select id="gset-gait" onchange="setGait(this.value)" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:1.1rem;padding:2px;">
 <option value="0">Funny (sin)</option>
 <option value="1" selected>Realish (tripod)</option>
 </select>
 </label>
-<label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#aabbaa;padding:6px 2px;">
+<label style="display:flex;align-items:center;gap:8px;font-size:1.1rem;color:#aabbaa;padding:6px 2px;">
 Turn
-<select id="gset-turn" onchange="turnMode = this.value" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:11px;padding:2px;">
+<select id="gset-turn" onchange="turnMode = this.value" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:1.1rem;padding:2px;">
 <option value="old">Old</option>
 <option value="bug" selected>By bug</option>
 <option value="me">ME</option>
@@ -264,9 +272,9 @@ Turn
 <option value="darkling">Darkling</option>
 </select>
 </label>
-<label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#aabbaa;padding:6px 2px;">
+<label style="display:flex;align-items:center;gap:8px;font-size:1.1rem;color:#aabbaa;padding:6px 2px;">
 Walk style
-<select id="gset-wst" onchange="walkMode = this.value" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:11px;padding:2px;">
+<select id="gset-wst" onchange="walkMode = this.value" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:1.1rem;padding:2px;">
 <option value="old">Old</option>
 <option value="bug" selected>By bug</option>
 <option value="tiger">Tiger</option>
@@ -276,37 +284,37 @@ Walk style
 <option value="darkling">Darkling</option>
 </select>
 </label>
-<label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#aabbaa;padding:6px 2px;">
+<label style="display:flex;align-items:center;gap:8px;font-size:1.1rem;color:#aabbaa;padding:6px 2px;">
 Bug palette
-<select id="gset-pal" onchange="setPalette(this.value)" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:11px;padding:2px;">
+<select id="gset-pal" onchange="setPalette(this.value)" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:1.1rem;padding:2px;">
 <option value="0">Original</option>
 <option value="1">Pastel</option>
 <option value="2">Realistic</option>
 </select>
 </label>
-<label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#aabbaa;padding:6px 2px;">
+<label style="display:flex;align-items:center;gap:8px;font-size:1.1rem;color:#aabbaa;padding:6px 2px;">
 Fight system
-<select id="gset-fs" onchange="setRules(this.value)" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:11px;padding:2px;">
+<select id="gset-fs" onchange="setRules(this.value)" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:1.1rem;padding:2px;">
 <option value="trilobit1">Trilobit 1</option>
 <option value="trilobit2">Trilobit 2</option>
 <option value="trilobit3">Trilobit 3</option>
 </select>
 </label>
-<label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#aabbaa;padding:6px 2px;">
+<label style="display:flex;align-items:center;gap:8px;font-size:1.1rem;color:#aabbaa;padding:6px 2px;">
 Breeding method
-<select id="gset-inh" onchange="inhKey = this.value" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:11px;padding:2px;"></select>
+<select id="gset-inh" onchange="inhKey = this.value" style="flex:1;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:1.1rem;padding:2px;"></select>
 </label>
 <div style="display:flex;gap:8px;padding:6px 2px;">
 <button class="bt f1" id="bt-exp">Export save</button>
 <button class="bt f1" id="bt-imp">Import save</button>
 </div>
 <div id="imp-row" style="display:none;gap:8px;padding:0 2px 6px;">
-<textarea id="imp-txt" rows="3" placeholder="save code" style="flex:1;min-width:0;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:9px;resize:none;"></textarea>
+<textarea id="imp-txt" rows="3" placeholder="save code" style="flex:1;min-width:0;background:#0a0a12;color:#aabbaa;border:1px solid #2a2a4a;font-size:.9rem;resize:none;"></textarea>
 <button class="ok bt" id="bt-imp-ok">Load</button>
 </div>
 <hr class="dos-hr">
 <div style="text-align:center;">
-<button class="ok" onclick="ov('ov-set',0),saveGame()" style="font-size:12px;padding:6px 28px;">OK</button>
+<button class="ok" onclick="ov('ov-set',0),saveGame()" style="font-size:1.2rem;padding:6px 28px;">OK</button>
 <button class="warn bt" onclick="newGame(1)">↺ Restart game</button>
 </div>
 </div>
