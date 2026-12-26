@@ -146,3 +146,4 @@ Read `.claude/rules/tools.md` before running or changing a tool.
 - **tool-fight-sim** `.claude/tool-fight-sim.cjs` — fight simulator (balance)
 - **tool-bot-play** `.claude/tool-bot-play.cjs` — bot playing whole games
 - **tool-rodokmen** `tools/Tool-rodokmen.html` — the Lab alone; test `tools/Tool-rodokmen-test.cjs`
+- **tool-stat-explain** `tools/Tool-stat-explain.html` — animated diagram: what each stat does
