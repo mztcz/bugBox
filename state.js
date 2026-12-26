@@ -35,9 +35,10 @@ let rules = RULES.trilobit3;
 // switch fight rules (Settings, not in a fight): owned bugs, young and bosses keep their HP share
 const setRules = k => { const all = [...bugsOwned, ...youngAll().map(y => y.bug), ...Object.values(bosses)], f = all.map(hpFrac); rules = RULES[k]; all.forEach((b, i) => b.curHp = max(1, round(f[i] * maxHpOf(b)))) },
 rulesKey = () => Object.keys(RULES).find(k => RULES[k] === rules);
-// breeding method (inherit.js INHERIT key) from Settings, saved in set[6]; Pure always breeds by "game"
-let inhKey = "r5m12";
-const inhNow = () => dev ? inhKey : "game";
+// breeding method (inherit.js INHERIT key) from Settings, saved in set[6]; Pure always breeds by the default INH_DEF
+const INH_DEF = "xr1m";
+let inhKey = INH_DEF;
+const inhNow = () => dev ? inhKey : INH_DEF;
 const SN = ["CON", "STR", "ARM", "AGI", "PER"];
 let dzAnim = 0,
 money = 500,
