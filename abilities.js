@@ -73,7 +73,7 @@ kickLen = (b, tb) => max(.25, 1.5 + .14 * (b.str - (tb.con + rules.kickArm * tb.
 function biteDodged(atkB, p, tb, tp, atkTeam, tcb, atkE) {
 if (rules.dodgeSee && !seesPoint(tb, tp, p.x, p.y)) return !1;
 const base = dodgeOf(tb, atkB), r = random() - base;
-if (r >= (hasAbil(tb, "learn") ? min(.25, .05 * (tcb.learn[atkE] || 0), rules.dodgeMax - base) : 0)) return !1;
+if (r >= (hasAbil(tb, "learn") ? max(0, min(.25, .05 * (tcb.learn[atkE] || 0), rules.dodgeMax - base)) : 0)) return !1;
 return r >= 0 && abilShow(tcb, "learn"), spawnDmgPop(tp, 0, atkTeam, atan2(tp.y - p.y, tp.x - p.x), tb), !!++tcb.st.dodged
 }
 function wakeToFight(e) {
