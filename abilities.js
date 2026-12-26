@@ -100,7 +100,7 @@ seesPoint(C.bug.get(oe), C.pos.get(oe), tp.x, tp.y) && wakeToFight(oe)
 // HP loss of a fight bug; counts only the HP it really had left; kcb = biter
 function hpHit(cb, dmg, kcb) {
 const d = min(dmg, max(0, cb.curHp));
-cb.st.taken += d, kcb.st.dealt += d, cb.curHp -= dmg
+cb.st.received += d, kcb.st.dealt += d, cb.curHp -= dmg
 }
 function applyBite(cb, ab, p, te, tb, tp, mult, atkTeam, atkE) {
 const tcb = C.combat.get(te), fd = abs(norm(atan2(p.y - tp.y, p.x - tp.x) - tp.dir)),
@@ -153,7 +153,7 @@ prepK: 1, holdT: 0, scutT: 0, clampT: 0, alarmT: 0, trailE: -1, trailT: 0,
 phoenixUsed: 0, phoenixT: 0, fakeUsed: 0, fakeT: 0, tauntE: -1, tauntT: 0, muted: 0, abT: 0, abTxt: ""
 };
 // st = this match's numbers of the bug, kept in match.st (one MC = one sum)
-const newCombat = (b, curHp, maxHp, w = bitePrepOf(b)) => ({ ...COMBAT_DEFAULTS, cd: {}, learn: {}, st: match.st[b.id] ||= { dealt: 0, taken: 0, dodged: 0 }, curHp, maxHp, bitePrep: w, bitePrepMax: w });
+const newCombat = (b, curHp, maxHp, w = bitePrepOf(b)) => ({ ...COMBAT_DEFAULTS, cd: {}, learn: {}, st: match.st[b.id] ||= { dealt: 0, received: 0, dodged: 0 }, curHp, maxHp, bitePrep: w, bitePrepMax: w });
 const abilOrder = b => SK.filter(k => b[k] >= 5).sort((x, y) => b[y] - b[x] || (x < y ? -1 : 1));
 function rollAbilities(b, out, used) {
 for (const k of abilOrder(b)) {

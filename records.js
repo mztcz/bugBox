@@ -18,12 +18,12 @@ r("Most bugs at once", R => R.maxBugs, "#4cf") +
 r("Best bug", R => best(R.bestSum, R.bestSumName), "#4f8") +
 r("Top killer", R => best(R.bestKill, R.bestName), "#fd4") +
 '<div style="color:#fd4;">Hall of Fame (one match, all games)</div>';
-[["dealt", "Most dealt"], ["taken", "Most taken"], ["dodged", "Most dodged"]].forEach(([k, t]) => {
+[["dealt", "Most dealt"], ["received", "Most received"], ["dodged", "Most dodged"]].forEach(([k, t]) => {
 const h = records.hall[k], d = document.createElement("div");
 d.style = "max-width:220px;line-height:normal;margin-bottom:8px", d.innerHTML = `<div style="font-size:10px;margin-bottom:3px;">${t}${h ? "" : ": \u2014"}</div>`, $("itab-rec").appendChild(d);
 if (!h) return;
 const c = makeBugCard({ name: h.b.name, line3: gkfLine(h.b), statsObj: h.b, abilB: { abilities: h.b.abilities.filter(a => ABILITIES[a]) }, showHp: !1, imgId: "hof-ph-" + k, img: h.b });
-c.classList.add("st-on"), c.insertAdjacentHTML("beforeend", statLine(h.st)), d.appendChild(c)
+c.classList.add("st-on"), c.insertAdjacentHTML("beforeend", statLine(h.st, ["Dealt ", " \u00b7 Received ", " \u00b7 Dodged "])), d.appendChild(c)
 })
 }
 function resetRecords() {

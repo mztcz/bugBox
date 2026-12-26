@@ -99,13 +99,14 @@ return void($("bt-next").style.display = "")
 hallCheck(allPlayer);
 [13, 15].includes(tutStep) && tutFought(alive0), show(), first ? gameEnd(offerObst) : won ? offerObst() : ov("ov-res", 1)
 }
-// Hall of Fame (all games): the player's bug with the most dealt / taken / dodged in one match, stored as a copy with its numbers
+// Hall of Fame (all games): the player's bug with the most dealt / received / dodged in one match, stored as a copy with its numbers
 function hallCheck(own) {
 own.forEach(({ b }) => b.decoy || Object.entries(match.st[b.id]).forEach(([k, v]) => {
 v > (records.hall[k]?.st[k] || 0) && (records.hall = { ...records.hall, [k]: JSON.parse(JSON.stringify({ b, st: match.st[b.id] })) }, fxOff(records.hall[k].b).mated = 0)
 })), saveRecords()
 }
-const statLine = s => `<div class="card-line card-st">Dealt ${round(s.dealt)} \u00b7 Taken ${round(s.taken)} \u00b7 Dodged ${s.dodged}</div>`;
+// n = text before each number
+const statLine = (s, n = ["", " / ", " / "]) => `<div class="card-line card-st">${n[0]}${round(s.dealt)}${n[1]}${round(s.received)}${n[2]}${s.dodged}</div>`;
 // Result screen body from the live fight box (HP after feeding) + enemies of earlier MC steps
 function renderResult() {
 const all = bugsInBoxView();
@@ -132,7 +133,7 @@ imgId: imgId,
 img: b
 });
 div.dataset.bid = b.id;
-// Stats line: hidden until the Stats button (all cards) or a tap (this card)
+// numbers line: hidden until the Dealt / received / dodged button (all cards) or a tap (this card)
 div.insertAdjacentHTML("beforeend", statLine(match.st[b.id])), div.onclick = () => div.classList.toggle("st-on");
 isPlayer || !BOSS[fightMode] || (div.querySelector(".card-lbl").innerHTML = ` <span style="color:#fa4">(${({ boss: "Boss", rb: "Raid Boss", wb: "World Boss" })[fightMode]})</span>`);
 if (isDead) {
@@ -150,10 +151,10 @@ ctx.putImageData(id, 0, 0)
 return div
 };
 const btnRow = `<div style="display:flex;gap:8px;">\n    <button class="nav-shop bt bt-shop f1">Shop 🛒</button>\n    <button class="nav-box bt bt-box f1">BugBox</button>\n    <button class="nav-lab bt bt-lab f1">Lab 🧬</button>\n    ${bugsOwned.length?'<button class="warn bt f1" onclick="leaveToBoo()">↺ Fight</button>':""}\n  </div>`;
-bugsOwned.length || (html += '<p style="color:#ffdd44;font-size:10px;margin-bottom:8px;">⚠ No bugs left! Visit the Shop.</p>'), html += btnRow + `<button id="bt-stats" class="bt" style="width:100%;margin:8px 0;">Stats</button>`;
+bugsOwned.length || (html += '<p style="color:#ffdd44;font-size:10px;margin-bottom:8px;">⚠ No bugs left! Visit the Shop.</p>'), html += btnRow + `<button id="bt-dealt" class="bt" style="width:100%;margin:8px 0;">Dealt / received / dodged</button>`;
 html += `<div class="grid2">\n    <div>\n      <div class="lbl-yours">YOUR BUGS</div>\n      <div id="rc-player-col" class="col4"></div>\n    </div>\n    <div>\n      <div class="lbl-enemy">ENEMY BUGS</div>\n      <div id="rc-enemy-col" class="col4"></div>\n    </div>\n  </div>` + btnRow + `<div id="res-cnt" style="position:absolute;right:6px;top:4px;font-size:8px;color:#44ccff;">${run.wins}/${fightNum}</div>`
 $("res-body").innerHTML = html;
-$("bt-stats").onclick = e => { const on = e.currentTarget.classList.toggle("prim"); document.querySelectorAll("#res-body .card").forEach(d => d.classList.toggle("st-on", on)) };
+$("bt-dealt").onclick = e => { const on = e.currentTarget.classList.toggle("prim"); document.querySelectorAll("#res-body .card").forEach(d => d.classList.toggle("st-on", on)) };
 const playerCol = $("rc-player-col"),
 enemyCol = $("rc-enemy-col");
 all.forEach(f => 0 === f.team && ("mc" === fightMode && (f.killsThis = match.kills), playerCol.appendChild(buildCard(f, !0))));
