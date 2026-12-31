@@ -303,7 +303,8 @@ cb.aimLock = 0, cb.mvA = tangentA, cb.mvSpd = spd, airT = 1, (cb.flankA -= spd *
 // Tank walks on while it bites; the push itself is in resolveBodies
 if (hasAbil(b, "tank") && minD <= attackReach && !cb.mvSpd) cb.mvA = p.dir, cb.mvSpd = moveSpd * facing(p, toT);
 if (minD <= attackReach && facingOK && abilReady(e, "jump") && !airT) {
-const tm2 = ensureMorph(tb), L = tm2.bodyLength + tm2.headSize;
+// lands clear of the target: both bodies and heads fit between the centres, at least the length of the target away
+const L = bugRadius(tb) + max(bugRadius(b), bugRadius(tb));
 cb.flyT = 1, cb.flyDx = tp.x + cos(toT) * L - p.x, cb.flyDy = tp.y + sin(toT) * L - p.y, cb.flySp = PI * (5 / 6 + random() / 3), cb.flyE = target, cb.airT = cb.airMs = ABILITIES.jump.dur, airT = 1;
 abilFire(e, "jump");
 }
