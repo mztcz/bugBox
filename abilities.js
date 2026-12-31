@@ -130,7 +130,8 @@ hasAbil(tb, "learn") && (tcb.learn[atkE] = (tcb.learn[atkE] || 0) + 1);
 abilReady(te, "badtaste") && (cb.prepK = 2, abilFire(te, "badtaste"));
 abilReady(te, "scuttle") && (tcb.scutT = ABILITIES.scuttle.dur, abilFire(te, "scuttle"));
 hpHit(tcb, dmg, cb), C.walk.get(te).hitT = HIT_MS;
-tcb.hitDx = cos(ha), tcb.hitDy = sin(ha), tcb.hitK = crit ? 30 : 20;
+// hitK = recoil of the picture: a boss is heavier by the square of morph.size, so a smaller biter moves it less
+tcb.hitDx = cos(ha), tcb.hitDy = sin(ha), tcb.hitK = (crit ? 30 : 20) * min(1, (ab.morph.size || 1) / (tb.morph.size || 1)) ** 2;
 const sh = bugLen(tb) * .15 * rsign();
 tcb.imX -= tcb.hitDy * sh, tcb.imY += tcb.hitDx * sh;
 spawnDmgPop(tp, tb, atkTeam ? 0 : 1, dmg, crit), spawnDust({ x: tp.x - tcb.hitDx * bugLen(tb) / 4, y: tp.y - tcb.hitDy * bugLen(tb) / 4 }, crit ? 12 : 6, 18, .5, "#c9b95a");
