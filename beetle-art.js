@@ -557,8 +557,8 @@ g.beginPath()
 g.moveTo(8*j,-5)
 g.bezierCurveTo(25*j,-12*j,25*j,-32*j,17*j,-47*j)
 g.stroke()
-g.globalAlpha=1}return c},cracks:cracks,crackLevel:f=>f>.78?0:f>.5?1:f>.24?2:3,bakeArena:function(m){const W=m.W,H=m.H,c=cv(1.4*W,1.4*H),g=c.getContext("2d"),R=rng(m.seed+5),t=m.tier
-g.scale(1.4,1.4)
+g.globalAlpha=1}return c},cracks:cracks,crackLevel:f=>f>.78?0:f>.5?1:f>.24?2:3,bakeArena:function(m){const W=m.W,H=m.H,S=m.px,c=cv(W*S,H*S),g=c.getContext("2d"),R=rng(m.seed+5),t=m.tier
+g.scale(S,S)
 fillTile(g,["wood","moss","forest","oak","sand","dark"][t],W,H,[1.5,1.05,1.05,1.3,1.1,1.3][t])
 if(0===t){g.strokeStyle="rgba(30,14,5,.8)"
 g.lineWidth=3

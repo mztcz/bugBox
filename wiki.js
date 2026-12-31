@@ -36,6 +36,8 @@ $("info-rules").innerHTML =
       ${Object.values(BEH).map(([n, t]) => `&bull; <b>${n}</b>: ${t}.`).join("<br>\n      ")}</p>
      <p><b class="c-hdr">RIVALS</b> (1v1 to 6v6)<br>
       Three enemy teams to choose from: ${RIVALS.map(([n, k, a, z]) => `<b>${n}</b> entry fee &times;${k}, stat sum in the ${pc(a)}&ndash;${pc(z)} part of the tier`).join("; ")}. The prize follows the value of the beaten bugs. The Magnifier shows their stats. The three stay until you fight.</p>
+     <p><b class="c-hdr">ARENAS</b><br>
+      Each tier fights in its own place: T0 table, T1 meadow, T2 forest floor, T3 attic, T4 river bank, T5 quarry (look only; the older bug graphics have random backgrounds).</p>
      <p><b class="c-hdr">GROUND</b><br>
       Leaves, moss, fern and clover can be walked over: speed &times;<b>${COVER[0]}</b>, and a bug standing in them is seen only from <b>${pc(COVER[1])}</b> of the usual distance (never less than just outside biting reach). A puddle slows to &times;<b>${SOFT[7][0]}</b>. All other obstacles are solid.</p>
      <p><b class="c-hdr">SHRINKING BOX</b><br>

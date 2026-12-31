@@ -89,6 +89,7 @@ const BG_ENV = [
 ];
 
 let bgOn = 1, bgE = 0, bgC = 0, bgS = 0, bgKey = "", bgWait = 0;
+const ARENA_K = 1.7;
 const bgCv = document.createElement("canvas");
 const bgDraw = (() => {
 const sqrt = Math.sqrt, acos = Math.acos;
@@ -231,13 +232,14 @@ bgC = z < 0 || z > 0 && ri(2), bgS = ri(1e9), bgWait = 1, requestAnimationFrame(
 // cached per pick and box size; right after a pick the plain backdrop shows for one frame (the render runs while the fight box is still empty)
 function drawBg() {
 // a shrunken fight box shows the middle of the background of the full box
-const [cx, cy] = boxCut, W = boxLW + 2 * cx, H = boxLH + 2 * cy, key = [bgE, bgC, bgS, round(W), round(H), boxB].join();
+const [cx, cy] = boxCut, W = boxLW + 2 * cx, H = boxLH + 2 * cy, ar = 4 === bugTheme, key = [ar ? "T" + enemyTier : bgE, bgC, bgS, round(W), round(H), boxB].join();
 if (key !== bgKey) {
 if (bgWait) return 0;
 bgKey = key;
 const dpr = pxRatio() * boxB, g = bgCv.getContext("2d");
 bgCv.width = max(1, round(W * dpr)), bgCv.height = max(1, round(H * dpr)), g.setTransform(dpr, 0, 0, dpr, 0, 0);
-bgDraw(g, bgE, bgC, bgS, W, H);
+// Species graphics: the arena of the tier (T0 table, T1 meadow, T2 forest floor, T3 attic, T4 river bank, T5 quarry), 1 game px = ARENA_K of its units; older graphics: a random environment
+ar ? g.drawImage(beetleArt.bakeArena({ W: W * ARENA_K, H: H * ARENA_K, px: dpr / ARENA_K, tier: enemyTier, seed: bgS }), 0, 0, W, H) : bgDraw(g, bgE, bgC, bgS, W, H);
 g.strokeStyle = "rgba(0,0,0,.45)", g.lineWidth = 2, g.strokeRect(1, 1, W - 2, H - 2)
 }
 const sx = bgCv.width / W, sy = bgCv.height / H;
