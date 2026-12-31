@@ -40,16 +40,17 @@ gl.activeTexture(gl.TEXTURE0 + unit), gl.bindTexture(gl.TEXTURE_2D, x), gl.texIm
 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR), gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE), gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 return x
 };
-// height of the parts from their outlines → normals, half resolution. One region per call, so the work can be split
+// height of the parts from their outlines → normals, half resolution, in small steps; the belly has the outline of the body, so it takes its height
 let skin = null;
 const REG = [[...CELL.body, "body"], [...CELL.belly, "belly"], [...CELL.jaw, ""], [...CELL.ant, ""], [...CELL.leg, ""], ...[0, 1, 2].flatMap(i => [[...CELL.thigh(i), ""], [...CELL.shin(i), ""]])];
-function region(src, w, d, A, [X, Y, RW, RH, kind]) {
+function* region(src, w, d, A, [X, Y, RW, RH, kind]) {
 const rw = RW >> 1, rh = RH >> 1, qw = Math.ceil(rw / 2) + 2, qh = Math.ceil(rh / 2) + 2, x0 = X >> 1, y0 = Y >> 1, base = new Uint8Array(qw * qh);
 let any = 0;
 for (let y = 0; y < qh - 2; y++) for (let x = 0; x < qw - 2; x++) x * 2 < rw && y * 2 < rh && src[((y0 + y * 2) * w + x0 + x * 2) * 4 + 3] > 110 && (any = base[(y + 1) * qw + x + 1] = 1);
 if (!any) return;
-const H = inflate(base, qw, qh), used = new Uint8Array(qw * qh);
-kind && A.m.masks.forEach((mask, j) => {
+const H = "belly" === kind ? A.H : inflate(base, qw, qh), used = new Uint8Array(qw * qh);
+if ("body" === kind) for (const [j, mask] of A.m.masks.entries()) {
+yield;
 const mg = cv(qw, qh).getContext("2d", { willReadFrequently: true }), mk = new Uint8Array(qw * qh);
 mg.translate(1, 1), mg.scale(.25, .25), bodySpace(mg, A, [0, 0]), warp(mg, A, mask, 1);
 const md = mg.getImageData(0, 0, qw, qh).data;
@@ -58,12 +59,14 @@ for (let i = 0; i < mk.length; i++) md[i * 4 + 3] > 127 && base[i] && (mk[i] = 1
 // a plate on a wider rim only swells, a separate part starts from its own edge
 const v = inflate(mk, qw, qh), inside = on > all * .85;
 for (let i = 0; i < mk.length; i++) mk[i] && (H[i] = inside ? H[i] + v[i] * .35 : v[i] + (j ? 1.2 : .5), used[i] = 1)
-});
+}
+"body" === kind && (A.H = H), yield;
 const hh = new Float32Array(rw * rh);
 for (let y = 0; y < rh; y++) for (let x = 0; x < rw; x++) {
 const fx = x / 2 + .75, fy = y / 2 + .75, ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy, i = iy * qw + ix, j = ((y0 + y) * w + x0 + x) * 4;
 hh[y * rw + x] = ((H[i] * (1 - tx) + H[i + 1] * tx) * (1 - ty) + (H[i + qw] * (1 - tx) + H[i + qw + 1] * tx) * ty) * 2.5 + (src[j] + src[j + 1] + src[j + 2]) / 765 * 1.1 + ("body" === kind ? (skin[((y * 1.7 & 127) * 128 + (x * 1.7 & 127)) * 4] - 128) / 400 : 0)
 }
+yield;
 for (let y = 0; y < rh; y++) for (let x = 0; x < rw; x++) {
 const i = y * rw + x, a = (hh[i - (x > 0)] - hh[i + (x < rw - 1)]) * .5, b = (hh[y ? i - rw : i] - hh[y < rh - 1 ? i + rw : i]) * .5, m = 127.5 / Math.hypot(a, b, 1), j = ((y0 + y) * w + x0 + x) * 4;
 d[j] = a * m + 127.5, d[j + 1] = b * m + 127.5, d[j + 2] = m + 127.5
@@ -82,11 +85,15 @@ const src = q.getImageData(0, 0, w, h).data, out = q.createImageData(w, h), d = 
 skin ||= tile("skin").getContext("2d").getImageData(0, 0, 128, 128).data;
 for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = 128, d[i + 2] = d[i + 3] = 255;
 yield;
-for (const r of REG) region(src, w, d, A, r), r[4] && (yield);
+for (const r of REG) yield* region(src, w, d, A, r);
+yield;
 q.putImageData(out, 0, 0);
 const [bx, by, bw, bh] = CELL.body, clean = cv(bw, bh), J = A.m.jaw;
 clean.getContext("2d").drawImage(c, bx, by, bw, bh, 0, 0, bw, bh);
-const P = { A, tA: tex(c), tN: tex(N, 1), clean, crack: 0, x: extent(A) };
+const tA = tex(c);
+yield;
+A.H = null;
+const P = { A, tA, tN: tex(N, 1), clean, crack: 0, x: extent(A) };
 A.m = { half: A.m.half, ey: A.m.ey, bot: A.m.bot, jaw: { tx: J.tx, ty: J.ty, r: J.r } };
 return P
 }
