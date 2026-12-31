@@ -34,7 +34,7 @@ const d = popup("CHOOSE YOUR RIVAL"), add = (cls, txt, fn, to = d) => { const b 
 rivals.teams.forEach((foes, i) => {
 const [name, , , , col] = RIVALS[i], fee = rivalFee(T, i), box = document.createElement("div"), row = document.createElement("div");
 box.style = `width:100%;max-width:380px;border:1px solid ${col};padding:8px;box-sizing:border-box`, d.appendChild(box);
-rivals.seen ? cardRow(box, foes) : (row.style = "display:flex;justify-content:center;flex-wrap:wrap;gap:4px", foes.forEach(b => row.appendChild(bugCardH(b))), box.appendChild(row));
+rivals.seen ? cardRow(box, foes) : (row.style = "display:flex;justify-content:center;flex-wrap:wrap;gap:4px", foes.forEach(b => row.appendChild(4 === bugTheme ? bugCardH(b, 52, 52) : bugCardH(b))), box.appendChild(row));
 const b = add("bt bt-rival", `<b style="color:${col}">${name}</b> · Entry ${fee ? "$" + fee : "Free"} · Win $${foePrize(foes.reduce((s, x) => s + bugValue(statSum(x)), 0))}`, () => startFight(b, T, foes) || combatState && d.remove(), box);
 b.style = "width:100%;margin-top:6px"
 });
