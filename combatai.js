@@ -55,7 +55,7 @@ function sysCombatAI(dt) {
 const dtS = dt / 1e3;
 const ents = ecsQuery("bug", "pos", "team", "combat");
 const snap = new Map();
-ents.forEach(e => { const p = C.pos.get(e); snap.set(e, { x: p.x, y: p.y, dir: p.dir }) });
+ents.forEach(e => { const p = C.pos.get(e); snap.set(e, { x: p.x, y: p.y, dir: p.dir, k: softAt(1, p.x, p.y, bugRadius(C.bug.get(e))) }) });
 shuf(ents);
 ents.forEach(e => {
 const b = C.bug.get(e),
@@ -104,7 +104,7 @@ const ob = C.bug.get(oe), op = C.pos.get(oe);
 return !C.combat.get(oe).dead && C.team.get(oe).team !== tm.team && hypot(op.x - p.x, op.y - p.y) <= max(engageDist + bugRadius(ob), engageDistOf(ob) + bugRadius(b))
 });
 if (!aiAct(t)) {
-const spotted = cb.tauntT > 0 || ("rushing" === t.act ? melee() : ents.some(oe => { const op = C.pos.get(oe); return foe(oe) && seesPoint(b, p, op.x, op.y) }));
+const spotted = cb.tauntT > 0 || ("rushing" === t.act ? melee() : ents.some(oe => foe(oe) && seesBug(b, p, oe)));
 if (!spotted && ("rushing" === t.act || !callFor(e, p, tm.team, ents, cb))) return;
 wakeToFight(e)
 }
@@ -115,9 +115,7 @@ lockOk = 0;
 const bossAI = tm.team && BOSS[fightMode], inCone = oe => { const op = C.pos.get(oe); return abs(norm(atan2(op.y - p.y, op.x - p.x) - p.dir)) < FRONT_CONE };
 const focusOn = hasAbil(b, "focus");
 let focusHp = 1 / 0;
-const visR = visRangeOf(b),
-visR2 = visR * visR,
-fovHalf = fovHalfOf(b);
+const fovHalf = fovHalfOf(b);
 const myS = snap.get(e);
 const wary = hasAbil(b, "wary");
 let scary = 1, skip = 0, seen = 0;
@@ -136,7 +134,7 @@ const ocb = C.combat.get(oe), os = snap.get(oe),
 dx = os.x - myS.x,
 dy = os.y - myS.y,
 d2 = dx * dx + dy * dy;
-if (d2 >= visR2 || abs(norm(atan2(dy, dx) - myS.dir)) > fovHalf) return;
+if (d2 >= sightOf(b, os.k) ** 2 || abs(norm(atan2(dy, dx) - myS.dir)) > fovHalf) return;
 if (ocb.fleeAb && "fleeing" === C.walk.get(oe).act) return void fled.push([oe, d2]);
 seen = 1, oe === cb.lockE && (lockOk = 1), consider(oe, d2);
 });
@@ -174,8 +172,8 @@ cb.flyE >= 0 && (liveE(cb.flyE) ? target = cb.flyE : cb.flyE = -1);
 let minD = 1 / 0;
 cb.curTarget = target == null ? -1 : target;
 // Taunt fires when it sees an enemy standing still or heading more than 45 degrees away from it
-if (abilReady(e, "taunt") && ents.some(oe => { const op = C.pos.get(oe); return foe(oe) && seesPoint(b, p, op.x, op.y) && (C.vel.get(oe).v < .05 || abs(norm(atan2(p.y - op.y, p.x - op.x) - op.dir)) > PI / 4) })) {
-ents.forEach(oe => { const op = C.pos.get(oe), ocb = C.combat.get(oe); foe(oe) && hypot(op.x - p.x, op.y - p.y) <= tauntRadius(b) && seesPoint(C.bug.get(oe), op, p.x, p.y) && (ocb.tauntE = e, ocb.tauntT = ABILITIES.taunt.dur) });
+if (abilReady(e, "taunt") && ents.some(oe => { const op = C.pos.get(oe); return foe(oe) && seesBug(b, p, oe) && (C.vel.get(oe).v < .05 || abs(norm(atan2(p.y - op.y, p.x - op.x) - op.dir)) > PI / 4) })) {
+ents.forEach(oe => { const op = C.pos.get(oe), ocb = C.combat.get(oe); foe(oe) && hypot(op.x - p.x, op.y - p.y) <= tauntRadius(b) && seesBug(C.bug.get(oe), op, e) && (ocb.tauntE = e, ocb.tauntT = ABILITIES.taunt.dur) });
 abilFire(e, "taunt")
 }
 if (target) { const ts = snap.get(target); minD = hypot(ts.x - myS.x, ts.y - myS.y) }
@@ -225,7 +223,7 @@ cb.dashHitPend = 0; cb.dashT = 0; cb.airT = 0;
 biteDodged(b, p, tb, tp, tm.team, tcb, e) || (applyBite(cb, b, p, target, tb, tp, 1, tm.team, e), biteNoticed(target));
 biteDone(e, b, tm.team);
 }
-let moveSpd = cb.dashT > 0 ? spd * 8 : minD > attackReach && seesPoint(b, p, tp.x, tp.y) ? spd * RUSH * facing(p, toT) : spd;
+let moveSpd = cb.dashT > 0 ? spd * 8 : minD > attackReach && seesBug(b, p, target) ? spd * RUSH * facing(p, toT) : spd;
 if (aiming) moveSpd = 0;
 if (abilReady(e, "grab") && cb.grabTarget < 0 && tcb.grabbedBy < 0 && minD <= attackReach && !airT) {
 if (abs(norm(toT + PI - tp.dir)) > HALF_PI) {

@@ -54,8 +54,12 @@ function bugRadius(b) { const m = ensureMorph(b); return m.bodyLength / 2 + m.he
 const statLin = (b, k, a, z) => a + (z - a) * (b[k] - 1) / 19;
 const visRangeOf = b => statLin(b, "per", ...rules.sight) * (hasAbil(b, "antennae") ? 1.5 : 1);
 const fovHalfOf = b => statLin(b, "per", ...rules.fov) * PI / 360;
-function seesPoint(b, p, x, y) {
-const dx = x - p.x, dy = y - p.y, d2 = dx * dx + dy * dy, vr = visRangeOf(b);
+// k = share of the sight range (a bug in leaves, moss, fern or clover), but never below just outside biting reach
+const sightOf = (b, k = 1) => { const v = visRangeOf(b); return k < 1 ? max(v * k, min(v, engageDistOf(b) + bugRadius(b))) : v },
+// sees the bug oe standing at op
+seesBug = (b, p, oe, op = C.pos.get(oe)) => seesPoint(b, p, op.x, op.y, softAt(1, op.x, op.y, bugRadius(C.bug.get(oe))));
+function seesPoint(b, p, x, y, k) {
+const dx = x - p.x, dy = y - p.y, d2 = dx * dx + dy * dy, vr = sightOf(b, k);
 if (d2 >= vr * vr) return !1;
 if (hasAbil(b, "v360") && d2 < vr * vr * .0625) return !0;
 return abs(norm(atan2(dy, dx) - p.dir)) <= fovHalfOf(b)
@@ -71,7 +75,7 @@ const abilShow = (cb, id) => (cb.abTxt = ABILITIES[id].name, cb.abT = 2e3);
 const dodgeOf = (tb, atkB) => { const d = rules.dodgeAgi; return d ? clamp(d[0] + d[1] * (tb.agi - atkB.agi), 0, d[2]) : statLin({ s: tb.per * rules.dodgeW + tb.agi * (1 - rules.dodgeW) }, "s", ...rules.dodge) * (1 - statLin(atkB, "per", ...rules.dodgePer)) },
 kickLen = (b, tb) => max(.25, 1.5 + .14 * (b.str - (tb.con + rules.kickArm * tb.arm) / (1 + rules.kickArm)));
 function biteDodged(atkB, p, tb, tp, atkTeam, tcb, atkE) {
-if (rules.dodgeSee && !seesPoint(tb, tp, p.x, p.y)) return !1;
+if (rules.dodgeSee && !seesBug(tb, tp, atkE)) return !1;
 const base = dodgeOf(tb, atkB), r = random() - base;
 if (r >= (hasAbil(tb, "learn") ? max(0, min(.25, .05 * (tcb.learn[atkE] || 0), rules.dodgeMax - base)) : 0)) return !1;
 return r >= 0 && abilShow(tcb, "learn"), spawnDmgPop(tp, 0, atkTeam, atan2(tp.y - p.y, tp.x - p.x), tb), !!++tcb.st.dodged
@@ -96,7 +100,7 @@ ecsQuery("bug", "pos", "team", "walk").forEach(oe => {
 if (oe === te || C.team.get(oe).team !== ttm.team) return;
 const ocb = C.combat.get(oe);
 if (ocb && ocb.dead) return;
-seesPoint(C.bug.get(oe), C.pos.get(oe), tp.x, tp.y) && wakeToFight(oe)
+seesBug(C.bug.get(oe), C.pos.get(oe), te) && wakeToFight(oe)
 })
 }
 // HP loss of a fight bug; counts only the HP it really had left; kcb = biter

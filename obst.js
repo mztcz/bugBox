@@ -343,6 +343,11 @@ g.fillStyle = i % 2 ? "#3a2a1a" : "#4a3624", dot(g, cos(a) * d, sin(a) * d * .8,
 }]
 ];
 // Capsule hitbox per kind and variant, measured from drawn pixels on first use of the kind: [centre x, centre y, axis angle, half segment, radius], lengths as ratios of r
+// soft obstacles: bugs walk over them [speed ×, sight × of anyone looking at a bug in it (1 = does not hide)]; all other kinds are solid
+const COVER = [.6, .45], SOFT = Object.fromEntries(["Leaf", "Moss", "Oak leaf", "Maple leaf", "Fern frond", "Curled leaf", "Ivy leaf", "Clover"].map(n => [OBST_NAME.indexOf(n), COVER]).concat([[OBST_NAME.indexOf("Puddle"), [.45, 1]]]));
+const solids = () => ecsQuery("obstacle", "pos").filter(e => !SOFT[C.obstacle.get(e).kind]);
+// strongest effect i (0 speed, 1 sight) of the soft obstacles under a bug of radius r at x, y (at least half of the bug in it)
+const softAt = (i, x, y, r) => ecsQuery("obstacle", "pos").reduce((k, e) => { const s = SOFT[C.obstacle.get(e).kind]; if (!s || s[i] >= k) return k; const [d, , , cr] = obstCap(e, x, y); return d < cr + r / 2 ? s[i] : k }, 1);
 const OBST_CAP = [], capOf = k => OBST_CAP[k] || (OBST_CAP[k] = (([vs, d]) => {
 const R = 16, S = 2, N = 4 * R * S, cv = document.createElement("canvas"), g = cv.getContext("2d", { willReadFrequently: !0 }), out = [];
 cv.width = cv.height = N;

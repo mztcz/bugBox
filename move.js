@@ -51,7 +51,7 @@ c0 = cos(p.dir), s0 = sin(p.dir), f = r * (sm ? 2.2 : PI / sz);
 ms -= r / re;
 if (sh && q.T > s[10] * DEG && q.r < A && q.bd < abs(sh)) {
 const bx = min(.3 * spdOf(b) * r / re / 1e3, abs(sh) - q.bd), k = sign(sh) * bx, nx = p.x + k * c0, ny = p.y + k * s0, m = bugRadius(b);
-nx < m || ny < m || nx > boxLW - m || ny > boxLH - m || ecsQuery("obstacle", "pos").some(oe => { const [od, , , cr] = obstCap(oe, nx, ny); return od < cr + L / 2 }) ? q.bd = abs(sh) :
+nx < m || ny < m || nx > boxLW - m || ny > boxLH - m || solids().some(oe => { const [od, , , cr] = obstCap(oe, nx, ny); return od < cr + L / 2 }) ? q.bd = abs(sh) :
 (mv(nx - p.x, ny - p.y), q.bd += bx, lw[0] += .32 * k, lw[1] += .32 * k)
 }
 p.dir = norm(p.dir + g * r), mv(pv * (cos(p.dir) - c0), pv * (sin(p.dir) - s0)), ip[2] += r, q.r += r, lw[1 - o] += f, lw[o] += f * sign(s[8]), A -= r;
@@ -87,7 +87,7 @@ setAct(e, RARE_ACT[b.per > 4 ? ri(hasAbil(b, "flanking") ? 4 : 3) : 0], rf(RARE_
 // random drift of the turn speed, k = strength
 const steerNoise = (v, dtS, k = 1) => (v.angVel += .9 * k * (random() - .5) * dtS, v.angVel *= .95);
 function sysSteer(dt, ents) {
-const dtS = dt / 1e3, foods = ecsQuery("food", "pos"), obs = ecsQuery("obstacle", "pos");
+const dtS = dt / 1e3, foods = ecsQuery("food", "pos"), obs = solids();
 ents.forEach(e => {
 const t = C.walk.get(e),
 b = C.bug.get(e),
@@ -182,7 +182,7 @@ b = C.bug.get(e),
 p = C.pos.get(e),
 cb = C.combat.get(e);
 if (cb && cb.dead) return;
-const slow = corpses.length ? slowOf(e, p) : 1, m = bugRadius(b);
+const m = bugRadius(b), slow = min(corpses.length ? slowOf(e, p) : 1, cb?.airT > 0 ? 1 : softAt(0, p.x, p.y, m));
 if (cb && aiAct(t)) {
 let moved = 0;
 if (cb.mvSpd) {
@@ -255,7 +255,7 @@ a.x -= nx * h, a.y -= ny * h, c.x += nx * h, c.y += ny * h
 }
 }
 function resolveObstacles(ents, dtS) {
-const obs = ecsQuery("obstacle", "pos");
+const obs = solids();
 ents.forEach(e => {
 if (drag?.moved && drag.e === e) return;
 const dcb = C.combat.get(e);
@@ -301,10 +301,12 @@ let flatCx = null, flatCol;
 function sysRenderObstacles(top) {
 const nl = 3 === bugTheme;
 eachObstacle((o, p, e) => {
-if ((drag?.e === e) !== top) return;
+// over the bugs: the dragged obstacle, and see-through copies of those that hide a bug
+const veil = top && drag?.e !== e;
+if (veil ? !(SOFT[o.kind]?.[1] < 1) : !top && drag?.e === e) return;
 const d = OBST[o.kind][1];
-for (const f of nl ? [0] : [1, 0]) {
-boxCx.save(), boxCx.translate(p.x + 2 * f, p.y + 2.5 * f), boxCx.rotate(o.rot);
+for (const f of nl || veil ? [0] : [1, 0]) {
+boxCx.save(), veil && (boxCx.globalAlpha = .5), boxCx.translate(p.x + 2 * f, p.y + 2.5 * f), boxCx.rotate(o.rot);
 (flatCol = f ? SHADE_FLAT : nl && morphColor(47 * o.kind)) ? (flatCx || (flatCx = new Proxy(boxCx, {
 get: (t, k) => { const val = t[k]; return "function" == typeof val ? val.bind(t) : val },
 set: (t, k, val) => (t[k] = "fillStyle" === k || "strokeStyle" === k ? flatCol : val, !0)
