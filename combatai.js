@@ -77,6 +77,8 @@ if (cb.under) {
 if (d < .55 * L) {
 const q = C.pos.get(o), ob = C.bug.get(o), ocb = C.combat.get(o);
 cb.under = 0, cb.digAt = fightMs + 14e3, p.dir = atan2(q.y - p.y, q.x - p.x), cb.abTxt = "From below", cb.abT = 2e3;
+// comes up right at the target, so its jaws touch it
+for (let i = 0; i < 4; i++) { const g = max(0, biteGap(b, p, ob, q)); p.x += g * cos(p.dir), p.y += g * sin(p.dir) }
 biteDodged(b, p, ob, q, tm.team, ocb, e) || (applyBite(cb, b, p, o, ob, q, 2, tm.team, e), biteNoticed(o)), biteDone(e, b, tm.team)
 } else if (!calm || (cb.under = max(0, cb.under - dt)) === 0) cb.under = 0, cb.digAt = fightMs + 7e3;
 return 1
@@ -137,7 +139,7 @@ if (cb.grabDragLeft <= 0) { gcb.grabbedBy = -1; gcb.stunT = 0; cb.grabTarget = -
 if (!bossAI && cb.stunT <= 0 && digStep(e, b, p, cb, tm, dt)) return;
 const melee = () => ents.some(oe => {
 const ob = C.bug.get(oe), op = C.pos.get(oe);
-return liveE(oe) && C.team.get(oe).team !== tm.team && hypot(op.x - p.x, op.y - p.y) <= max(engageDist + bugRadius(ob), engageDistOf(ob) + bugRadius(b))
+return liveE(oe) && C.team.get(oe).team !== tm.team && (biteGap(b, p, ob, op, atan2(op.y - p.y, op.x - p.x)) <= 0 || biteGap(ob, op, b, p, atan2(p.y - op.y, p.x - op.x)) <= 0)
 });
 if (!aiAct(t)) {
 const spotted = cb.tauntT > 0 || ("rushing" === t.act ? melee() : ents.some(oe => foe(oe) && seesBug(b, p, oe)));
@@ -240,7 +242,8 @@ tcb = C.combat.get(target),
 tb = C.bug.get(target),
 toT = atan2(tp.y - p.y, tp.x - p.x);
 cb.goOn = 0;
-const attackReach = engageDist + bugRadius(tb), sepAB = bugRadius(b) + bugRadius(tb);
+// attackReach = centre distance at which the jaws touch the target from this side; near = close enough to keep turning while walking
+const attackReach = minD - biteGap(b, p, tb, tp, toT), near = engageDist + bugRadius(tb);
 if (abilReady(e, "mark")) {
 abilFire(e, "mark");
 cb.callT = ABILITIES.mark.dur, cb.callR = callRadius(b), cb.callTeam = tm.team, cb.callCry = 0, cb.callX = tp.x, cb.callY = tp.y;
@@ -251,10 +254,10 @@ let facingOK = false, aiming = false;
 if (!air) {
 const aimDiff = norm(toT - p.dir);
 if (cb.aimTarget !== target) { cb.aimTarget = target; cb.aimLock = 0 }
-if (minD <= attackReach || abs(aimDiff) > HALF_PI) cb.aimLock = 0;
+if (minD <= near || abs(aimDiff) > HALF_PI) cb.aimLock = 0;
 if (tier === 4) cb.aimLock = 0;
 if (!cb.aimLock) {
-const far = minD > attackReach && tier !== 4;
+const far = minD > near && tier !== 4;
 turnToward(e, p.dir + aimDiff, turn, 1) ? far && (cb.aimLock = 1) : aiming = far;
 }
 cb.lostSide = sign(aimDiff) || cb.lostSide || 1;
@@ -329,7 +332,7 @@ const inRange = minD <= attackReach * (cb.wasInRange ? 1.1 : 1);
 cb.wasInRange = inRange ? 1 : 0;
 const opp = bossAI && !(inRange && facingOK) && ents.find(oe => {
 const op = C.pos.get(oe);
-return oe !== target && foe(oe) && hypot(op.x - p.x, op.y - p.y) <= engageDist + bugRadius(C.bug.get(oe)) && inCone(oe)
+return oe !== target && foe(oe) && inCone(oe) && biteGap(b, p, C.bug.get(oe), op) <= 0
 }), canBite = inRange && facingOK || opp;
 if (canBite && !airT) {
 cb.holdT = 0;
@@ -337,7 +340,7 @@ if (cb.bitePrep > 0) cb.bitePrep -= dt * ("berserker" === bh ? 1 + min(.45, .032
 } else if (!inRange && !opp) {
 cb.bitePrep = max(cb.bitePrep, 0);
 }
-canBite && cb.bitePrep <= 0 && !airT && (opp ? bite(opp, C.bug.get(opp), C.pos.get(opp), C.combat.get(opp), atan2(C.pos.get(opp).y - p.y, C.pos.get(opp).x - p.x)) : bite(target, tb, tp, tcb, toT));
+canBite && cb.bitePrep <= 0 && !airT && (opp || biteGap(b, p, tb, tp) <= 0) && (opp ? bite(opp, C.bug.get(opp), C.pos.get(opp), C.combat.get(opp), atan2(C.pos.get(opp).y - p.y, C.pos.get(opp).x - p.x)) : bite(target, tb, tp, tcb, toT));
 } else {
 cb.aimLock = 0, cb.aimTarget = -1;
 cb.dashT = 0, cb.dashHitPend = 0;

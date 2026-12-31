@@ -222,22 +222,22 @@ p.x = nx, p.y = ny, clampToBox(e)
 });
 }
 const bodySum = (a, b) => bugRadius(C.bug.get(a)) + bugRadius(C.bug.get(b));
-// bodies push each other apart by BODY_SHAPE of the real outline (a capsule along the longer side, length by CON, width by ARM) and the rest of the circles bugRadius
+// bodies push each other apart by BODY_SHAPE of the real outline (a capsule along the longer side, length by CON, width by ARM) and the rest of the circles bugRadius; enemies in a fight by the real outline alone, so jaws can touch a side
 const BODY_SHAPE = .25,
 // [radius, half core x, y]
 bodyCap = (b, p) => { const l = bugLen(b) / 2, w = l / 3 * 3 ** ((b.arm - 1) / 19), h = abs(l - w), a = p.dir + (w > l ? HALF_PI : 0); return [min(l, w), h * cos(a), h * sin(a)] },
 // vector from the point x, y to the nearest point of the core of a capsule at p
 toCore = (x, y, p, [, u, v]) => { const t = clamp(((x - p.x) * u + (y - p.y) * v) / (u * u + v * v || 1), -1, 1); return [p.x + t * u - x, p.y + t * v - y] };
-// overlap of two bugs [px, direction a → b x, y]
-function bodyOver(a, p, b, q) {
+// overlap of two bugs [px, direction a → b x, y], k = share of the real outline
+function bodyOver(a, p, b, q, k = BODY_SHAPE) {
 const dx = q.x - p.x, dy = q.y - p.y, d = hypot(dx, dy) || .001, c = bugRadius(a) + bugRadius(b) - d;
 if (c < 0) return [0];
 const A = bodyCap(a, p), B = bodyCap(b, q);
 let m = 1 / 0, x, y;
-for (const k of [1, -1]) for (const [P, Q, S, T, z] of [[p, q, A, B, 1], [q, p, B, A, -1]]) { const [u, v] = toCore(P.x + k * S[1], P.y + k * S[2], Q, T), n = hypot(u, v); n < m && (m = n, x = u * z, y = v * z) }
+for (const i of [1, -1]) for (const [P, Q, S, T, z] of [[p, q, A, B, 1], [q, p, B, A, -1]]) { const [u, v] = toCore(P.x + i * S[1], P.y + i * S[2], Q, T), n = hypot(u, v); n < m && (m = n, x = u * z, y = v * z) }
 // crossed bodies: apart along the line between the centres
-const s = m > .5 && x * dx + y * dy > 0 ? BODY_SHAPE : 0, nx = dx / d * (1 - s) + (s && x / m * s), ny = dy / d * (1 - s) + (s && y / m * s), n = hypot(nx, ny);
-return [c * (1 - BODY_SHAPE) + (A[0] + B[0] - m) * BODY_SHAPE, nx / n, ny / n]
+const s = m > .5 && x * dx + y * dy > 0 ? k : 0, nx = dx / d * (1 - s) + (s && x / m * s), ny = dy / d * (1 - s) + (s && y / m * s), n = hypot(nx, ny);
+return [c * (1 - k) + (A[0] + B[0] - m) * k, nx / n, ny / n]
 }
 const RESOLVE_MAX = 60;
 const SEP_FIGHT_MULT = 4;
@@ -271,7 +271,7 @@ ba = C.bug.get(ents[i]),
 bb = C.bug.get(ents[j]);
 C.vel.get(ents[i]).v > C.vel.get(ents[j]).v * 1.2 && dist < bugRadius(ba) + bugRadius(bb) + 8 && ecsFront(ents[i]);
 if (ca && cbb && (ca.grabTarget === ents[j] || cbb.grabTarget === ents[i])) continue;
-const [ov, nx, ny] = bodyOver(ba, a, bb, c);
+const [ov, nx, ny] = bodyOver(ba, a, bb, c, ca && cbb && C.team.get(ents[i]).team !== C.team.get(ents[j]).team ? 1 : BODY_SHAPE);
 if (ov <= 0) continue;
 const fast = combatState && [ents[i], ents[j]].some(x => aiAct(C.walk.get(x))),
 h = min(ov, 2 * step * (fast ? SEP_FIGHT_MULT : 1)),

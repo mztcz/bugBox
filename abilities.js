@@ -48,8 +48,10 @@ SK.forEach(k => ABIL_BY_STAT[k] = ABIL_IDS.filter(id => ABILITIES[id].stat === k
 const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = ri(i + 1); [a[i], a[j]] = [a[j], a[i]] } return a };
 const bitePrepOf = (b, k = 1) => statLin(b, "agi", ...rules.prep) * k + rf(-125, 125),
 biteDone = (e, b, t, k = 1, cb = C.combat.get(e)) => (SFX.bite(t), C.walk.get(e).biteT = 500, cb.bitePrep = cb.bitePrepMax = bitePrepOf(b, k * cb.prepK), cb.prepK = 1);
-// bite reach: half body + 2 × head + half of the mandible length outside the head (all types reach as far as Sickle)
-function engageDistOf(b) { const m = ensureMorph(b), hs = m.headSize; return m.bodyLength / 2 + 1.5 * hs + mandR("sickle", m.mand || b.str || 1, hs) / 2 }
+// bite reach from the body centre: half body + drawn jaws, 2 px at STR 1 to 6 px at STR 20 for every species (the snap itself adds 3 px)
+function engageDistOf(b) { const m = ensureMorph(b); return m.bodyLength / 2 + statLin(b, "str", 2, 6) * (m.size || 1) }
+// distance from the jaw tips of a bug that looks in direction a to the outline of the bug tb at q; 0 or less = the bite touches it
+function biteGap(b, p, tb, q, a = p.dir) { const r = engageDistOf(b), l = bugLen(b) / 2, c = bodyCap(tb, q); return hypot(...toCore(p.x + l * cos(a), p.y + l * sin(a), q, c)) - c[0] - r + l }
 function bugRadius(b) { const m = ensureMorph(b); return m.bodyLength / 2 + m.headSize }
 const statLin = (b, k, a, z) => a + (z - a) * (b[k] - 1) / 19;
 const visRangeOf = b => statLin(b, "per", ...rules.sight) * (hasAbil(b, "antennae") ? 1.5 : 1);
