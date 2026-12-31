@@ -78,13 +78,13 @@ Load order = the order in `index.html`. `main.js` is last and is the only file t
 - **box** = the canvas and its bugs, in both combat states.
 - **Booker** = the screen where the player picks bugs, mode and tier. File `boo.js`, id `s-boo`.
 - **Shop** = buying bugs (tabs T0–T5) and items (tab Items). File `shop.js`, id `s-shop`.
-- **items** = ids are indexes in `SHOP_ITEMS`; owned ones in `inv`, armed ones in `armed`.
-- **box capacity** = 25 × (`boxLv` + 1) owned bugs + young.
+- **items** = ids: indexes in `SHOP_ITEMS`; owned `inv`, armed `armed`.
+- **box capacity** = `boxCap` places (bugs + young).
 - **modes** (`fightMode`): `1 2 3 6` (NvN), `mayhem`, `chaos`, `mc` (mortal combat), `boss`, `rb` raid boss, `wb` world boss.
 - **tier** (`enemyTier` 0–5) = tens of the stat sum (`tierOf`): T0 5–9, T1 10–19 … T5 50–60.
 - **unlocks** (`tierOpen` = T ≤ `tierMax`): winning a `boss` fight of tier T opens T+1.
-- **game won** = first `boss` win at T5 of a game: GAME WON screen.
-- **Pure / Dev** (`dev`, saved) = normal game / developer game without locks and money limits.
+- **game won** = first T5 `boss` win of a game.
+- **Pure / Dev** (`dev`, saved) = normal game / no locks and limits.
 - **stats** 1–20; formulas run linearly from stat 1 to stat 20 (`statLin`), thresholds (5+, PER hunt tiers, achievements) use the same stat. Stat sum max 60.
 
 ### Router: area → file
@@ -111,9 +111,9 @@ Details and symbols of each file: `.claude/rules/<file>.md` (e.g. `shop.js.md`).
 - `obst-art.js` — obstacle pictures
 - `obst.js` — obstacle types, shapes, hitboxes
 - `box.js` — box canvas, world size, zoom, Science HUD, spawning
-- `shop.js` — Shop, items, inventory, expeditions
+- `shop.js` — Shop, selling, items, inventory, expeditions
 - `lab.js` — Lab: Breed, Tree, Sim, NEW BUG! screen
-- `boo.js` — Booker: modes, tiers, team picking
+- `boo.js` — Booker: modes, tiers, team picking, way on without money
 - `fight.js` — enemies, bosses, entry fee, prizes, fight start / end, result
 - `combatai.js` — fight AI, targeting, ability firing, boss AI
 - `move.js` — acts, walking, turning, feeding, collisions, walls
