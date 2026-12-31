@@ -75,8 +75,8 @@ const BITE = .95, HIT = .53;
 const biteAt = b => b <= 0 || b >= BITE ? [0, 0] : b < .45 ? [12 * ease(b / .45), ease(b / .45)] : b < HIT ? [12 - 30 * ((b - .45) / .08) ** 2, 1 - 1.4 * max(0, (b - .48) / .05)] : b < .62 ? [-18, -.4] : [-18 * (1 - ease((b - .62) / (BITE - .62))), -.4 * (1 - ease((b - .62) / (BITE - .62)))];
 // hit: the body jerks away from the bite (0.06 s) and slowly returns (0.6 s) while the feet stand. a = side of the attacker, n = shift in picture units
 const knock = (b, a, n) => { b.kn = { a, n, t: 0 } };
-// bodies push each other apart like in the game: each gets half of the overlap, at most 60 px/s. mode 1 = circles of the game (half length + head), 2 = real outline (a capsule along the longer side)
-const capOf = P => P.cap ||= (({ A }) => { const l = (A.M.Y(A.m.bot) - A.M.Y(A.m.ey - 14)) / 2 * A.N * PX, w = A.m.half * A.v.arm * A.N * PX; return { r: min(l, w), h: Math.abs(l - w), side: w > l, c: l * 1.25 } })(P);
+// bodies push each other apart like in the game: each gets half of the overlap, at most 60 px/s. mode 1 = circles of the game (bugRadius: half length + head size 2–6 by PER), 2 = real outline (a capsule along the longer side)
+const capOf = P => P.cap ||= (({ A }) => { const l = (A.M.Y(A.m.bot) - A.M.Y(A.m.ey - 14)) / 2 * A.N * PX, w = A.m.half * A.v.arm * A.N * PX; return { r: min(l, w), h: Math.abs(l - w), side: w > l, c: l + 2 + ((A.b.st.per - 1) / 4 | 0) } })(P);
 const ends = b => { const { h, side } = capOf(b.P), a = b.a + (side ? T / 4 : 0), x = sin(a) * h, y = -cos(a) * h; return [[b.x - x, b.y - y], [b.x + x, b.y + y]] };
 const near = ([x, y], [[a, b], [c, d]]) => { const u = c - a, v = d - b, t = min(1, max(0, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1))); return [a + u * t - x, b + v * t - y] };
 function overlap(a, b, mode) {
