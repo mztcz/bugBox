@@ -82,15 +82,14 @@ Droppings: ["solid", (L, R, v) => { for (let i = 0; i < [4, 3, 3, 5, 3][v]; i++)
 })();
 const OBJ_VARIANTS = k => ({ Bud: 1, Egg: 2, Crystal: 2, Coin: 2, Acorn: 4, "Ivy leaf": 4, "Flint shard": 4, "Slate slab": 4, "Rusty nail": 4, "Glass bead": 6, Button: 6 })[k] || (["Bone", "Carapace", "Snail shell", "Thorn", "Berries", "Log slice", "Amber", "Root tangle", "Screw", "Cork", "Chalk stub", "Sponge"].includes(k) ? 3 : 5);
 // picture of kind `name`, variant v: canvas of N × N px, the object radius 1 = N / 3.2 px
-// k = how soft the texture is: 1 = normal, 2 = twice the blur and half of the relief
-const objPicture = (name, v = 0, N = 352, k = 1) => {
+const objPicture = (name, v = 0, N = 352) => {
 const { cv, rng, tile } = beetleArt, U = N / 3.2, R = rng(v * 97 + name.length * 13 + name.charCodeAt(0) * 7 + 1), out = cv(N, N), O = out.getContext("2d"), T = objPicture.grain ||= tile("skin").getContext("2d").getImageData(0, 0, 128, 128).data;
 const noise = (x, y) => { const i = x | 0, j = y | 0, a = x - i, b = y - j, n = (p, q) => T[((q & 127) * 128 + (p & 127)) * 4]; return ((n(i, j) * (1 - a) + n(i + 1, j) * a) * (1 - b) + (n(i, j + 1) * (1 - a) + n(i + 1, j + 1) * a) * b) / 128 - 1 };
 let pend = null;
 const layer = (c, o) => {
 const g = c.getContext("2d", { willReadFrequently: true }), { soft = 3 } = o;
 // soft = blur of the colours in px (through a smaller copy); only over what is painted, so the outline stays sharp
-if (!o.flat && soft > 1) { const n = Math.ceil(352 / soft / k), s = cv(n, n), z = s.getContext("2d"); z.imageSmoothingQuality = "high", z.drawImage(c, 0, 0, n, n), g.save(), g.setTransform(1, 0, 0, 1, 0, 0), g.imageSmoothingQuality = "high", g.globalCompositeOperation = "source-atop", g.drawImage(s, 0, 0, N, N), g.restore() }
+if (!o.flat && soft > 1) { const n = Math.ceil(352 / soft), s = cv(n, n), z = s.getContext("2d"); z.imageSmoothingQuality = "high", z.drawImage(c, 0, 0, n, n), g.save(), g.setTransform(1, 0, 0, 1, 0, 0), g.imageSmoothingQuality = "high", g.globalCompositeOperation = "source-atop", g.drawImage(s, 0, 0, N, N), g.restore() }
 const im = g.getImageData(0, 0, N, N), D = im.data;
 if (!o.flat) {
 const Q = 4, q = N / Q | 0, m = new Uint8Array(q * q), { puff = 1, cap = 9, grain = .5, freq = 2, detail = 1, shine = .15 } = o;
@@ -100,7 +99,7 @@ for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
 const i = (y * N + x) * 4;
 if (!D[i + 3]) continue;
 const fx = Math.max(0, x / Q - .5), fy = Math.max(0, y / Q - .5), ix = Math.min(q - 2, fx | 0), iy = Math.min(q - 2, fy | 0), a = fx - ix, b = fy - iy, j = iy * q + ix;
-h[y * N + x] = Math.min(lim, (H[j] * (1 - a) + H[j + 1] * a) * (1 - b) + (H[j + q] * (1 - a) + H[j + q + 1] * a) * b) * Q * puff + (D[i] + D[i + 1] + D[i + 2]) / 765 * 5 * detail / k + noise(x * freq * 45 / N, y * freq * 45 / N) * 2.6 * Math.min(grain, .6) / k
+h[y * N + x] = Math.min(lim, (H[j] * (1 - a) + H[j + 1] * a) * (1 - b) + (H[j + q] * (1 - a) + H[j + q + 1] * a) * b) * Q * puff + (D[i] + D[i + 1] + D[i + 2]) / 765 * 5 * detail + noise(x * freq * 45 / N, y * freq * 45 / N) * 2.6 * Math.min(grain, .6)
 }
 for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
 const i = y * N + x, k = i * 4;

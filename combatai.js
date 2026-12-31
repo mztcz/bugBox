@@ -43,6 +43,7 @@ const st = cb.kbX || cb.kbY ? cb.spinRemain * (1 - damp) : cb.spinRemain;
 p.dir += cb.spinDir * st, cb.spinRemain -= st;
 }
 for (const k in cb.cd) cb.cd[k] -= dt;
+cb.airT > 0 && cb.airT <= dt && spawnDust(p, 10, 22, .9);
 for (const k of COUNTDOWNS) cb[k] > 0 && (cb[k] -= dt);
 cb.callT > 0 && (cb.callT -= dt, cb.callCry && (cb.callX = p.x, cb.callY = p.y));
 cb.grabTimeLeft > 0 && (cb.grabTimeLeft = max(0, cb.grabTimeLeft - dt));
@@ -397,8 +398,8 @@ if (t.scanRemain <= 0) decide(e), t.scanRemain = 0, cb.memT = 0, cb.searchPhase 
 }
 })
 }
-// damage numbers fly away from the bite for 0.8 s, ground marks fade in 2.8 s
+// damage numbers live 0.9 s, ground marks and dust 2.8 s
 function sysFightFx(dt) {
-ecsQuery("pop").forEach(e => { const d = C.pop.get(e); d.x += cos(d.a) * dt / 20, d.y += sin(d.a) * dt / 20, (d.t -= dt / 800) > 0 || ecsKill(e) });
+ecsQuery("pop").forEach(e => { const d = C.pop.get(e); (d.t -= dt / 900) > 0 || ecsKill(e) });
 ecsQuery("mark").forEach(e => (C.mark.get(e).t -= dt / 2800) > 0 || ecsKill(e))
 }

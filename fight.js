@@ -17,6 +17,7 @@ if (!bosses[k] || statSum(bosses[k]) !== S || bosses[k].hpMul !== m[1]) {
 const b = bosses[k] = makeBug({ ...genStats(T, S), hue: rf(0, 45), hpMul: m[1], abilities: shuf(ABIL_IDS.slice()).slice(0, min(4, T)) });
 ["bodyLength", "bodyWidth", "headSize", "legLen"].forEach(x => b.morph[x] *= b.morph.size = m[0])
 }
+bosses[k].morph.kind = BOSS_KIND;
 return [bosses[k]]
 }
 // 1v1–6v6: three enemy teams to choose from: [name, entry fee ×, stat sum within the tier from, to (share), colour]; the same three stay until a fight starts (rivals.k), seen = shown by the Magnifier
@@ -65,7 +66,7 @@ fightTeam.forEach(b => b.fx && !b.fx.on && (b.fx.on = 1, b.str += b.fx.d = b.fx.
 "mc" === fightMode && T && match || (match = { st: {}, foes: [], prize: 0, kills: 0, ms: 0 });
 bgPick(), bet || fightNum++, enemies = foes, fightDone = !1, foodLeft = 3, combatState = !0, simSpd = 1, tickDebt = 0, syncSpeedLabel();
 youngReady(1);
-showScreen("s-box"), spawnBox()
+showScreen("s-box"), spawnBox(), glLoad()
 }
 function endFight() {
 resultTimer && (clearTimeout(resultTimer), resultTimer = null);

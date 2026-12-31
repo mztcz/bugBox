@@ -268,7 +268,7 @@ ts[i] && tutFlash(ts[i]);
 }, d)
 }
 // bug in the box: red hit flash, then the blue tint + glow drawn by drawHit
-const bugHit = b => { const en = entOf(b); return en != null && (C.walk.get(en).hitT = 1) };
+const bugHit = b => { const en = entOf(b); return en != null && (C.walk.get(en).hitT = HIT_MS) };
 function bugFlash(b) { bugHit(b) && (tutTint = { b, at: performance.now() + 200 }) }
 // blue food mark: in the front view cone of the wounded fighter tutFoc (cut to the box, off obstacles), else (or if the cone has no room) anywhere in the box
 function foodFlash() {

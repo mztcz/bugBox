@@ -8,8 +8,8 @@ const mateOdds = () => bugsOwned.length <= 3 ? 1 : bugsOwned.length <= 10 ? .5 :
 // love bite, never below 1 HP; Spikes hurt the biter by 40 % of what the armor took off
 function nibble(x, y) {
 const a = C.bug.get(x), t = C.bug.get(y), raw = statLin(a, "str", ...rules.dmg) * rollVar(), cut = armorCut(t, raw);
-C.walk.get(y).hitT = 1, t.curHp = max(1, t.curHp - cut);
-hasAbil(t, "spikes") && raw > cut && (C.walk.get(x).hitT = 1, a.curHp = max(1, a.curHp - .4 * (raw - cut)))
+C.walk.get(y).hitT = HIT_MS, t.curHp = max(1, t.curHp - cut);
+hasAbil(t, "spikes") && raw > cut && (C.walk.get(x).hitT = HIT_MS, a.curHp = max(1, a.curHp - .4 * (raw - cut)))
 }
 // clears mated and young (juv) of all owned bugs; a grown bug gets its full max HP and keeps its HP share (also in the fight box)
 const growUp = () => bugsOwned.forEach(b => {
@@ -30,7 +30,7 @@ for (let j = i + 1; j < ents.length; j++) {
 const eb = ents[j],
 pa = C.pos.get(ea), pb = C.pos.get(eb),
 ba = C.bug.get(ea), bbg = C.bug.get(eb);
-if (hypot(pb.x - pa.x, pb.y - pa.y) > sepPair(ea, eb) * 1.15) continue;
+if (hypot(pb.x - pa.x, pb.y - pa.y) > bodySum(ea, eb) * 1.15) continue;
 (now ||= new Set).add(eb);
 if (was?.has(eb)) continue;
 if (!interactEligible(ea) || !interactEligible(eb)) continue;
@@ -59,7 +59,7 @@ s.phase ? mateStep(s, dt) : loveStep(s, dt)
 const loveLeave = e => (C.walk.get(e).pair = C.walk.get(e).prepT = 0, setAct(e, "walking", rf(WALK_MIN, WALK_MAX)), newDir(e));
 function loveStep(s, dt) {
 const pa = C.pos.get(s.a), pb = C.pos.get(s.b);
-if (hypot(pb.x - pa.x, pb.y - pa.y) <= sepPair(s.a, s.b) * LOVE_BITE_REACH) {
+if (hypot(pb.x - pa.x, pb.y - pa.y) <= bodySum(s.a, s.b) * LOVE_BITE_REACH) {
 for (const [x, y, k2] of [[s.a, s.b, "ta"], [s.b, s.a, "tb"]]) {
 if (!s[k2]) continue;
 const px = C.pos.get(x), py = C.pos.get(y), bx = C.bug.get(x), tx = C.walk.get(x), a = atan2(py.y - px.y, py.x - px.x);

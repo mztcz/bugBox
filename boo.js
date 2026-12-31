@@ -22,7 +22,7 @@ $("tier-row").innerHTML = Array.from({ length: 6 }, (_, i) => `<button class="bt
 const T = "mc" === fightMode ? 0 : enemyTier, n = foeN(), c = "chaos" === fightMode, a = c ? max(1, round(n * .67)) : n, z = c ? round(n * 1.33) : n,
 tl = c ? max(0, T - 1) : T, th = c ? min(5, T + 1) : T, rg = (x, y) => x === y ? x : x + "–" + y, fee = +fightMode ? rg(entryFee(T), rivalFee(T, 2)) : rg(entryFee(tl, a), entryFee(th, z));
 $("boo-fee").textContent = empty ? "" : `Entry ${fee ? "$" + fee : "Free"} · Win $${BOSS[fightMode] ? foePrize(bugValue(bossSum(T))) : rg(foePrize(bugValue(tl ? 10 * tl : SK.length) * a), foePrize(bugValue(min(10 * th + 9, STAT_SUM_MAX)) * z))}${"mc" === fightMode ? " per step" : ""}`;
-$("bt-combat").disabled = !(fightTeam.length && ("string" == typeof fightMode || fightTeam.length === fightMode))
+$("bt-combat").disabled = !(fightTeam.length && ("string" == typeof fightMode || fightTeam.length === fightMode)), glAhead(fightTeam)
 }
 function booApplyCard(div, btn, b) {
 const sel = fightTeam.find(x => x.id === b.id);

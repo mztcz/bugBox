@@ -1,40 +1,70 @@
-// Bug graphics "Species" (bugTheme 4): genes morph.kind (species) and morph.col (0–5), pictures of beetle-art.js baked per look and drawn as parts
-const KIND_KEYS = Object.keys(beetleArt.SHAPES), KIND_LABEL = Object.fromEntries(KIND_KEYS.map(k => [k, beetleArt.SHAPES[k].name]));
+// Bug graphics "Species" (bugTheme 4): genes morph.kind (species) and morph.col (0–5), look only. Here: genes, poses shared by the WebGL fight (fightgl.js) and the canvas, canvas drawing
+const KIND_KEYS = Object.keys(beetleArt.SHAPES), KIND_LABEL = Object.fromEntries(KIND_KEYS.map(k => [k, beetleArt.SHAPES[k].name])), BOSS_KIND = "rare", KIND_COMMON = KIND_KEYS.filter(k => k !== BOSS_KIND);
 const kindOn = cfg => 4 === bugTheme && cfg.kind;
-const randomKind = m => (m.kind = rnd(KIND_KEYS), m.col = ri(6), m);
-// each 1/3 parent A, 1/3 parent B, 1/3 another
-const inheritKind = (m, a, b) => { const p = ensureMorph(a), q = ensureMorph(b); m.kind = inheritThird(p.kind, q.kind, KIND_KEYS), m.col = inheritThird(p.col, q.col, [0, 1, 2, 3, 4, 5]) };
-// parts follow the stats (log scale 1–20); a boss is bigger by morph.size
-const kindDeg = m => { const z = m.size || 1, d = s => round(20 * clamp(Math.log(s) / Math.log(20), 0, 1)) / 20; return { atk: d(m.mand || 10), arm: d(1 + 19 * (m.bodyWidth / z - 2) / 9), spd: d(1 + 19 * (m.legLen / z - 5) / 9), per: d(1 + 2 * m.headGearSize) } };
-// px per picture unit: head to tail = body + head of the old graphics, so bite reach and size stay
-const kindK = m => (m.bodyLength + 2 * m.headSize) / beetleArt.LEN;
+const randomKind = m => (m.kind = rnd(KIND_COMMON), m.col = ri(6), m);
+// an old save without a species (or with the one of the bosses) gets it once by the bug id
+const kindById = (m, id = 0) => (m.kind = KIND_COMMON[id % KIND_COMMON.length], m.col = floor(id * 7.3) % 6);
+// parents of one species always pass it on, else 45 % parent A, 45 % parent B, 10 % another; the colour comes from the same parent
+function inheritKind(m, a, b) {
+const p = ensureMorph(a), q = ensureMorph(b), r = random();
+if (p.kind !== q.kind && r >= .9) return m.kind = rnd(KIND_COMMON.filter(k => k !== p.kind && k !== q.kind)), void(m.col = ri(6));
+({ kind: m.kind, col: m.col } = r < (p.kind === q.kind ? .5 : .45) ? p : q)
+}
+const KIND_PX = 21.9 / beetleArt.LEN, kindK = m => KIND_PX * (m.size || 1); // px per picture unit; a boss is bigger by morph.size
+// stats read back from the body (cards and wiki may draw a morph without a bug)
+const kindLook = m => { const z = m.size || 1, d = s => clamp(round(s), 1, 20); return { sp: m.kind + "." + m.col, st: { con: d(1 + 19 * (m.bodyLength / z - 15.5) / 13.5), str: d(m.mand || 10), arm: d(1 + 19 * (m.bodyWidth / z - 2) / 9), agi: d(1 + 19 * (m.legLen / z - 5) / 9), per: d(1 + 19 * m.headGearSize / 9) } } },
+lookKey = L => [L.sp, ...Object.values(L.st)].join();
+
+// --- poses
+// legs of a walking bug follow its real way and turn since the last frame (after collisions): [phase in step cycles, share of right / left legs, step size 0–1]
+function kindLegs(m, p, t, dt, dx, dy, dd) {
+const q = t.legs ||= { gait: 0, amp: [1, 1], walk: 0, v: 0, w: 0 }, on = min(1, 10 * dt), h = dt || 1, s = kindMake(m).A.step * kindK(m);
+q.v += (sign(dx * cos(p.dir) + dy * sin(p.dir)) * hypot(dx, dy) / h - q.v) * on, q.w += (dd / h - q.w) * on;
+const o = q.w * s * 2.2, r = q.v - o, l = q.v + o, f = max(abs(r), abs(l));
+// by the distance on the ground, but never over 4 cycles / s; below 5 px/s the steps get shorter
+q.gait += 4 * (1 - Math.exp(-f * beetleArt.STAND / (2 * s) / 4)) * dt, q.amp = f > .01 ? [r / f, l / f] : [1, 1], q.walk = min(1, f / 5)
+}
+// bite, u = s since its start (hit at .53): the feet stand, the body leans back and the jaws open, snap forward, shut, return. [shift back in units, jaws −.4 shut … 1 open]
+const smooth = u => u * u * (3 - 2 * u),
+kindBite = u => u < .45 ? [12 * smooth(u / .45), smooth(u / .45)] : u < .53 ? [12 - 30 * ((u - .45) / .08) ** 2, 1 - 1.4 * max(0, (u - .48) / .05)] : [-18, -.4].map(v => v * (1 - smooth(clamp((u - .62) / .33, 0, 1)))),
+// jaw = [wind-up progress 0–1, ms left after the bite (500 → 0), wind-up ms left] (jawOf); the last 80 ms of the wind-up are the snap
+kindJaw = ([p, bt, left = 1 / 0]) => bt > 0 ? kindBite(.53 + (500 - bt) / 1e3) : p <= 0 ? [0, 0] : left < 80 ? kindBite(.53 - left / 1e3) : kindBite(.45 * clamp(p / (1 - 80 * (1 - p) / left), 0, 1));
+// a hit bug jerks away from the bite in 0.06 s and returns in 0.6 s, its feet stand; look only. [x, y in units, shift of the feet in the body frame]
+const HIT_MS = 660, hitFlash = t => clamp(((t.hitT || 0) - 460) / 200, 0, 1);
+function kindRecoil(t, cb, dir) {
+const s = (HIT_MS - (t.hitT || 0)) / 1e3, k = t.hitT > 0 ? (cb.hitK || 20) * (s < .06 ? s / .06 : 1 - smooth((s - .06) / .6)) : 0, x = k * cb.hitDx, y = k * cb.hitDy, c = -sin(dir), i = cos(dir);
+return [x, y, [-x * c - y * i, x * i - y * c]]
+}
+// death, u 0–1: the bug rolls over and stays on its back with folded legs
+const kindDead = u => ({ curl: .75 * u, back: u > .5, fx: hypot(cos(u * PI), .55 * sin(u * PI)), lift: .25 * sin(u * PI), crack: 3 });
+// cfg: jaw, pull off, tuck 0–1 legs fold, 1–2 unfold, over = kindDead(…), hold; walk = kindLegs state, or px walked × .32
+const kindPose = (cfg, A, walk) => {
+const k = cfg.tuck || 0, [pull, jaw] = kindJaw(cfg.jaw || [0, 0]);
+return { ..."number" == typeof walk ? { gait: walk / .32 * beetleArt.STAND / (2 * A.step * kindK(cfg)), walk: 1 } : walk, t: walk ? performance.now() / 1e3 : 0, curl: .9 * (k > 1 ? 2 - k : k), pull, jaw, hold: cfg.hold, ...cfg.over }
+};
+
+// --- canvas (cards, peaceful box, fight without WebGL)
 const KIND_KEEP = 200, kindPics = new Map();
 let kindCv = null;
-const kindMake = (cfg, dg = kindDeg(cfg)) => memo("kind" + [cfg.kind, cfg.col, ...Object.values(dg)], () => { const A = beetleArt.make({ sp: cfg.kind + "." + cfg.col, deg: dg }); return { A, x: beetleArt.extent(A) } });
+const kindMake = (m, L = kindLook(m)) => memo("kind" + lookKey(L), () => { const A = beetleArt.make(L); return { A, x: beetleArt.extent(A) } });
 // picture sheet of a look: q = its scale (1 = 3 px per unit), crack 0–3; the least used one is dropped first
 function kindPic(cfg, px) {
-const { CELL, paint } = beetleArt, q = px > 1.6 ? 1 : px > .8 ? .5 : .25, dg = kindDeg(cfg), key = [cfg.kind, cfg.col, ...Object.values(dg), cfg.crack || 0, q].join();
+const { CELL, paint, paintBody } = beetleArt, q = px > 1.6 ? 1 : px > .8 ? .5 : .25, L = kindLook(cfg), key = [lookKey(L), cfg.crack || 0, q].join();
 let P = kindPics.get(key);
 if (P) kindPics.delete(key);
 else {
-const { A } = kindMake(cfg, dg), img = document.createElement("canvas"), g = img.getContext("2d");
-kindCv ||= Object.assign(document.createElement("canvas"), { width: CELL.w, height: CELL.h });
+const { A } = kindMake(cfg, L), img = beetleArt.cv(CELL.w * q, CELL.h * q), g = img.getContext("2d");
+kindCv ||= beetleArt.cv(CELL.w, CELL.h);
 const f = kindCv.getContext("2d");
-f.setTransform(1, 0, 0, 1, 0, 0), f.clearRect(0, 0, CELL.w, CELL.h), paint(f, A, cfg.crack || 0);
-img.width = CELL.w * q, img.height = CELL.h * q, g.imageSmoothingQuality = "high", g.drawImage(kindCv, 0, 0, img.width, img.height);
+f.clearRect(0, 0, CELL.w, CELL.h), paint(f, A, !1), cfg.crack && paintBody(f, A, !1, cfg.crack);
+g.imageSmoothingQuality = "high", g.drawImage(kindCv, 0, 0, img.width, img.height);
 P = { A, q, img, tints: {} }
 }
 kindPics.set(key, P), kindPics.size > KIND_KEEP && kindPics.delete(kindPics.keys().next().value);
 return P
 }
 // the sheet washed over with a colour, a = strength
-const kindTint = (P, col, a) => P.tints[col] ||= (() => { const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = P.img.width, c.height = P.img.height, g.drawImage(P.img, 0, 0), g.globalCompositeOperation = "source-atop", g.globalAlpha = a, g.fillStyle = col, g.fillRect(0, 0, c.width, c.height); return c })();
-// step angle per px walked over the leg phase per px (0.32): the feet do not slide
-const kindPose = (cfg, A, walk) => {
-const f = 1.57 / A.step / kindK(cfg) / .32, w = cfg.legW || [walk, walk], tk = cfg.tuck || 0, [p, bt] = cfg.jaw || [0, 0], u = 500 - bt,
-open = bt > 0 ? u < 60 ? 1 - u / 60 : u < 300 ? 0 : (u - 300) / 600 : lerp(1 / 3, 1, ease(clamp(p, 0, 1)));
-return { gait: null == w[0] ? null : [w[1] * f, w[0] * f], amp: cfg.legA ? [cfg.legA[1], cfg.legA[0]] : [1, 1], walk: null == w[0] ? 0 : 1, curl: .9 * (tk > 1 ? 2 - tk : tk), jaw: (open - .3) / .7, pull: (cfg.pull || 0) / kindK(cfg) }
-};
+const kindTint = (P, col, a) => P.tints[col] ||= (() => { const c = beetleArt.cv(P.img.width, P.img.height), g = c.getContext("2d"); g.drawImage(P.img, 0, 0), g.globalCompositeOperation = "source-atop", g.globalAlpha = a, g.fillStyle = col, g.fillRect(0, 0, c.width, c.height); return c })();
 // draws the parts from sheet img; sh = shadow offset [x, y] in picture units
 function kindParts(ctx, P, img, pose, sh) {
 beetleArt.pose(P.A, pose, (r, x, y, ax, ay, bx, by, _, far = [1, 0, 0]) => {
@@ -42,14 +72,16 @@ sh && (x += sh[0] * far[0], y += sh[1] * far[0], ax += sh[0] * far[1], ay += sh[
 ctx.save(), ctx.transform(ax / r[2], ay / r[2], bx / r[3], by / r[3], x, y), ctx.drawImage(img, r[0] * P.q, r[1] * P.q, r[2] * P.q, r[3] * P.q, 0, 0, r[2], r[3]), ctx.restore()
 })
 }
+// the picture has the body centre 12 units behind 0, 0
+const KIND_UP = 12;
 // tint = colour over the whole bug (hit flash, corpse, team colours); only = shadow alone (jump, drop-in)
 function drawKind(ctx, cfg, x, y, rot, { alpha = 1, scale = 1, walk = null, shadow = !0, glow = null, tint = null, only = 0 } = {}) {
 const k = kindK(cfg), M = ctx.getTransform(), P = kindPic(cfg, hypot(M.a, M.b) * scale * k), pose = kindPose(cfg, P.A, walk), c = cos(rot), s = sin(rot);
-ctx.save(), ctx.translate(x, y), ctx.rotate(rot), ctx.scale(scale * k, scale * k), ctx.translate(0, -12 - cfg.headSize / k);
+ctx.save(), ctx.translate(x, y), ctx.rotate(rot), ctx.scale(scale * k * (pose.fx ?? 1), scale * k), ctx.translate(0, -KIND_UP);
 const al = ctx.globalAlpha * alpha;
 shadow && (ctx.globalAlpha = .4 * al, kindParts(ctx, P, kindTint(P, "#0a0603", 1), pose, [9 * (c + s), 9 * (c - s)]));
 ctx.globalAlpha = al, glow && (ctx.shadowColor = glow, ctx.shadowBlur = 14);
 only || kindParts(ctx, P, tint ? kindTint(P, tint, .75) : P.img, pose), ctx.restore()
 }
 // extent [x0, y0, x1, y1] of the drawn bug, head up, body centre at 0, 0
-const kindBox = cfg => { const { w, t, b } = kindMake(cfg).x, k = kindK(cfg), d = -12 * k - cfg.headSize; return [-w * k, t * k + d, w * k, b * k + d] };
+const kindBox = cfg => { const { w, t, b } = kindMake(cfg).x, k = kindK(cfg); return [-w * k, (t - KIND_UP) * k, w * k, (b - KIND_UP) * k] };

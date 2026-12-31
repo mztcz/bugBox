@@ -48,7 +48,7 @@ function load() {
   const files = [...html.matchAll(/<script src="([^"]+\.js)"><\/script>/g)].map(m => m[1]);
   const p = stubs(), store = new Map();
   const ctx = {
-    document: p, navigator: p, location: p, Image: p, AudioContext: p, webkitAudioContext: p, performance: { now: () => 0 },
+    document: p, navigator: p, location: p, Image: p, DOMMatrix: p, AudioContext: p, webkitAudioContext: p, performance: { now: () => 0 },
     requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     localStorage: { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
     addEventListener() {}, removeEventListener() {}, getComputedStyle: () => p, matchMedia: () => p, alert() {}, confirm: () => false,
@@ -61,6 +61,7 @@ function load() {
   vm.runInContext(`
     const simGame = buildEnemies;
     var simFoes = null; buildEnemies = T => simFoes ? simFoes : simGame(T);
+    glLoad = () => 0;
     Object.keys(SFX).forEach(k => SFX[k] = () => 0);
     // bite counters of the running fight: attempts, dodges, crits, game time of the first bite
     var simC = {};

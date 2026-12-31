@@ -229,10 +229,9 @@ function bgPick() {
 const z = BG_ENV[bgE = ri(BG_ENV.length)][2];
 bgC = z < 0 || z > 0 && ri(2), bgS = ri(1e9), bgWait = 1, requestAnimationFrame(() => setTimeout(() => bgWait = 0))
 }
-// cached per pick and box size; right after a pick the plain backdrop shows for one frame (the render runs while the fight box is still empty)
-function drawBg() {
-// a shrunken fight box shows the middle of the background of the full box
-const [cx, cy] = boxCut, W = boxLW + 2 * cx, H = boxLH + 2 * cy, ar = 4 === bugTheme, key = [ar ? "T" + enemyTier : bgE, bgC, bgS, round(W), round(H), boxB].join();
+// background of the full box in bgCv, cached per pick and box size; right after a pick the plain backdrop shows for one frame (the render runs while the fight box is still empty)
+function bgBake() {
+const W = boxLW + 2 * boxCut[0], H = boxLH + 2 * boxCut[1], ar = 4 === bugTheme, key = [ar ? "T" + enemyTier : bgE, bgC, bgS, round(W), round(H), boxB].join();
 if (key !== bgKey) {
 if (bgWait) return 0;
 bgKey = key;
@@ -242,7 +241,12 @@ bgCv.width = max(1, round(W * dpr)), bgCv.height = max(1, round(H * dpr)), g.set
 ar ? g.drawImage(beetleArt.bakeArena({ W: W * ARENA_K, H: H * ARENA_K, px: dpr / ARENA_K, tier: enemyTier, seed: bgS }), 0, 0, W, H) : bgDraw(g, bgE, bgC, bgS, W, H);
 g.strokeStyle = "rgba(0,0,0,.45)", g.lineWidth = 2, g.strokeRect(1, 1, W - 2, H - 2)
 }
-const sx = bgCv.width / W, sy = bgCv.height / H;
+return 1
+}
+function drawBg() {
+if (!bgBake()) return 0;
+// a shrunken fight box shows its middle
+const [cx, cy] = boxCut, sx = bgCv.width / (boxLW + 2 * cx), sy = bgCv.height / (boxLH + 2 * cy);
 return boxCx.drawImage(bgCv, cx * sx, cy * sy, boxLW * sx, boxLH * sy, 0, 0, boxLW, boxLH), 1
 }
 bgPick();

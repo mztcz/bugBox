@@ -1,5 +1,5 @@
 const boxCv = $("box-canvas"),
-boxCx = boxCv.getContext("2d");
+boxCx = boxCv.getContext("2d"), boxWrap = $("box-wrap");
 let simFrame = null,
 inspected = null,
 simSpd = 1,
@@ -16,18 +16,17 @@ const SCI_KEYS = [
 ["vis1", "VIS 1", "vision range of your bugs", 0, 1],
 ["vis2", "VIS 2", "vision range of enemy bugs", 0, 1],
 ["visr", "VIS R", "ability range rings (mark, cry, loud)", 0, 1],
-["zone", "ZONE", "flank sectors + engage ring", 0],
 ["abi", "ABI", "ability cooldown readout", 1],
 ["nam", "NAME", "bug names", 1],
 ["hp", "HP", "HP bars", 1],
 ["dmg", "DMG", "floating damage numbers", 0],
-["col", "COL", "team colours instead of bug hue", 0]
+["col", "COL", "team colour of each bug", 0]
 ];
 const sciShown = () => SCI_KEYS.filter(([, , , a, c]) => combatState ? c !== 0 : a);
-const VIZ_OFF = { zone: 0, vis: 0, vis1: 0, vis2: 0, visr: 1, dmg: 1, abi: 0, nam: 1, hp: 1, col: 0 };
+const VIZ_OFF = { vis: 0, vis1: 0, vis2: 0, visr: 1, dmg: 1, abi: 0, nam: 1, hp: 1, col: 0 };
 let scienceOn = !0;
 const sciNew = () => SCI_KEYS.reduce((o, [k]) => (o[k] = 0, o), {}),
-sciSt = [sciNew(), sciNew()],
+sciSt = [sciNew(), { ...sciNew(), hp: 1, dmg: 1 }], // [box, fight]: a fight starts with HP bars and damage numbers
 sciCur = () => sciSt[combatState ? 1 : 0];
 const sci = k => fow ? 0 : scienceOn ? sciCur()[k] : VIZ_OFF[k];
 function setScience(on) {
@@ -63,8 +62,10 @@ syncSciHud()
 }
 const MAX_FOOD = 30;
 function canPlaceFood() { return combatState ? foodLeft > 0 : ecsQuery("food").length < MAX_FOOD }
-// starts 1/4 body length of the bitten bug b from its centre in the bite direction a
-function spawnDmgPop(p, amount, team, a, b, h = bugLen(b) / 4) { ecsSpawn({ pop: { p, x: h * cos(a), y: h * sin(a), amount, team, a, t: 1 } }) }
+// damage number of the hit bug b at p (moves with it): team = its team, no damage = dodged; small steps aside so numbers of quick hits do not cover each other
+function spawnDmgPop(p, b, team, amount, crit) { ecsSpawn({ pop: { p, h: .6 * bugLen(b), dx: nextEid * 5 % 15 - 7, team, crit, txt: amount ? "-" + (amount < .5 ? amount.toFixed(1) : round(amount)) + (crit ? "!" : "") : "0", t: 1 } }) }
+// n dust grains of radius r fly from p at v px/s (Species graphics); hue = ground mark of a dead bug (older graphics); t > 1 = later
+const spawnDust = (p, n, v, r, col = "#a08a62", t = 1, hue) => ecsSpawn({ mark: { n, v, r, col, hue, t }, pos: { x: p.x, y: p.y, dir: 0 } });
 function openBox() {
 simLastT = 0, updateMoney(), achOwn(0), showScreen("s-box")
 }
@@ -150,7 +151,7 @@ killsThis: cb.killsThis || 0
 })
 }
 function placeObst(k, placed, inCombat) {
-const t = OBST[k], v = rnd(t[0]), r = (12 + ri(10)) * (t[2] || 1);
+const v = ri(obstVar(k)), r = (12 + ri(10)) * (["Bone", "Clover"].includes(OBST_NAME[k]) ? 3 : 1);
 for (let a = 0; a < 30; a++) {
 const x = rf(40, boxLW - 40), y = rf(40, boxLH - 40);
 if (placed.some(o => hypot(o.x - x, o.y - y) < o.r + r + 18)) continue;
@@ -166,13 +167,13 @@ for (let i = 1 + ri(3); i--;) spawnObst(placeObst(rnd(obstKinds), placed, inComb
 }
 // After a win: pick 1 of 3 new obstacle kinds (None = skip) into the saved peaceful world, then the result screen
 function offerObst() {
-const left = shuf(OBST.map((_, k) => k).filter(k => !obstKinds.includes(k)));
+const left = shuf(OBST_NAME.map((_, k) => k).filter(k => !obstKinds.includes(k)));
 if (left.length < 3) return ov("ov-res", 1);
 const d = popup("CHOOSE AN OBSTACLE"), row = document.createElement("div"), done = () => (d.remove(), ov("ov-res", 1));
 row.style = "display:flex;gap:8px", d.appendChild(row);
 left.slice(0, 3).forEach(k => {
 const b = document.createElement("button"), cv = document.createElement("canvas"), g = cv.getContext("2d");
-cv.width = cv.height = 56, cv.style = "display:block;margin:0 auto 4px", g.translate(28, 28), OBST[k][1](g, 20, OBST[k][0][0]);
+cv.width = cv.height = 56, cv.style = "display:block;margin:0 auto 4px", g.translate(28, 28), drawObst(g, k, 17, 0);
 b.appendChild(cv), b.append(OBST_NAME[k]), b.onclick = () => (obstKinds.push(k), savedWorld.obs.push({ kind: k }), done()), row.appendChild(b)
 });
 const no = document.createElement("button");

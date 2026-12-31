@@ -14,7 +14,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #stage canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 section{padding:8px 10px 16px}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.row>*{flex:1 1 auto}
-#objs{background-size:420px}#objs div{display:grid;grid-template-columns:1fr 1fr;justify-items:center;padding:8px 0;border-bottom:1px solid #0008;text-shadow:0 1px 3px #000,0 0 3px #000}#objs canvas{width:176px;height:176px}
+#objs{background-size:420px}#objs div{display:grid;justify-items:center;padding:8px 0;border-bottom:1px solid #0008;text-shadow:0 1px 3px #000,0 0 3px #000}#objs canvas{width:176px;height:176px}
 label.c{display:flex;gap:10px;align-items:center;min-height:44px}label.c input{width:26px;height:26px;accent-color:#e0ae52}
 label.s{display:grid;grid-template-columns:104px 1fr 30px;gap:8px;align-items:center;min-height:38px}
 input[type=range]{width:100%;height:30px;accent-color:#e0ae52}
@@ -28,9 +28,9 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,t
 <nav id="tabs"></nav>
 <div id="stage"><canvas id="gl"></canvas><canvas id="over"></canvas><div id="load" hidden><span id="lt"></span><i><b id="lb"></b></i><span id="lc"></span></div></div>
 <section id="panel"></section>
-<script src="beetles-art.js"></script>
-<script src="beetles-gl.js"></script>
-<script src="beetles-objects.js"></script>
+<script src="../beetle-art.js"></script>
+<script src="../beetle-gl.js"></script>
+<script src="../obst-art.js"></script>
 <script>
 const $ = i => document.getElementById(i), T = Math.PI * 2, { sin, cos, min, max, round, random } = Math, KEYS = Object.keys(beetleArt.SHAPES), STAT = ["con", "str", "arm", "agi", "per"];
 const LABEL = { con: "CON length", str: "STR jaws", arm: "ARM width", agi: "AGI legs", per: "PER antennae" }, BLUE = "#4c9bff", RED = "#f2543c", PX = 21.9 / beetleArt.LEN; // game px per picture unit
@@ -161,9 +161,9 @@ Objects() {
 H = 0;
 const E = { solid: ["SOLID", "#ff9c7a"], hide: ["SLOW 60 % + HIDES", "#a8e07a"], slow: ["SLOW 45 %", "#8fd0ff"] }, list = el("div", { id: "objs" });
 let v = 0, tier = 1, run = 0;
-// one row per kind: now | softer; one picture per frame
-const show = async () => { const me = ++run, o = job, c = ground["o" + tier] ||= beetleArt.bakeArena({ W: world, H: world, px: 1.5, tier, seed: 4 }).toDataURL("image/jpeg", .85); list.style.backgroundImage = `url(${c})`, list.replaceChildren(); for (const k of Object.keys(OBJ_ART)) { const [t, col] = E[OBJ_ART[k][0]], q = el("div", {}, el("b", { textContent: k }), el("small", { textContent: t, style: "color:" + col })); list.append(q); for (const m of [1, 2]) { await new Promise(requestAnimationFrame); if (me !== run || o !== job) return; q.append(objPicture(k, v % OBJ_VARIANTS(k), 352, m)) } } };
-$("panel").replaceChildren(el("p", { textContent: "Left = A (now), right = B (softer). SOLID = bugs walk around it. SLOW = bugs walk over it at that share of their speed. HIDES = a bug in it is seen at 45 % of the sight range." }), row(...[1, 2, 3].map(i => btn("Variant " + i, () => { v = i - 1, show() }))), row(...["Table", "Meadow", "Forest", "Attic", "River", "Quarry"].map((n, i) => btn(n, () => { tier = i, show() }))), list), show()
+// one picture per frame
+const show = async () => { const me = ++run, o = job, c = ground["o" + tier] ||= beetleArt.bakeArena({ W: world, H: world, px: 1.5, tier, seed: 4 }).toDataURL("image/jpeg", .85); list.style.backgroundImage = `url(${c})`, list.replaceChildren(); for (const k of Object.keys(OBJ_ART)) { const [t, col] = E[OBJ_ART[k][0]], q = el("div", {}, el("b", { textContent: k }), el("small", { textContent: t, style: "color:" + col })); list.append(q); await new Promise(requestAnimationFrame); if (me !== run || o !== job) return; q.append(objPicture(k, v % OBJ_VARIANTS(k))) } };
+$("panel").replaceChildren(el("p", { textContent: "SOLID = bugs walk around it. SLOW = bugs walk over it at that share of their speed. HIDES = a bug in it is seen at 45 % of the sight range." }), row(...[1, 2, 3].map(i => btn("Variant " + i, () => { v = i - 1, show() }))), row(...["Table", "Meadow", "Forest", "Attic", "River", "Quarry"].map((n, i) => btn(n, () => { tier = i, show() }))), list), show()
 },
 Speed() {
 H = 440;

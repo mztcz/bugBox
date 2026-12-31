@@ -39,11 +39,11 @@ $("info-rules").innerHTML =
      <p><b class="c-hdr">ARENAS</b><br>
       Each tier fights in its own place: T0 table, T1 meadow, T2 forest floor, T3 attic, T4 river bank, T5 quarry (look only; the older bug graphics have random backgrounds).</p>
      <p><b class="c-hdr">GROUND</b><br>
-      Leaves, moss, fern and clover can be walked over: speed &times;<b>${COVER[0]}</b>, and a bug standing in them is seen only from <b>${pc(COVER[1])}</b> of the usual distance (never less than just outside biting reach). A puddle slows to &times;<b>${SOFT[7][0]}</b>. All other obstacles are solid.</p>
+      Leaves, moss, fern, clover, petals, paper, pine needles, feathers and down can be walked over: speed &times;<b>${COVER[0]}</b>, and a bug standing in them is seen only from <b>${pc(COVER[1])}</b> of the usual distance (never less than just outside biting reach). Puddles, sand, cobwebs and rubber bands slow to &times;<b>${PUDDLE[0]}</b> and do not hide. All other obstacles are solid.</p>
      <p><b class="c-hdr">SHRINKING BOX</b><br>
       After <b>${SHRINK[0] / 1e3} s</b> of a fight the box shrinks in ${SHRINK[1]} steps, one every ${SHRINK[2] / 1e3} s, to 1/5 of its longer side (raid and world boss: 2/5).</p>
      <p><b class="c-hdr">SCIENCE MODE</b> (Settings)<br>
-      Adds a toggle row over the box: <b>VIS ABI NAME HP ZONE BITE DMG COL</b> \u2014 vision cones, cooldown readouts, names, HP bars, flank sectors, wind-up bars, damage numbers and flat team colours.</p>`
+      Adds a toggle row over the box: <b>VIS ABI NAME HP DMG COL</b> \u2014 vision cones, cooldown readouts, names, HP bars, damage numbers and team colours.</p>`
 }
 function renderMorphWiki() {
 const el = $("itab-morph");
@@ -54,7 +54,7 @@ const row = (title, items) =>
 `<div class="mw-title">${title}</div><div class="mw-grid">` +
 items.map(([lbl], i) => `<div class="mw-item"><canvas class="mw-cv" data-r="${title}-${i}"></canvas><span>${lbl}</span></div>`).join("") + "</div>";
 const sections = 4 === bugTheme ? [
-["Species", KIND_KEYS.map((k, i) => [KIND_LABEL[k], { kind: k, col: i % 6 }])],
+["Species", KIND_KEYS.map((k, i) => [KIND_LABEL[k], { kind: k, col: i % 6, size: 1 }])],
 ["Colours (each species has 6)", [0, 1, 2, 3, 4, 5].map(i => [`Colour ${i + 1}`, { kind: "n2", col: i }])],
 ["Cracks (HP left)", [["100 %", 0], ["below 78 %", 1], ["below 50 %", 2], ["below 24 %", 3]].map(([l, i]) => [l, { kind: "n6", col: 1, crack: i }])],
 ["Jaws (STR)", [1, 10, 20].map(v => [`STR ${v}`, { mand: v }])],
@@ -70,7 +70,7 @@ const sections = 4 === bugTheme ? [
 ["Segment gradient", [1, 2, 3, 4, 5].map(v => [`Grad ${v}`, { segmentGradient: v, bodySegments: 3, bodyLength: 24 }])],
 ["Legs (AGI)", [5, 9, 14].map(v => [`Len ${v}`, { legLen: v }])]
 ];
-el.innerHTML = (4 === bugTheme ? '<p>27 species, each in 6 colours, look only. A child takes the species and the colour from a parent (1/3 each) or gets another. Length follows CON, width ARM, antennae PER, legs AGI, jaws STR. The shell cracks as the bug loses HP. The older drawings are in Settings, Bug graphics.</p>' : '<p>Length follows CON, width ARM, head and head gear size PER, legs AGI, mandibles STR. Segments, gradient, gear type, mandible type, leg type and hue are independent; gear, mandible and leg types are inherited.</p>') + sections.map(([t, items]) => row(t, items)).join("");
+el.innerHTML = (4 === bugTheme ? '<p>27 species, each in 6 colours, look only. Parents of one species always pass it on, else a child gets the species and colour of one parent (45 % each) or another one (10 %). Hornbaron is only a boss. Length follows CON, width ARM, antennae PER, legs AGI, jaws STR. The shell cracks as the bug loses HP. The older drawings are in Settings, Bug graphics.</p>' : '<p>Length follows CON, width ARM, head and head gear size PER, legs AGI, mandibles STR. Segments, gradient, gear type, mandible type, leg type and hue are independent; gear, mandible and leg types are inherited.</p>') + sections.map(([t, items]) => row(t, items)).join("");
 sections.forEach(([t, items]) => items.forEach(([lbl, mod], i) => {
 const cv = el.querySelector(`[data-r="${t}-${i}"]`), ctx = hidpi(cv, 86, 86);
 drawMorphCentered(ctx, { hue: 140, morph: { ...baseCfg, ...(4 === bugTheme && { kind: "n8", col: 0 }), ...mod } }, 86, 86)

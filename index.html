@@ -53,6 +53,7 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <div class="shop-grid" id="shop-grid"></div>
 </div>
 </div>
+<div id="load"><div id="load-pct"></div><div class="load-track"><div id="load-bar"></div></div><div id="load-n"></div></div>
 <div class="screen" id="s-box">
 <div class="topbar" style="position:relative;">
 <div id="hold-card" style="position:absolute;left:4px;top:calc(100% + 5px);width:184px;z-index:5;pointer-events:none;"></div>
@@ -61,7 +62,7 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <span class="money" id="box-money">$0</span>
 <div class="nav"><button class="nav-shop bt bt-shop" id="bt-box-shop" title="Shop">🛒</button><button class="nav-lab bt bt-lab" id="bt-lab" title="Lab">🧬</button><button class="nav-box bt" disabled title="BugBox">📦</button><button class="warn bt bt-boo" id="bt-boo" title="Booker">⚔</button><button class="warn bt" id="bt-leave" disabled title="Leave">🏳️</button></div>
 </div>
-<canvas id="box-canvas"></canvas>
+<div id="box-wrap"><canvas id="box-gl"></canvas><canvas id="box-canvas"></canvas></div>
 <div id="box-bar" style="position:relative;">
 <div style="position:absolute;right:6px;bottom:100%;margin-bottom:6px;display:flex;flex-direction:column;gap:4px;">
 <button class="warn bt" id="bt-next" style="display:none;">NEXT →</button>
@@ -330,6 +331,8 @@ Breeding method
 <script src="screens.js"></script>
 <script src="morph.js"></script>
 <script src="beetle-art.js"></script>
+<script src="beetle-gl.js"></script>
+<script src="obst-art.js"></script>
 <script src="beetle.js"></script>
 <script src="drawbug.js"></script>
 <script src="shop.js"></script>
@@ -344,6 +347,7 @@ Breeding method
 <script src="boo.js"></script>
 <script src="combatai.js"></script>
 <script src="render.js"></script>
+<script src="fightgl.js"></script>
 <script src="input.js"></script>
 <script src="loop.js"></script>
 <script src="fight.js"></script>

@@ -161,7 +161,7 @@ const b = C.bug.get(be), p = C.pos.get(be), c = obstCap(oe, p.x, p.y);
 const ROCK_PAD = 20, ROCK_FORCE = 2.5;
 // Point vs obstacle capsule (OBST_CAP turned by rot): [distance to the core segment, unit direction x, y, capsule radius]
 function obstCap(oe, x, y) {
-const p = C.pos.get(oe), o = C.obstacle.get(oe), [cx, cy, a, h, w] = capOf(o.kind)[o.v], r = o.r, co = cos(o.rot), so = sin(o.rot), c = cos(a + o.rot), s = sin(a + o.rot),
+const p = C.pos.get(oe), o = C.obstacle.get(oe), [cx, cy, a, h, w] = capOf(o.kind, o.v), r = o.r, co = cos(o.rot), so = sin(o.rot), c = cos(a + o.rot), s = sin(a + o.rot),
 mx = p.x + r * (cx * co - cy * so), my = p.y + r * (cx * so + cy * co), t = clamp((x - mx) * c + (y - my) * s, -h * r, h * r),
 dx = x - mx - c * t, dy = y - my - s * t, d = hypot(dx, dy) || .001;
 return [d, dx / d, dy / d, w * r]
@@ -220,10 +220,23 @@ return
 p.x = nx, p.y = ny, clampToBox(e)
 });
 }
-function sepPair(a, b) {
-const ca = C.combat.get(a), cb = C.combat.get(b);
-if (ca && cb && (ca.grabTarget === b || cb.grabTarget === a)) return 0;
-return bugRadius(C.bug.get(a)) + bugRadius(C.bug.get(b))
+const bodySum = (a, b) => bugRadius(C.bug.get(a)) + bugRadius(C.bug.get(b));
+// bodies push each other apart by BODY_SHAPE of the real outline (a capsule along the longer side, length by CON, width by ARM) and the rest of the circles bugRadius
+const BODY_SHAPE = .25,
+// [radius, half core x, y]
+bodyCap = (b, p) => { const l = bugLen(b) / 2, w = l / 3 * 3 ** ((b.arm - 1) / 19), h = abs(l - w), a = p.dir + (w > l ? HALF_PI : 0); return [min(l, w), h * cos(a), h * sin(a)] },
+// vector from the point x, y to the nearest point of the core of a capsule at p
+toCore = (x, y, p, [, u, v]) => { const t = clamp(((x - p.x) * u + (y - p.y) * v) / (u * u + v * v || 1), -1, 1); return [p.x + t * u - x, p.y + t * v - y] };
+// overlap of two bugs [px, direction a → b x, y]
+function bodyOver(a, p, b, q) {
+const dx = q.x - p.x, dy = q.y - p.y, d = hypot(dx, dy) || .001, c = bugRadius(a) + bugRadius(b) - d;
+if (c < 0) return [0];
+const A = bodyCap(a, p), B = bodyCap(b, q);
+let m = 1 / 0, x, y;
+for (const k of [1, -1]) for (const [P, Q, S, T, z] of [[p, q, A, B, 1], [q, p, B, A, -1]]) { const [u, v] = toCore(P.x + k * S[1], P.y + k * S[2], Q, T), n = hypot(u, v); n < m && (m = n, x = u * z, y = v * z) }
+// crossed bodies: apart along the line between the centres
+const s = m > .5 && x * dx + y * dy > 0 ? BODY_SHAPE : 0, nx = dx / d * (1 - s) + (s && x / m * s), ny = dy / d * (1 - s) + (s && y / m * s), n = hypot(nx, ny);
+return [c * (1 - BODY_SHAPE) + (A[0] + B[0] - m) * BODY_SHAPE, nx / n, ny / n]
 }
 const RESOLVE_MAX = 60;
 const SEP_FIGHT_MULT = 4;
@@ -236,19 +249,17 @@ const ca = C.combat.get(ents[i]),
 cbb = C.combat.get(ents[j]);
 if ([ca, cbb].some(c => c && (c.dead || c.airT > 0 || c.under > 0))) continue;
 if ("breeding" === C.walk.get(ents[i]).act && "breeding" === C.walk.get(ents[j]).act) continue;
-const minD = sepPair(ents[i], ents[j]),
-a = C.pos.get(ents[i]),
+const a = C.pos.get(ents[i]),
 c = C.pos.get(ents[j]),
 dx = c.x - a.x,
 dy = c.y - a.y,
 dist = hypot(dx, dy) || .001,
 ba = C.bug.get(ents[i]),
 bb = C.bug.get(ents[j]);
-C.vel.get(ents[i]).v > C.vel.get(ents[j]).v * 1.2 && dist < morphR(ba) + morphR(bb) && ecsFront(ents[i]);
-if (minD <= 0 || dist >= minD) continue;
-const ov = minD - dist,
-nx = dx / dist,
-ny = dy / dist;
+C.vel.get(ents[i]).v > C.vel.get(ents[j]).v * 1.2 && dist < bugRadius(ba) + bugRadius(bb) + 8 && ecsFront(ents[i]);
+if (ca && cbb && (ca.grabTarget === ents[j] || cbb.grabTarget === ents[i])) continue;
+const [ov, nx, ny] = bodyOver(ba, a, bb, c);
+if (ov <= 0) continue;
 const fast = combatState && [ents[i], ents[j]].some(x => aiAct(C.walk.get(x))),
 h = min(ov / 2, step * (fast ? SEP_FIGHT_MULT : 1));
 a.x -= nx * h, a.y -= ny * h, c.x += nx * h, c.y += ny * h
@@ -296,23 +307,14 @@ v.v = hypot(p.x - (v.lx ?? p.x), p.y - (v.ly ?? p.y)), v.lx = p.x, v.ly = p.y;
 t.top && drag?.e !== e && !ents.some(o => o !== e && hypot(C.pos.get(o).x - p.x, C.pos.get(o).y - p.y) < engageDistOf(C.bug.get(o)) + bugRadius(C.bug.get(e))) && (t.top = 0)
 })
 }
-const SHADE_FLAT = "rgba(0,0,0,.35)";
-let flatCx = null, flatCol;
-function sysRenderObstacles(top) {
-const nl = 3 === bugTheme;
+// G = WebGL fight picture, else the box canvas
+function sysRenderObstacles(top, G) {
 eachObstacle((o, p, e) => {
 // over the bugs: the dragged obstacle, and see-through copies of those that hide a bug
 const veil = top && drag?.e !== e;
-if (veil ? !(SOFT[o.kind]?.[1] < 1) : !top && drag?.e === e) return;
-const d = OBST[o.kind][1];
-for (const f of nl || veil ? [0] : [1, 0]) {
-boxCx.save(), veil && (boxCx.globalAlpha = .5), boxCx.translate(p.x + 2 * f, p.y + 2.5 * f), boxCx.rotate(o.rot);
-(flatCol = f ? SHADE_FLAT : nl && morphColor(47 * o.kind)) ? (flatCx || (flatCx = new Proxy(boxCx, {
-get: (t, k) => { const val = t[k]; return "function" == typeof val ? val.bind(t) : val },
-set: (t, k, val) => (t[k] = "fillStyle" === k || "strokeStyle" === k ? flatCol : val, !0)
-})), boxCx.fillStyle = boxCx.strokeStyle = boxCx.shadowColor = flatCol, boxCx.shadowBlur = 8 * nl, d(flatCx, o.r, o.v)) : d(boxCx, o.r, o.v);
-boxCx.restore()
-}
+if (veil ? softOf(o.kind) !== COVER : !top && drag?.e === e) return;
+if (G) return G.picture(glObst(o), p.x, p.y, 3.2 * o.r, 3.2 * o.r, veil ? .5 : 1, o.rot);
+boxCx.save(), veil && (boxCx.globalAlpha = .5), boxCx.translate(p.x, p.y), boxCx.rotate(o.rot), drawObst(boxCx, o.kind, o.r, o.v), boxCx.restore()
 })
 }
 const RARE_MIN = 3000, RARE_MAX = 8000, RARE_GAP = 2, RARE_ACT = ["waiting", "observing", "stalking", "flankTraining"];

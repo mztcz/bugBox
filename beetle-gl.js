@@ -122,11 +122,13 @@ const { A } = P, lift = o.lift || 0, up = o.up || 0, fx = o.fx ?? 1, al = o.al ?
 const quad = (kd, q, dx, dy) => (r, x, y, ax, ay, bx, by, kind, [f, fa, fb] = [1, 0, 0]) => { y -= up, x *= fx, ax *= fx, bx *= fx, put(P.tA, P.tN, ca * ax - sa * ay + dx * fa, sa * ax + ca * ay + dy * fa, ca * bx - sa * by + dx * fb, sa * bx + ca * by + dy * fb, o.x + ca * x - sa * y + dx * f, o.y + sa * x + ca * y + dy * f, kd, q, [r[0] / CW, r[1] / CH, r[2] / CW, r[3] / CH], 1 === kd ? NO : "body" === kind ? body : plain) }, e = o.s * (1 + lift * 5);
 o.shadow === 0 || pose(A, o, quad(1, .4 * (1 - lift * .4) * al, 8 * e, 10 * e)), o.only || pose(A, o, quad(4, al, 0, 0))
 },
-// v: w, h (css px), dpr, x, y (world point in the middle), z (css px per world unit), W, H (lit world)
+// v: w, h (css px), dpr, x, y (world point in the middle), z (css px per world unit), W, H (lit world), box = nothing is drawn outside 0, 0 … W, H
 draw(v) {
 const w = Math.round(v.w * v.dpr), h = Math.round(v.h * v.dpr);
 (canvas.width !== w || canvas.height !== h) && (canvas.width = w, canvas.height = h);
-gl.viewport(0, 0, w, h), gl.clearColor(.08, .06, .04, 1), gl.clear(gl.COLOR_BUFFER_BIT), gl.uniform4f(U.V, v.x, v.y, v.z, 0), gl.uniform2f(U.Z, v.w, v.h), gl.uniform2f(U.S, v.W, v.H);
+gl.disable(gl.SCISSOR_TEST), gl.viewport(0, 0, w, h), gl.clearColor(.039, .039, .071, 1), gl.clear(gl.COLOR_BUFFER_BIT);
+if (v.box) { const k = v.z * v.dpr, a = Math.round(w / 2 - v.x * k), b = Math.round(h / 2 + (v.y - v.H) * k); gl.enable(gl.SCISSOR_TEST), gl.scissor(a, b, Math.round(v.W * k), Math.round(v.H * k)) }
+ gl.uniform4f(U.V, v.x, v.y, v.z, 0), gl.uniform2f(U.Z, v.w, v.h), gl.uniform2f(U.S, v.W, v.H);
 gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * NF);
 for (const b of B) {
 gl.activeTexture(gl.TEXTURE0), gl.bindTexture(gl.TEXTURE_2D, b.t), b.N && (gl.activeTexture(gl.TEXTURE1), gl.bindTexture(gl.TEXTURE_2D, b.N));

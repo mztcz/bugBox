@@ -1,23 +1,15 @@
-const TEAM_HUE = [210, 30];
+const TEAM_HUE = [210, 30], TEAM_COL = ["#4c9bff", "#f2543c"]; // [player, enemy]: bug tint, HP bars and damage numbers
 const VIS_COL = "rgba(180,255,120,.35)";
 const nearVisR = b => max(morphR(b) + 2, hasAbil(b, "v360") ? visRangeOf(b) * .25 : 0);
 const drawLabel = (txt, x, y, col, px = 7) => (boxCx.fillStyle = col, boxCx.font = px + "px Courier New", boxCx.textAlign = "center", boxCx.fillText(txt, x, y));
 const drawRing = (p, r, col) => (boxCx.save(), boxCx.strokeStyle = col, boxCx.globalAlpha = .4, boxCx.lineWidth = 1, boxCx.beginPath(), boxCx.arc(p.x, p.y, r, 0, 7), boxCx.stroke(), boxCx.restore());
-function drawZoneVisOverlay() {
-if (!sci("zone") && !sci("vis") && !sci("vis1") && !sci("vis2")) return;
+function drawVisOverlay() {
+if (!sci("vis") && !sci("vis1") && !sci("vis2")) return;
 ecsQuery("bug", "pos").forEach(e => {
 const cb = C.combat.get(e);
 if (cb && cb.dead) return;
 const p = C.pos.get(e),
 b = C.bug.get(e);
-if (sci("zone")) {
-for (const [a0, a1, col] of [[PI / 3, TAU / 3, "rgba(255,180,60,.10)"], [TAU / 3, PI, "rgba(255,60,60,.14)"]])
-for (const sg of [1, -1]) {
-boxCx.beginPath(), boxCx.moveTo(p.x, p.y), boxCx.arc(p.x, p.y, 34, p.dir + sg * a0, p.dir + sg * a1, sg < 0), boxCx.closePath();
-boxCx.fillStyle = col, boxCx.fill()
-}
-boxCx.beginPath(), boxCx.arc(p.x, p.y, engageDistOf(b), 0, 7), boxCx.strokeStyle = "rgba(120,200,255,.25)", boxCx.lineWidth = 1, boxCx.stroke()
-}
 if (sci(combatState ? ((C.team.get(e) || {}).team === 1 ? "vis2" : "vis1") : "vis")) {
 const visR = visRangeOf(b);
 const fovH = fovHalfOf(b);
@@ -49,17 +41,31 @@ boxCx.fillText(`${ABILITIES[id].name}${has?" "+(cd<=0?"\u2713":(cd/1000).toFixed
 const tint = (b, col, a, x, y, dir, jaw) => a > 0 && a <= 1 && drawMorphBug(boxCx, ensureMorph(b), col, x, y, dir + HALF_PI, { alpha: a, shadow: !1, jaw, glow: "#4cf" === col ? col : null }),
 // mandible and body state [wind-up progress 0–1, biteT ms, wind-up ms left]: fight wind-up cb.bitePrep, love-bite wind-up t.prepT
 jawOf = (t, cb) => [cb ? 1 - cb.bitePrep / cb.bitePrepMax : t.prepT > 0 ? 1 - t.prepT / t.prepMax : 0, t.biteT || 0, cb ? cb.bitePrep : t.prepT],
-drawHit = (b, t, x, y, dir, jaw) => (tint(b, "#ff2828", t.hitT, x, y, dir, jaw), tutTint?.b === b && tint(b, "#4cf", 1 - (performance.now() - tutTint.at) / 350, x, y, dir, jaw));
-const drawFood = (p, c1, c2) => {
-boxCx.fillStyle = c1, dot(boxCx, p.x, p.y, 4);
-boxCx.fillStyle = c2, dot(boxCx, p.x - 1, p.y - 1, 1.5)
+drawTut = (b, x, y, dir, jaw) => tutTint?.b === b && tint(b, "#4cf", 1 - (performance.now() - tutTint.at) / 350, x, y, dir, jaw),
+drawHit = (b, t, ...a) => (tint(b, "#ff2828", hitFlash(t), ...a), drawTut(b, ...a));
+const drawFood = (p, c1, c2, g = boxCx) => {
+g.fillStyle = c1, dot(g, p.x, p.y, 4);
+g.fillStyle = c2, dot(g, p.x - 1, p.y - 1, 1.5)
 };
+// Digger: a mound of soil, radius 1
+const drawMound = g => [["#2a1c10", .9, .08], ["#5a4028", .75, 0], ["#7a5a3a", .42, -.12]].forEach(([c, q, d]) => { g.fillStyle = c, g.beginPath(), g.ellipse(d, d, q, q * .75, 0, 0, TAU), g.fill() });
+// dust grains of a mark (spawnDust), each has its own direction, speed, size and life 0.35–0.75 s
+function drawDust(m, p, G) {
+const s = 2.8 * (1 - m.t), fr = v => v - floor(v);
+if (s >= 0 && s < .75) for (let i = 1; i <= m.n; i++) {
+const a = i * 2.4 + p.x, d = m.v * (.3 + fr(i * .755 + p.y)) * .27 * (1 - Math.exp(-3.7 * s)), u = s / (.35 + .4 * fr(i * .57 + p.x)), r = m.r * (.5 + fr(i * .618)) * (1 + s), x = p.x + cos(a) * d, y = p.y + sin(a) * d;
+if (u >= 1) continue;
+G ? G.picture(glDot("dust" + m.col, g => (g.fillStyle = m.col, dot(g, 0, 0, .95))), x, y, 2 * r, 2 * r, .55 * (1 - u)) : (boxCx.globalAlpha = .55 * (1 - u), boxCx.fillStyle = m.col, dot(boxCx, x, y, r))
+}
+boxCx.globalAlpha = 1
+}
 function sysRender(inCombat) {
+const G = fightGL(); // WebGL fight picture under the box canvas: everything on the ground and the bugs go there
 const fe = inspected && (ecsQuery("bug", "pos").find(en => C.bug.get(en) === inspected || C.bug.get(en).id === inspected.id) ?? ecsQuery("young").find(en => C.young.get(en).bug === inspected));
 fe == null && (inspected = null), syncFowBtn();
 // the box world (obstacles, food, young, bugs) is drawn only inside the box; HP bars, names and later layers may go outside
 boxCx.save(), boxCx.beginPath(), boxCx.rect(0, 0, boxLW, boxLH), boxCx.clip();
-sysRenderObstacles(!1), drawZoneVisOverlay();
+sysRenderObstacles(!1, G), drawVisOverlay();
 if (inCombat) {
 ecsQuery("combat", "pos").forEach(e => {
 const cb = C.combat.get(e), p = C.pos.get(e);
@@ -67,10 +73,12 @@ cb.alarmT > 0 && (boxCx.globalAlpha = .15 * min(1, cb.alarmT / 1e3), boxCx.fillS
 });
 ecsQuery("mark").forEach(e => {
 const m = C.mark.get(e), p = C.pos.get(e);
-boxCx.globalAlpha = .4 * m.t, boxCx.fillStyle = `hsl(${m.hue},40%,18%)`, boxCx.fillRect(p.x - 8, p.y - 4, 16, 8), boxCx.globalAlpha = 1
+if (4 === bugTheme) return drawDust(m, p, G);
+if (!m.hue) return;
+boxCx.globalAlpha = .4 * min(1, m.t), boxCx.fillStyle = `hsl(${m.hue},40%,18%)`, boxCx.fillRect(p.x - 8, p.y - 4, 16, 8), boxCx.globalAlpha = 1
 });
 }
-ecsQuery("food", "pos").forEach(e => drawFood(C.pos.get(e), "#c86", "#eb9"));
+ecsQuery("food", "pos").forEach(e => { const p = C.pos.get(e); G ? G.picture(glDot("food", g => (g.scale(.2, .2), drawFood({ x: 0, y: 0 }, "#c86", "#eb9", g))), p.x, p.y, 10, 10) : drawFood(p, "#c86", "#eb9") });
 // tutorial blue food mark: 1 s on, then fades in 0.35 s
 const mk = tutMark && !inCombat && 1 - max(0, performance.now() - tutMark.at - 1e3) / 350;
 mk > 0 && (boxCx.globalAlpha = mk, drawFood(tutMark, "#4cf", "#aef"), boxCx.globalAlpha = 1);
@@ -97,7 +105,14 @@ return;
 }
 const tm = C.team.get(e),
 cb = C.combat.get(e);
-const cfg = crackCfg(b, cb.dead ? 0 : cb.curHp / cb.maxHp), r = morphR(b);
+const cfg = crackCfg(b, cb.dead ? 0 : cb.curHp / cb.maxHp), kind = kindOn(cfg), r = kind ? bugRadius(b) + 4 : morphR(b), top = b === inspected,
+// up again (Phoenix, Fake Death): legs unfold in DROP_LEG[1] ms
+up = (performance.now() - cb.riseAt) / DROP_LEG[1];
+G && (sci("col") && glGlow(p, r * 1.7, TEAM_COL[tm.team]), top && glGlow(p, r * 1.5, "#fff2c0"));
+if (kind && isGrey(cb)) {
+const over = kindDead(min(1, (performance.now() - cb.greyAt) / 400));
+return void(G ? glBug(cb, cfg, p.x, p.y, p.dir, over) : drawMorphBug(boxCx, { ...cfg, over }, null, p.x, p.y, p.dir + HALF_PI))
+}
 if (isGrey(cb)) {
 // legs fold under the body while the colour fades (0.4 s)
 const u = min(1, (performance.now() - cb.greyAt) / 400), k = floor(10 * u) / 10, m = { ...cfg, tuck: u };
@@ -106,29 +121,31 @@ drawMorphBug(boxCx, m, "#6e6e76", p.x, p.y, p.dir + HALF_PI, { alpha: k, flat: 1
 return;
 }
 // Digger: a mound of soil grows over it, underground only the mound is left
-const mound = k => { boxCx.save(), boxCx.globalAlpha = k, [["#2a1c10", 1.25, 1], ["#5a4028", 1, 0], ["#7a5a3a", .55, -1.5]].forEach(([c, q, d]) => { boxCx.fillStyle = c, boxCx.beginPath(), boxCx.ellipse(p.x + d, p.y + d, r * .8 * q, r * .6 * q, 0, 0, TAU), boxCx.fill() }), boxCx.restore() };
+const mound = k => G ? G.picture(glDot("mound", drawMound), p.x, p.y, 2 * r, 2 * r, k) : (boxCx.save(), boxCx.globalAlpha = k, boxCx.translate(p.x, p.y), boxCx.scale(r, r), drawMound(boxCx), boxCx.restore());
 if (cb.under > 0) return mound(1);
 cb.digT > 0 && post.push(() => mound(1 - cb.digT / 3e3));
-// up again (Phoenix, Fake Death): legs unfold in DROP_LEG[1] ms
-const up = (performance.now() - cb.riseAt) / DROP_LEG[1];
-const hitFrac = t.hitT || 0, jaw = jawOf(t, cb);
-let offX = LUNGE * hitFrac * (cb.hitDx || 0),
-offY = LUNGE * hitFrac * (cb.hitDy || 0);
+G && (cb.look ||= glNow(cfg));
+const jaw = jawOf(t, cb);
+let [offX, offY, hold] = kind ? kindRecoil(t, cb, p.dir).map((v, i) => i < 2 ? v * kindK(cfg) : v) : [cb.hitDx, cb.hitDy].map(v => LUNGE * hitFlash(t) * v);
 if (cb.loudT > 0) { const amp = (cfg.legLen * 0.5 / 3) * sin(cb.loudT / 20), sa = p.dir + HALF_PI; offX += cos(sa) * amp, offY += sin(sa) * amp }
 boxCx.globalAlpha = 1;
 // drop-in (dr): shadow alone grows from 0.2×, at 35 % the bug appears 2× big and high, shrinks and sinks, both 1× at landing; legs fold under the body (tk 1), wait, unfold one after another (tk 1–2) before legT
 const dr = cb.dropT > fightMs, u = dr ? 1 - cb.airT / dropMs() : 1, ld = fightMs - cb.dropT, tk = up < 1 ? 1 + up : ld < 0 || fightMs >= cb.legT ? 0 : max(min(1, ld / DROP_LEG[0]), 2 - (cb.legT - fightMs) / DROP_LEG[1]),
 k = dr ? 1 - clamp((u - .35) / .65, 0, 1) : cb.airT > 0 ? sin(PI * (1 - cb.airT / cb.airMs)) * (cb.dashT > 0 ? .5 : 1) : 0, by = p.y + offY - bugLen(b) * k * (dr ? 2 : cb.dashT > 0 ? .5 : 1), s = 1 + (dr ? 1 : .15) * k;
-k && 3 !== bugTheme && morphShadow(boxCx, cfg, p.x + offX, p.y + offY, p.dir + HALF_PI, dr ? .2 + .8 * u : 1 - .7 * k);
+const z = dr ? .2 + .8 * u : 1 - .7 * k, full = { ...cfg, tuck: tk, hold, over: kind && up < 1 ? kindDead(1 - up) : null };
+k && (G ? glBug(cb, cfg, p.x + offX, p.y + offY, p.dir, { only: 1 }, z) : 3 !== bugTheme && morphShadow(boxCx, cfg, p.x + offX, p.y + offY, p.dir + HALF_PI, z));
 if (u < .35) return;
+if (G) glBug(cb, cfg, p.x + offX, by, p.dir, { ...kindPose({ ...full, jaw }, cb.look.A, k ? null : t.legs), crack: full.over?.crack ?? cfg.crack, hit: .6 * hitFlash(t), shadow: +!k }, s), drawTut(b, p.x + offX, by, p.dir, jaw);
+else {
 boxCx.save(), boxCx.translate(p.x + offX, by), boxCx.scale(s, s);
-drawBugStyled(boxCx, { ...b, morph: tk ? { ...cfg, tuck: tk } : cfg }, 0, 0, p.dir, 1, b === inspected, k ? null : posPhase(t), sci("col") ? TEAM_HUE[tm.team] : null, !k, jaw);
+drawBugStyled(boxCx, { ...b, morph: full }, 0, 0, p.dir, 1, b === inspected, k ? null : posPhase(t), sci("col") ? TEAM_HUE[tm.team] : null, !k, jaw);
 boxCx.restore();
-drawHit(b, t, p.x + offX, by, p.dir, jaw);
+drawHit(b, t, p.x + offX, by, p.dir, jaw)
+}
 post.push(() => {
 if (cb.stunT > 0) drawLabel("\u2726", p.x, p.y - r - 13, "#fd4", 9)
 const f = max(0, cb.curHp / cb.maxHp);
-sci("hp") && drawHpBar(p, f, r, sci("col") ? `hsl(${TEAM_HUE[tm.team]},85%,55%)` : null)
+sci("hp") && drawHpBar(p, f, r, TEAM_COL[tm.team])
 if (sci("nam")) drawLabel(b.name, p.x, p.y - r - 11, 0 === tm.team ? "#44ccff" : "#ffaa44")
 if (cb.abT > 0) drawLabel(cb.abTxt, p.x, p.y - r - 19, "#c8f")
 });
@@ -142,7 +159,7 @@ boxCx.stroke(), boxCx.restore();
 }
 boxCx.globalAlpha = 1;
 });
-sysRenderObstacles(!0), boxCx.restore(), post.forEach(fn => fn());
+sysRenderObstacles(!0, G), boxCx.restore(), post.forEach(fn => fn()), G && glShow();
 if (fow) {
 const fp = C.pos.get(fe), fb = C.bug.get(fe) || inspected,
 fr = visRangeOf(fb), fh = fovHalfOf(fb), fhr = nearVisR(fb);
@@ -153,21 +170,20 @@ boxCx.fillStyle = boxCx.shadowColor = "#000", boxCx.shadowBlur = fr / 4, boxCx.f
 boxCx.strokeStyle = VIS_COL, boxCx.lineWidth = 1.5, boxCx.stroke()
 }
 if (inCombat && sci("dmg")) {
-boxCx.textAlign = "center", boxCx.font = "bold 9px 'Courier New'";
+// the size on the display never depends on the zoom
+const dpr = pxRatio();
+boxCx.save(), boxCx.setTransform(dpr, 0, 0, dpr, 0, 0), boxCx.textAlign = "center", boxCx.lineJoin = "round", boxCx.strokeStyle = "rgba(12,6,2,.92)";
 ecsQuery("pop").forEach(e => {
-const d = C.pop.get(e);
-// fully visible, fades out in the last 0.4 s (t runs 1 → 0 in 0.8 s)
-boxCx.save(), boxCx.globalAlpha = clamp(d.t * 2, 0, 1);
-boxCx.fillStyle = d.team === 0 ? "#f66" : "#4cf";
-boxCx.fillText(round(d.amount), d.p.x + d.x, d.p.y + d.y);
-boxCx.restore()
-})
+const d = C.pop.get(e), px = d.crit ? 19 : 14, x = (d.p.x + boxOX) * boxS + d.dx, y = (d.p.y - d.h + boxOY) * boxS - 20 * (1 - d.t);
+boxCx.globalAlpha = clamp(d.t * .9 / .4, 0, 1), boxCx.font = `700 ${px}px system-ui,sans-serif`, boxCx.lineWidth = px / 4, boxCx.strokeText(d.txt, x, y), boxCx.fillStyle = TEAM_COL[d.team], boxCx.fillText(d.txt, x, y)
+}), boxCx.restore()
 }
 drawCooldowns();
 const [a0, a1, h0, h1] = inCombat ? teamAlive(ents) : [];
 if (inCombat && scienceOn) { boxCx.save(), boxCx.fillStyle = "#fff", boxCx.font = "9px 'Courier New'", boxCx.textAlign = "center", boxCx.textBaseline = "top";
 const y = boxOY > 24 ? -24 : 4; // above the box when there is room
 boxCx.fillText(`${a0} (${h0}%) : ${a1} (${h1}%)`, boxLW / 2, y), boxCx.fillText(fmtT(max(0, fightMs)), boxLW / 2, y + 11), boxCx.restore() }
+inCombat && dev && drawLabel(round(1e3 / frameMs) + " FPS", 24 / boxS - boxOX, 14 / boxS - boxOY, "#4f8", 11 / boxS);
 const si = inCombat && shrinkIn();
 si && drawLabel(`Box shrinks in ${si} s`, boxLW / 2, boxLH - 6, "#fd4", 9);
 const infoEl = $("box-info");

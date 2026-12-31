@@ -78,7 +78,7 @@ function biteDodged(atkB, p, tb, tp, atkTeam, tcb, atkE) {
 if (rules.dodgeSee && !seesBug(tb, tp, atkE)) return !1;
 const base = dodgeOf(tb, atkB), r = random() - base;
 if (r >= (hasAbil(tb, "learn") ? max(0, min(.25, .05 * (tcb.learn[atkE] || 0), rules.dodgeMax - base)) : 0)) return !1;
-return r >= 0 && abilShow(tcb, "learn"), spawnDmgPop(tp, 0, atkTeam, atan2(tp.y - p.y, tp.x - p.x), tb), !!++tcb.st.dodged
+return r >= 0 && abilShow(tcb, "learn"), spawnDmgPop(tp, tb, atkTeam ? 0 : 1, 0), !!++tcb.st.dodged
 }
 function wakeToFight(e) {
 const t = C.walk.get(e);
@@ -113,7 +113,7 @@ const tcb = C.combat.get(te), fd = abs(norm(atan2(p.y - tp.y, p.x - tp.x) - tp.d
 hb = fd >= PI / 3 && hasAbil(tb, "hardback"), flankMult = fd < PI / 3 || hb ? 1 : fd < TAU / 3 ? 1.5 : 2;
 if (atkE != null && (tcb.flankA > 0 || fd >= PI / 3 && (rules.smart ? random() >= statLin(tb, "per", ...rules.smart) : tb.per < rules.smartInt))) { tcb.avengeE = atkE, tcb.avengeA = atan2(p.y - tp.y, p.x - tp.x), tcb.flankA > 0 && flankEnd(tcb) }
 // decoy: no damage, counts the bites of each attacker
-if (tcb.decoy) return tcb.bit[atkE] = (tcb.bit[atkE] || 0) + 1, void(C.walk.get(te).hitT = 1);
+if (tcb.decoy) return tcb.bit[atkE] = (tcb.bit[atkE] || 0) + 1, void(C.walk.get(te).hitT = HIT_MS);
 hb && abilShow(tcb, "hardback");
 const crit = critRoll(ab), raw = statLin(ab, "str", ...rules.dmg) * rollVar() * flankMult * mult * behMul(ab, cb, p, atkE, atkTeam, te, tcb) * (crit ? rules.critK : 1), ha = atan2(tp.y - p.y, tp.x - p.x);
 let dmg = crit ? raw : armorCut(tcb.digT > 0 ? { arm: tb.arm / 2 } : tb, raw);
@@ -127,20 +127,20 @@ if (hasAbil(tb, "laststand") && tcb.curHp < tcb.maxHp * .25) dmg *= .6, abilShow
 hasAbil(tb, "learn") && (tcb.learn[atkE] = (tcb.learn[atkE] || 0) + 1);
 abilReady(te, "badtaste") && (cb.prepK = 2, abilFire(te, "badtaste"));
 abilReady(te, "scuttle") && (tcb.scutT = ABILITIES.scuttle.dur, abilFire(te, "scuttle"));
-hpHit(tcb, dmg, cb), C.walk.get(te).hitT = 1;
-tcb.hitDx = cos(ha), tcb.hitDy = sin(ha);
+hpHit(tcb, dmg, cb), C.walk.get(te).hitT = HIT_MS;
+tcb.hitDx = cos(ha), tcb.hitDy = sin(ha), tcb.hitK = crit ? 30 : 20;
 const sh = bugLen(tb) * .15 * rsign();
 tcb.imX -= tcb.hitDy * sh, tcb.imY += tcb.hitDx * sh;
-spawnDmgPop(tp, dmg, atkTeam, ha, tb);
+spawnDmgPop(tp, tb, atkTeam ? 0 : 1, dmg, crit), spawnDust({ x: tp.x - tcb.hitDx * bugLen(tb) / 4, y: tp.y - tcb.hitDy * bugLen(tb) / 4 }, crit ? 12 : 6, 18, .5, "#c9b95a");
 hasAbil(tb, "cry") && (tcb.callT = ABILITIES.cry.dur, tcb.callR = callRadius(tb), tcb.callTeam = atkTeam ? 0 : 1, tcb.callCry = 1, tcb.callX = tp.x, tcb.callY = tp.y);
 dieCheck(tcb, tb, tp, cb);
-sp > 0 && (hpHit(cb, sp, tcb), abilShow(tcb, "spikes"), spawnDmgPop(p, sp, atkTeam ? 0 : 1, ha + PI, ab), dieCheck(cb, ab, p, tcb))
+sp > 0 && (hpHit(cb, sp, tcb), abilShow(tcb, "spikes"), spawnDmgPop(p, ab, atkTeam, sp), dieCheck(cb, ab, p, tcb))
 }
 // death after a hit (phoenix revives later in sysCombatAI); kcb = killer
 function dieCheck(cb, b, p, kcb) {
 if (cb.curHp > 0 || hasAbil(b, "phoenix") && !cb.phoenixUsed && !cb.muted) return;
 cb.dead = !0, cb.curHp = 0, cb.fakeT = 0, SFX.die(), hasAbil(b, "alarm") && (cb.alarmT = ABILITIES.alarm.dur), kcb.killsThis = (kcb.killsThis || 0) + 1, kcb.memT = 0, kcb.searchPhase = 0;
-ecsSpawn({ mark: { hue: b.hue, t: 1 }, pos: { x: p.x, y: p.y, dir: 0 } })
+spawnDust(p, 18, 22, 1.1, void 0, 1.1, b.hue)
 }
 const COMBAT_DEFAULTS = {
 dead: !1, killsThis: 0,

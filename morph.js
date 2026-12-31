@@ -37,7 +37,7 @@ for (const k in MORPH_RANGE) { const [lo, hi] = MORPH_RANGE[k]; m[k] = lo + ri(h
 return m.headGear = rnd(GEAR_KEYS), m.mandType = rnd(MAND_KEYS), m.turnStyle = rnd(TURN_KEYS), m.legType = rnd(LEG_KEYS), randomKind(m)
 }
 // turnStyle (move.js TURN_STYLES): an old save without it gets a random one once; legType missing or unknown (old saves: raptor): Standard
-function ensureMorph(b) { const m = b.morph ||= randomMorph(); return m.turnStyle ||= rnd(TURN_KEYS), KIND_LABEL[m.kind] || randomKind(m), LEG[m.legType] || (m.legType = "standard"), m }
+function ensureMorph(b) { const m = b.morph ||= randomMorph(); return m.turnStyle ||= rnd(TURN_KEYS), (m.size ? KIND_LABEL[m.kind] : KIND_COMMON.includes(m.kind)) || kindById(m, b.id), LEG[m.legType] || (m.legType = "standard"), m }
 function syncMorph(b) { return Object.assign(ensureMorph(b), statMorph(b)) }
 function inheritThird(va, vb, pool, all) {
 const r = random();

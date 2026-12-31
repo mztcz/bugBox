@@ -1,4 +1,4 @@
-// 27 beetle species in 6 colours and the 6 arena grounds, taken from the sister game Beetle Box (WebGL, battle and unused shapes left out, whitespace reduced). Used only through beetle.js and bg.js
+// 27 beetle species in 6 colours and the 6 arena grounds of the sister game Beetle Box (unused shapes, battle and text left out, whitespace reduced). Test page tools/Tool-beetles.html
 const beetleArt=(()=>{const BB={}
 const SHAPES={jaw:{no:50,name:"Clampjaw",morph:[1,[.76,1.29],[.55,1.33],[.38,1.73],[.34,1.26],[0,10],30],
 colours:[[14,62,32,30,"plain"],[350,58,31,12,"bands"],[6,70,24,24,"ridge"],[340,64,26,0,"spikes"],[2,76,22,40,"bands"],[352,82,20,20,"spikes"]]},dome:{no:51,name:"Domeback",
@@ -222,7 +222,8 @@ g.bezierCurveTo(.75*w,t,1.08*w,t+6,w,b-6)
 g.bezierCurveTo(.8*w,b+2,.8*-w,b+2,-w,b-6)
 g.bezierCurveTo(1.08*-w,t+6,.75*-w,t,0,t)
 g.closePath()
-k.hw=w}function bodyGrad(g,k,w,alt){if(false)return k.c.M
+k.hw=w}let FLAT=false
+function bodyGrad(g,k,w,alt){if(FLAT)return k.c.M
 const c=k.c,q=g.createLinearGradient(-w,-10,w,24)
 if(alt){q.addColorStop(0,c.D)
 q.addColorStop(.3,c.M)
@@ -234,7 +235,7 @@ q.addColorStop(.18,c.M)
 q.addColorStop(.32,c.L)
 q.addColorStop(.46,c.M)
 q.addColorStop(.76,c.D)
-q.addColorStop(1,c.K)}return q}function glow(g,x,y,rx,ry,rot,a,col="255,255,255"){if(false)return
+q.addColorStop(1,c.K)}return q}function glow(g,x,y,rx,ry,rot,a,col="255,255,255"){if(FLAT)return
 g.save()
 g.translate(x,y)
 g.rotate(rot)
@@ -291,7 +292,7 @@ g.beginPath()
 g.moveTo(x-w,y)
 g.quadraticCurveTo(x+.2*d,y-.6*l,x+d,y-l)
 g.quadraticCurveTo(x+.3*d+w,y-.5*l,x+w,y)
-g.fill()}}}BB.art={Q:3,look:function(b){const sp=SPECIES[b.sp],ref=MID,n={}
+g.fill()}}}BB.art={flat:v=>FLAT=v,isFlat:()=>FLAT,Q:3,look:function(b){const sp=SPECIES[b.sp],ref=MID,n={}
 for(const k of STATS)n[k]=clamp(b.st[k]/ref,.45,2.2)
 const R=rng(b.seed||1),dh=10*(R()-.5),dl=5*(R()-.5)
 const h=sp.hue+dh,s=sp.sat,l=sp.lig+dl,c={L:hsl(h+8,.85*s,l+34),M:hsl(h,s,l),D:hsl(h-4,.95*s,l-15),K:hsl(h-6,.7*s,Math.max(3,l-25)),H:hsl(sp.hue2+dh,.9*s,l+8),
@@ -398,13 +399,13 @@ g.beginPath()
 g.arc(x-.8,y-.9,1,0,TAU)
 g.fill()}g.globalCompositeOperation="overlay"
 g.globalAlpha=.55
-if(true)g.drawImage(tile("skin"),-64,-14,128,100)
+if(!FLAT)g.drawImage(tile("skin"),-64,-14,128,100)
 g.globalAlpha=1
 g.globalCompositeOperation="source-over"
 let q=g.createLinearGradient(0,20,0,78)
 q.addColorStop(0,"rgba(0,0,0,0)")
 q.addColorStop(1,"rgba(0,0,0,.55)")
-if(true){g.fillStyle=q
+if(!FLAT){g.fillStyle=q
 g.fillRect(-64,0,128,80)}glow(g,.72*w,40,.3*w,34,0,.14,"190,210,255")
 glow(g,.42*-w,14,.3*w,21,.2,.55)
 glow(g,.44*-w,10,.12*w,11,.2,.95)
@@ -434,7 +435,7 @@ g.fill()
 g.strokeStyle=C.K
 g.lineWidth=1
 g.stroke()}g.save()
-g.shadowColor=false?"rgba(0,0,0,.3)":"rgba(0,0,0,.55)"
+g.shadowColor=FLAT?"rgba(0,0,0,.3)":"rgba(0,0,0,.55)"
 g.shadowBlur=5
 g.shadowOffsetY=3
 pronotum(g,k)
@@ -457,13 +458,13 @@ g.arc((2*R()-1)*w,42*R()-45,.65,0,TAU)
 g.fill()}g.globalAlpha=1
 g.globalCompositeOperation="overlay"
 g.globalAlpha=.5
-if(true)g.drawImage(tile("skin"),-64,-64,128,64)
+if(!FLAT)g.drawImage(tile("skin"),-64,-64,128,64)
 g.globalAlpha=1
 g.globalCompositeOperation="source-over"
 q=g.createLinearGradient(0,-24,0,-3)
 q.addColorStop(0,"rgba(0,0,0,0)")
 q.addColorStop(1,"rgba(0,0,0,.5)")
-if(true){g.fillStyle=q
+if(!FLAT){g.fillStyle=q
 g.fillRect(-64,-50,128,50)}glow(g,.4*-w,-27,.42*w,6,-.12,.85)
 g.strokeStyle=C.L
 g.globalAlpha=.45
@@ -522,7 +523,7 @@ q.addColorStop(0,C.D)
 q.addColorStop(.35,C.L)
 q.addColorStop(.6,C.M)
 q.addColorStop(1,C.K)
-g.fillStyle=false?C.M:q
+g.fillStyle=FLAT?C.M:q
 g.fill()
 g.strokeStyle=C.K
 g.lineWidth=1.1
@@ -545,7 +546,7 @@ const q=g.createLinearGradient(0,0,30*j,-30*j)
 q.addColorStop(0,C.D)
 q.addColorStop(.5,C.M)
 q.addColorStop(1,C.K)
-g.fillStyle=false?C.M:q
+g.fillStyle=FLAT?C.M:q
 g.fill()
 g.strokeStyle=C.K
 g.lineWidth=1.2
@@ -646,7 +647,7 @@ g.moveTo(0,.92*-l)
 g.lineTo(0,1.05*l)
 for(let i=-2;i<3;i++)for(const s of[1,-1]){g.moveTo(0,i*l*.22+.12*l)
 g.lineTo(s*l*.32,i*l*.22-.08*l)}g.stroke()
-g.restore()},blades:blades}})();(()=>{const{limb:limb,tile:tile,glow:glow,cv:cv,hsl:hsl}=BB.art,TAU=2*Math.PI
+g.restore()},blades:blades}})();(()=>{const{limb:limb,tile:tile,glow:glow,cv:cv,hsl:hsl,isFlat:isFlat}=BB.art,TAU=2*Math.PI
 let VAR=null
 const pal=(...a)=>{if(VAR){const q=VAR.p&&VAR.p[VAR.n++]
 if(q)a=q}return pal0(...a)}
@@ -656,13 +657,14 @@ function sm(g,P,closed=true,t=.17){const n=P.length,a=i=>closed?P[(i+n)%n]:P[Mat
 g.beginPath()
 g.moveTo(...P[0])
 for(let i=0;i<(closed?n:n-1);i++){const p0=a(i-1),p1=a(i),p2=a(i+1),p3=a(i+2)
-g.bezierCurveTo(p1[0]+(p2[0]-p0[0])*t,p1[1]+(p2[1]-p0[1])*t,p2[0]-(p3[0]-p1[0])*t,p2[1]-(p3[1]-p1[1])*t,...p2)}if(closed)g.closePath()}function grad(g,C,w,y0,y1){if(false)return C.M
+g.bezierCurveTo(p1[0]+(p2[0]-p0[0])*t,p1[1]+(p2[1]-p0[1])*t,p2[0]-(p3[0]-p1[0])*t,p2[1]-(p3[1]-p1[1])*t,...p2)}if(closed)g.closePath()}function grad(g,C,w,y0,y1){if(isFlat())return C.M
 const q=g.createLinearGradient(-w,y0,w,y0+.4*(y1-y0));[[0,C.D],[.18,C.M],[.32,C.L],[.46,C.M],[.76,C.D],[1,C.K]].forEach(s=>q.addColorStop(...s))
 return q}function part(g,P,C,o={}){if(VAR&&0===P[0][0]&&!VAR.head){
 const Y=P.map(p=>p[1]),a=Math.min(...Y),b=Math.max(...Y),V=VAR,d=o.top?V.e:a<=-25&&a>-95&&b>=-40&&b<=30&&b-a>20&&!(27===V.id&&a<-60)?V.r:a>=-16&&b-a>10?V.s:null
 if(null!=V.m)o={...o,shine:V.m}
 if(d)o={...o,deco:g=>vzor(g,d,P,C)}}const w=Math.max(...P.map(p=>p[0])),ys=P.map(p=>p[1]),y0=Math.min(...ys),y1=Math.max(...ys),h=y1-y0
-const F=false
+const F=isFlat()
+if(REC&&P.length>5)REC.mask(g,z=>sm(z,P))
 g.save()
 if(!F)g.shadowColor="rgba(0,0,0,.6)"
 g.shadowBlur=15
@@ -819,7 +821,7 @@ const q=g.createLinearGradient(0,0,15*j,-15*j)
 q.addColorStop(0,C.D)
 q.addColorStop(.5,C.M)
 q.addColorStop(1,C.K)
-g.fillStyle=false?C.M:q
+g.fillStyle=isFlat()?C.M:q
 g.fill()
 g.strokeStyle=C.K
 g.lineWidth=1.1
@@ -836,7 +838,7 @@ q.addColorStop(0,C.D)
 q.addColorStop(.35,C.L)
 q.addColorStop(.58,C.M)
 q.addColorStop(1,C.K)
-g.fillStyle=false?C.M:q
+g.fillStyle=isFlat()?C.M:q
 g.fill()
 g.restore()
 g.strokeStyle=C.K
@@ -991,7 +993,7 @@ part(g,mir([[0,-66],[6,-65],[10,-54],[24,-38],[17,-22],[8,-6],[0,-3]]),C,{shine:
 ln(g,[[0,-64],[0,-4]],C.K,1.3,.8)}})
 part(g,mir([[0,-114],[7,-112],[9,-100],[6,-84],[5,-66],[0,-63]]),K,{shine:.8})
 eye(g,K,8,-100,3.4)
-jaws(0,K,2.5,-112,.45)}
+jaws(0,K,2.5,-112,.8)}
 B.tiger=g=>{const R=BB.rng(33),C=pal(142,72,32,52,75,82),K=pal(120,44,24,20,70,50)
 legs(0,{...K,D:hsl(18,55,30),M:hsl(22,62,42)},[[13,-28,54,-58,68,-98],[19,-4,72,-20,98,22],[19,16,68,40,94,96]],4.8)
 feeler(0,K,[[10,-74],[26,-88],[38,-98],[50,-106],[61,-116]],1.5,1.1)
@@ -1010,7 +1012,7 @@ legs(0,K,[[12,-2,42,-22,52,-54],[24,20,58,14,74,40],[22,44,50,62,58,96]],6.5,{th
 feeler(0,K,[[6,-88],[16,-93],[25,-99],[32,-103]],1.4,2.6)
 part(g,mir([[0,-100],[6,-99],[9,-90],[7,-80],[5,-74],[0,-72]]),K,{shine:.8})
 eye(g,K,8,-87,3)
-jaws(0,K,1.5,-98,.25)
+jaws(0,K,2,-98,.5)
 part(g,mir([[0,-75],[4,-74],[4,-66],[5.5,-57],[10,-47],[0,-44]]),K,{shine:.9,deco:(g,w)=>{for(let y=-72;y<-50;y+=5)ln(g,[[-9,y],[0,y+1.5],[9,y]],K.L,.7,.35)}})
 part(g,mir([[0,6],[22,3],[34,14],[36,40],[30,62],[14,74],[0,75]]),C,{shine:.95,deco:(g,w)=>rows(g,C,w,5,74,6,.9),top:g=>seam(g,C,4,76)})
 part(g,mir([[0,-51],[8,-50],[13,-32],[19,-8],[18,6],[0,10]]),K,{shine:.95,deco:(g,w)=>pits(g,K,R,90,w,-50,8,.6,.5)})}
@@ -1153,7 +1155,7 @@ hair(g,R,w,-50,-17,160,2.2,C.L,.4)}})}
 B.brent=g=>{const R=BB.rng(73),C=pal(16,58,27,38,84,52),K=pal(12,50,18,38)
 legs(0,K,[[7,-46,32,-60,40,-82],[8,4,34,0,46,18],[8,20,32,38,38,60]],5.6,{type:"weevil"})
 feeler(0,K,[[3,-104],[12,-109],[20,-115],[27,-121],[33,-128]],2,2,{knob:1})
-jaws(0,K,1.5,-131,.28)
+jaws(0,K,2,-131,.75)
 part(g,mir([[0,-133],[4.5,-131],[4,-120],[3.2,-106],[3.4,-92],[0,-86]]),K,{shine:.9})
 part(g,mir([[0,-94],[5,-93],[7.5,-86],[6,-76],[0,-73]]),K,{shine:.8})
 eye(g,K,6,-86,2.4)
@@ -1373,8 +1375,8 @@ el(g,x-.3*r,y-.35*r,.4*r,.35*r,0,"#fff",.55)})}},rows:(n=7,r=.8)=>rows(g,C,W,a,b
 hair:(c,n=500,l=2.6,al=.45)=>hair(g,R,W,t0,t1,n,l,c,al)}
 for(const[k,...q]of L)F[k](...q)}
 const IDS=["horn","long","weevil","tort","rove","violin","n07","tiger","goliath","scarab","giraffe","m12","click","burying","frog","harle","fog","fan","m19","trilo","darwin","m22","diver","cardinal","oil","check","sabre","hispa","n29","net","iron","fork","fire","tuft","paddle","hammer","ant","hister","gib","brent","spiketail","acromis","scarites","ips","hypo","notox","cucuj","sisy","blaps"]
-BB.record=(i,g,v)=>{VAR=v?{...v,id:i,n:0,head:0}:null
-REC={legs:[],legG:[],ant:[],jaw:null,ey:null,oy:0}
+BB.record=(i,g,v,mask)=>{VAR=v?{...v,id:i,n:0,head:0}:null
+REC={legs:[],legG:[],ant:[],jaw:null,ey:null,oy:0,mask:mask}
 const r=REC
 B[IDS[i-1]](g)
 REC=null
@@ -1448,24 +1450,29 @@ g.beginPath()
 g.arc(b[0]*s,b[1],1.15*w,0,TAU)
 g.fill()}}},S:3})})();(()=>{
 const{art:art,SPECIES:SPECIES,SHAPES:SHAPES,STATS:STATS,PROFILE:PROFILE,MID:MID,drawLegs:drawLegs,drawFeeler:drawFeeler,S:S}=BB,{look:look,LEGS:LEGS,REFW:REFW,headTop:headTop,headPath:headPath,cv:cv,Q:Q}=art
-Math.PI
-const both=f=>{f(1)
+const OY=140,TAU=2*Math.PI,both=f=>{f(1)
 f(-1)},clamp=(v,a,b)=>v<a?a:v>b?b:v,mix=(r,x)=>r[0]+(r[1]-r[0])*x
 const layer=(s=S)=>{const c=cv(260*s,280*s),g=c.getContext("2d",s<S?{willReadFrequently:true}:void 0)
 g.scale(s,s)
-g.translate(130,140)
+g.translate(130,OY)
 return[c,g]}
 const cache=new Map
-function prep(b){const sp=SPECIES[b.sp],old=sp.no>=50,spk=old&&b.deg.arm>.8,key=b.sp+spk
+function prep(b,flat){const sp=SPECIES[b.sp],old=sp.no>=50,key=b.sp+flat
 let m=cache.get(key)
 if(m){cache.delete(key)
 cache.set(key,m)
-return m}m=build(sp,b,spk,old)
-cache.set(key,m)
-while(cache.size>12)cache.delete(cache.keys().next().value)
-return m}function build(sp,b,spk,old){const[body,g]=layer()
+return m}art.flat(flat)
+try{m=build(sp,b,false,old)}finally{art.flat(false)}cache.set(key,m)
+while(cache.size>8)cache.delete(cache.keys().next().value)
+return m}function build(sp,b,spk,old){const[body,g]=layer(),masks=[]
 let m
-if(!old){m=BB.record(sp.no,g,sp.col?VARIANTS[sp.no][sp.col-1]:null)
+if(!old){const small=new DOMMatrix([1/S,0,0,1/S,0,0])
+m=BB.record(sp.no,g,sp.col?VARIANTS[sp.no][sp.col-1]:null,(from,path)=>{if(masks.length>7)return
+const[c,z]=layer(1)
+z.setTransform(small.multiply(from.getTransform()))
+path(z)
+z.fill()
+masks.push(c)})
 m.gloss=sp.gloss}else{const fam=sp.fam,st={}
 for(const k of STATS)st[k]=MID*PROFILE[fam][k]
 const k=look({sp:b.sp,st:st,seed:1,spk:spk})
@@ -1473,7 +1480,10 @@ headPath(cv(1,1).getContext("2d"),k)
 const t=headTop(k),sx=k.w/REFW[fam],j=k.jaw,q={dash:26,feel:22,giant:23,dome:18}[fam]
 g.drawImage(art.headSprite(k),-30,-112,60,90)
 g.drawImage(art.bodySprite(k,0),-70,-60,140,150)
-const tp="jaw"===fam?[14*j,-58*j]:"rare"===fam?[12*j,-46*j]:[0,-q*j],A=46*k.ant,y0=t+7,x0=.62*k.hw,jaw=art.jawSprite(k)
+for(const f of[art.elytra,art.pronotum]){const[c,z]=layer(1)
+f===art.elytra?f(z,k.w,fam):f(z,k)
+z.fill()
+masks.push(c)}const tp="jaw"===fam?[14*j,-58*j]:"rare"===fam?[12*j,-46*j]:[0,-q*j],A=46*k.ant,y0=t+7,x0=.62*k.hw,jaw=art.jawSprite(k)
 const qp=u=>{const v=1-u
 return[v*v*x0+2*v*u*(x0+.55*A)+u*u*(x0+.78*A),v*v*y0+2*v*u*(y0-.42*A)+u*u*(y0-1.02*A)]}
 m={legs:[[k.c,LEGS[fam].map(p=>{const h=p[0]*sx*.9
@@ -1501,16 +1511,18 @@ g.beginPath()
 g.arc(P[12][0]*s,P[12][1],2.4,0,7)
 g.fill()}})}],jaw:{px:.42*k.hw,py:t+3,tx:tp[0],ty:tp[1],base:.083,draw:g=>g.drawImage(jaw,-14,-124,70,130)},ey:t+17,gloss:"metal"===sp.pat?1:0}}m.id=sp.no
 m.body=body
-const[s,sg]=layer(.5)
+m.masks=masks
+const[s,sg]=layer(1)
 sg.setTransform(1,0,0,1,0,0)
-sg.drawImage(body,0,0,130,140)
-const D=sg.getImageData(0,0,130,140).data
-let a=1e9,z=0,w=0
-for(let y=0;y<140;y++)for(let x=0;x<130;x++)if(D[4*(260*y/2+x)+3]>150){a=Math.min(a,y)
+sg.drawImage(body,0,0,260,280)
+const D=sg.getImageData(0,0,260,280).data
+m.prof=new Float32Array(280)
+let a=1e9,z=0
+for(let y=0;y<280;y++)for(let x=130;x<260;x++)if(D[4*(260*y+x)+3]>150){a=Math.min(a,y)
 z=Math.max(z,y)
-w=Math.max(w,Math.abs(x-65))}m.top=2*a-140
-m.bot=2*z-140+2
-m.half=2*w+2
+m.prof[y]=Math.max(m.prof[y],x-130+1)}m.top=a-OY
+m.bot=z-OY+1
+m.half=Math.max(...m.prof.subarray(Math.round(m.ey+28+OY)))
 const f=m.ant.find(e=>e.P||e.A||"g"===e.t)
 m.antP=f?f.P?f.P[0]:f.A?f.A[0]:f.p:[0,0]
 const J=m.jaw
@@ -1531,72 +1543,44 @@ function mapper(m,v){const a=m.ey,b=a+28,L=v.con,W=v.arm,Lh=L**.4,Wh=W**.4,sm=t=
 const X=y=>Wh+(W-Wh)*sm(T(y)),Y=y=>{if(y>=b)return y*L
 const t=T(y),r=b*L-(b-a)*(Lh*(1-t)+(L-Lh)*(.5-I(t)))
 return y<a?r+(y-a)*Lh:r}
-return{X:X,Y:Y,p:q=>[q[0]*X(q[1]),Y(q[1])]}}const degree=(b,k)=>b.deg[k]
-function values(b){const[ratio,arm,agi,per,str,depth,open]=SHAPES[SPECIES[b.sp].fam].morph,q=Math.sqrt(ratio),a=degree(b,"atk")
-return{con:q,arm:mix(arm,degree(b,"arm"))/q,agi:mix(agi,degree(b,"spd")),per:mix(per,degree(b,"per")),str:mix(str,a),depth:mix(depth,a),open:open*Math.PI/180}}const CELL={w:1e3,h:680,
-body:[0,0,360,380],jaw:[728,0,268,290],ant:[0,384,300,292],thigh:i=>[304,384+99*i,230,95],shin:i=>[538,384+99*i,300,95],leg:[842,384,156,292]}
-function warp(g,A,src,s){const{m:m,M:M}=A,cuts=[-140]
-for(let y=Math.max(-140,m.ey);y<=m.ey+28;y++)cuts.push(y)
+return{X:X,Y:Y,p:q=>[q[0]*X(q[1]),Y(q[1])]}}const degree=(b,k)=>(b.st[k]-1)/19
+const antR=m=>Math.max(...m.ant.flatMap(e=>e.P||e.A||("g"===e.t?[[57,-99]]:[])).map(q=>Math.hypot(q[0]-m.antP[0],q[1]-m.antP[1])))
+const spanOf=(m,con)=>{const M=mapper(m,{con:con,arm:1})
+return M.Y(m.bot)-M.Y(m.ey-14)},conLen=c=>15.5+13.5*(c-1)/19
+function values(b,m){
+const[ratio,arm,agi,per,str,depth,open]=SHAPES[SPECIES[b.sp].fam].morph,q=Math.sqrt(ratio),a=degree(b,"str"),g=degree(b,"agi"),base=spanOf(m,q),len=base*conLen(b.st.con)/conLen(10)
+let lo=.1,hi=4
+for(let i=0;i<30;i++){const c=(lo+hi)/2
+spanOf(m,c)<len?lo=c:hi=c}const P=base/(2*m.half*mix(arm,.5)/q),R=3*(1/3)**degree(b,"arm")*(P/2.2481)**.3
+return{con:lo,arm:len/R/(2*m.half),agi:mix(agi,g)*(1+.45*g),per:(18+72*degree(b,"per"))*base/130/antR(m),str:Math.max(mix(str,a),(10+27*a)*base/130/m.jaw.r),depth:mix(depth,a),open:open*Math.PI/180,
+base:base,P:P,R:R}}const CELL={w:1e3,h:680,body:[0,0,360,380],belly:[364,0,360,380],jaw:[728,0,268,290],ant:[0,384,300,292],thigh:i=>[304,384+99*i,230,95],shin:i=>[538,384+99*i,300,95],
+leg:[842,384,156,292]}
+function warp(g,A,src,s){const{m:m,M:M}=A,cuts=[-OY]
+for(let y=Math.max(-OY,m.ey);y<=m.ey+28;y++)cuts.push(y)
 cuts.push(140)
 const t=g.getTransform(),k=t.a,py=y=>Math.round(M.Y(y)*k)/k
 for(let i=0;i<cuts.length-1;i++){const a=cuts[i],b=cuts[i+1],h=py(b)-py(a)
 if(b<=a||h<=0)continue
 const w=260*M.X((a+b)/2)
-g.drawImage(src,0,(a+140)*s,260*s,(b-a)*s,-w/2,py(a),w,h)}}const bodySpace=(g,A,r,q=A.bq)=>{const[x,y,w]=A.box
+g.drawImage(src,0,(a+OY)*s,260*s,(b-a)*s,-w/2,py(a),w,h)}}const bodySpace=(g,A,r,q=A.bq)=>{const[x,y,w]=A.box
 g.translate(r[0],r[1])
 g.scale(q,q)
 g.translate(-x,-y)}
-function paintBody(g,A,lv,ox=0,oy=0){const r=CELL.body,c=cv(r[2],r[3]),z=c.getContext("2d")
+const srcOf=(A,flat)=>flat===A.flat?A.m:prep(A.b,flat)
+function paintBody(g,A,flat,lv,ox=0,oy=0){const r=CELL.body,c=cv(r[2],r[3]),z=c.getContext("2d")
 z.imageSmoothingQuality="high"
 z.save()
 bodySpace(z,A,[0,0])
-warp(z,A,prep(A.b).body,S)
+warp(z,A,srcOf(A,flat).body,S)
 if(lv){z.globalCompositeOperation="source-atop"
 z.translate(0,A.mid-12/A.N)
 z.scale(1/A.N,1/A.N)
 art.cracks(z,null,lv,A.m.half*A.v.arm*A.N*.85,BB.rng(8))}z.restore()
 g.clearRect(ox+r[0],oy+r[1],r[2],r[3])
 g.drawImage(c,ox,oy)
-return c}function footTips(g,A,ox,oy){const X=CELL.shin(0)[0],Y=CELL.shin(0)[1],w=CELL.w-X,h=CELL.h-Y,c=cv(w/2,h/2),z=c.getContext("2d",{willReadFrequently:true})
-z.drawImage(g.canvas,ox+X,oy+Y,w,h,0,0,w/2,h/2)
-const D=z.getImageData(0,0,w/2,h/2).data
-const scan=(r,f)=>{let best=-1,at=[0,0]
-for(let y=0;y<r[3];y+=2)for(let x=0;x<r[2];x+=2)if(D[4*((r[1]-Y+y>>1)*(w/2)+(r[0]-X+x>>1))+3]>110){const d=f(x,y)
-if(d>best){best=d
-at=[x,y]}}return at}
-A.legs.forEach((l,i)=>{const q=l.shin.q,tip=scan(CELL.shin(i),x=>x)[0]/q
-l.shin.tip=Math.max(tip,l.shin.pre+l.shin.len)})
-if(A.leg){const l=A.leg,q=l.q,R=l.R,hx=(l.G.p[0]-R[0])*q,hy=(l.G.p[1]-R[1])*q,[tx,ty]=scan(CELL.leg,(x,y)=>Math.hypot(x-hx,y-hy)),dx=tx-hx,dy=ty-hy,d=dx*dx+dy*dy||1
-l.fall=[(hx*dx+hy*dy)/d,-(R[2]-R[0])*q*dx/d,-(R[3]-R[1])*q*dy/d]}}const AIR=[1,0,0]
-Object.assign(art,{make:function(b){const m=prep(b),v=values(b),M=mapper({ey:m.ey},v),y0=M.Y(m.ey-14),y1=M.Y(m.bot),N=130/(y1-y0),mid=(y0+y1)/2
-const A={b:b,m:{...m,body:null,jaw:{tx:m.jaw.tx,ty:m.jaw.ty,r:m.jaw.r}},v:v,M:M,N:N,U:p=>[p[0]*N,(p[1]-mid)*N+12],mid:mid,legs:[],ant:null,jaw:null,leg:null,gloss:m.gloss}
-const w=m.half*v.arm+4,t=M.Y(m.top)-4,h=M.Y(m.bot)+4-t
-A.box=[-w,t,2*w,h]
-A.bq=Math.min(3*N,CELL.body[2]/(2*w),CELL.body[3]/h)
-const all=[]
-m.legs.forEach(([C,LL,lw,o])=>LL.forEach((p,n)=>{const[x,y]=M.p(p),k=v.agi
-all.push({C:C,lw:lw,o:o,n:n,y:y,P:[x,y,x+(p[2]-p[0])*k,y+(p[3]-p[1])*k,x+(p[4]-p[0])*k,y+(p[5]-p[1])*k]})}))
-m.legG.forEach(q=>{const[x,y]=M.p(q.p)
-all.push({G:q,x:x,y:y})})
-all.sort((a,b)=>a.y-b.y)
-all.forEach((l,i)=>l.i=i)
-A.legs=all.filter(l=>!l.G)
-const G=all.find(l=>l.G)
-if(G){const R={15:[16,20,86,116],43:[18,-72,62,-16],45:[20,18,86,120]}[m.id]
-A.leg={...G,R:R}}const l=A.legs[Math.min(1,A.legs.length-1)].P
-A.step=.2*Math.hypot(l[4]-l[0],l[5]-l[1])*N
-const B=M.p(m.antP),at=p=>[B[0]+(p[0]-m.antP[0])*v.per,B[1]+(p[1]-m.antP[1])*v.per]
-let ax0=1e9,ax1=0,ay0=1e9,ay1=-1e9
-const add=([x,y],r)=>{ax0=Math.min(ax0,x-r)
-ax1=Math.max(ax1,x+r)
-ay0=Math.min(ay0,y-r)
-ay1=Math.max(ay1,y+r)}
-for(const e of m.ant){for(const p of e.P||e.A||[])add(at(p),"c"===e.t?6+10*v.per:5)
-if("d"===e.t)add(at(e.p),18*Math.max(1,Math.sqrt(v.per)))
-if("g"===e.t)add(at([57,-99]),4)}A.ant={at:at,B:B,box:[Math.max(0,ax0),ay0,ax1-Math.max(0,ax0),ay1-ay0]}
-const J=m.jaw,[jx,jy]=M.p([J.px,J.py])
-A.jaw={x:jx,y:jy+v.depth,a:closed(J,jx,v.str),open:v.open,k:v.str,box:J.box}
-return A},paint:function(g,A,lv,ox=0,oy=0){const{v:v,N:N}=A,m=prep(A.b),src=m
+return c}const lighter=C=>({...C,D:C.M})
+function paint(g,A,flat,ox=0,oy=0){const{m:m,v:v,N:N}=A,src=srcOf(A,flat)
+art.flat(flat)
 const inBox=(r,f)=>{g.save()
 g.beginPath()
 g.rect(ox+r[0],oy+r[1],r[2],r[3])
@@ -1604,9 +1588,31 @@ g.clip()
 g.translate(ox+r[0],oy+r[1])
 f()
 g.restore()}
-paintBody(g,A,lv,ox,oy)
+try{paintBody(g,A,flat,0,ox,oy)
 g.imageSmoothingQuality="high"
-inBox(CELL.jaw,()=>{const[x,y,w,h]=m.jaw.box,q=A.jaw.q=Math.min(CELL.jaw[2]/w,CELL.jaw[3]/h,3*N*A.jaw.k)
+{const r=CELL.belly,c=cv(r[2],r[3]),z=c.getContext("2d"),[x,y,w,h]=A.box
+bodySpace(z,A,[0,0])
+warp(z,A,src.body,S)
+z.globalCompositeOperation="source-atop"
+z.fillStyle="rgba(24,12,6,.62)"
+z.fillRect(x,y,w,h)
+const a=A.M.Y(m.ey+44),e=A.M.Y(m.bot)
+for(let i=0;i<6;i++){const q=a+(e-a)*(i+.5)/6
+z.lineWidth=2
+z.strokeStyle="rgba(0,0,0,.65)"
+z.beginPath()
+z.moveTo(-w,q)
+z.quadraticCurveTo(0,q+14,w,q)
+z.stroke()
+z.lineWidth=1
+z.strokeStyle="rgba(255,230,190,.16)"
+z.beginPath()
+z.moveTo(-w,q+2)
+z.quadraticCurveTo(0,q+16,w,q+2)
+z.stroke()}if(!flat){z.fillStyle="rgba(255,240,215,.13)"
+z.beginPath()
+z.ellipse(.12*-w,(a+e)/2,.13*w,.4*(e-a),.1,0,TAU)
+z.fill()}g.drawImage(c,ox+r[0],oy+r[1])}inBox(CELL.jaw,()=>{const[x,y,w,h]=m.jaw.box,q=A.jaw.q=Math.min(CELL.jaw[2]/w,CELL.jaw[3]/h,3*N*A.jaw.k)
 g.drawImage(src.jaw.img,x*S,y*S,w*S,h*S,0,0,w*q,h*q)})
 inBox(CELL.ant,()=>{const[x,y,w,h]=A.ant.box,q=A.ant.q=Math.min(CELL.ant[2]/w,CELL.ant[3]/h,3*N),at=A.ant.at,d=Math.sqrt(v.per)
 g.beginPath()
@@ -1615,7 +1621,7 @@ g.clip()
 g.scale(q,q)
 g.translate(-x,-y)
 for(const e of src.ant){g.save()
-if("f"===e.t)drawFeeler(g,e.C,e.P.map(at),e.w0,e.w1,e.o)
+if("f"===e.t)drawFeeler(g,flat?lighter(e.C):e.C,e.P.map(at),e.w0,e.w1,e.o)
 if("c"===e.t)e.f(g,e.A.map(at),v.per)
 if("d"===e.t)both(s=>{const[x,y]=at(e.p)
 g.save()
@@ -1649,7 +1655,7 @@ g.clip()
 g.beginPath()
 g.rect(0,-500,900,1e3)
 g.clip()
-drawLegs(g,l.C,[l.P],l.lw,l.o)})
+drawLegs(g,flat?lighter(l.C):l.C,[l.P],l.lw,l.o)})
 return{q:q,len:len,pre:pre,half:r[3]/2/q,w:r[2]/q}}
 const thick=("weevil"===l.o?.type?.9:l.o?.thigh||.7)*l.lw*1.2+2
 l.thigh=piece(CELL.thigh(i),hx,hy,kx,ky,a,7,7,thick,1)
@@ -1659,16 +1665,38 @@ g.scale(q,q)
 g.translate(-R[0],-R[1])
 g.translate(0,A.leg.G.oy)
 src.legG[0].f(g)})
-footTips(g,A,ox,oy)},pose:function(A,p,quad){const{N:N,v:v}=A,pull=p.pull||0,F=A.U,U=q=>{const z=F(q)
+footTips(g,A,ox,oy)}finally{art.flat(false)}}function footTips(g,A,ox,oy){const X=CELL.shin(0)[0],Y=CELL.shin(0)[1],w=CELL.w-X,h=CELL.h-Y,c=cv(w/2,h/2),z=c.getContext("2d",{willReadFrequently:true})
+z.drawImage(g.canvas,ox+X,oy+Y,w,h,0,0,w/2,h/2)
+const D=z.getImageData(0,0,w/2,h/2).data
+const scan=(r,f)=>{let best=-1,at=[0,0]
+for(let y=0;y<r[3];y+=2)for(let x=0;x<r[2];x+=2)if(D[4*((r[1]-Y+y>>1)*(w/2)+(r[0]-X+x>>1))+3]>110){const d=f(x,y)
+if(d>best){best=d
+at=[x,y]}}return at}
+A.legs.forEach((l,i)=>{const q=l.shin.q,tip=scan(CELL.shin(i),x=>x)[0]/q
+l.shin.tip=Math.max(tip,l.shin.pre+l.shin.len)})
+if(A.leg){const l=A.leg,q=l.q,R=l.R,hx=(l.G.p[0]-R[0])*q,hy=(l.G.p[1]-R[1])*q,[tx,ty]=scan(CELL.leg,(x,y)=>Math.hypot(x-hx,y-hy)),dx=tx-hx,dy=ty-hy,d=dx*dx+dy*dy||1
+l.tip=[dx/q,dy/q]
+l.fall=[(hx*dx+hy*dy)/d,-(R[2]-R[0])*q*dx/d,-(R[3]-R[1])*q*dy/d]}}const AIR=[1,0,0]
+function pose(A,p,quad){const{N:N,v:v}=A,pull=p.pull||0,[holdX,holdY]=p.hold||[0,0],F=A.U,U=q=>{const z=F(q)
 z[1]+=pull
-return z},c=p.curl||0,wide=[A.box[2]*N,A.box[3]*N],o=U([A.box[0],A.box[1]]),t=p.t||0
-const turn=(i,s)=>p.gait[s>0?0:1]+(i%2?Math.PI:0)+(s>0?0:Math.PI),phase=(i,s)=>null==p.gait?0:Math.sin(turn(i,s))*A.step*p.amp[s>0?0:1]
-const air=(i,s)=>{let h=0
-if(null!=p.gait&&p.walk){h=clamp(2.5*-Math.cos(turn(i,s)),0,1)
-h=h*h*(3-2*h)*p.walk}return Math.max(h,Math.min(1,8*(p.lift||0)))};(()=>{for(const s of[1,-1]){A.legs.forEach((l,i)=>{
-const h=U(l.P),q=U([l.P[2],l.P[3]]),f=F([l.P[4],l.P[5]]),sw=phase(l.i,s),low=1-air(l.i,s)
+return z},c=p.curl??(p.back?.75:0),wide=[A.box[2]*N,A.box[3]*N],o=U([A.box[0],A.box[1]]),t=p.t||0
+const body=(r,kind)=>quad([r[0],r[1],A.box[2]*A.bq,A.box[3]*A.bq],o[0],o[1],wide[0],0,0,wide[1],kind)
+const turn=(i,s)=>{const t=(p.gait+i%2/2+(s>0?0:.5))%1
+return(t+1)%1},phase=(i,s)=>{if(null==p.gait||!p.walk)return 0
+const t=turn(i,s),u=(t-.6)/.4
+return(t<.6?2*t/.6-1:1-2*u*u*(3-2*u))*A.step*p.walk*(p.amp?p.amp[s>0?0:1]:1)}
+const air=(i,s)=>{if(p.back)return 1
+let h=0
+if(null!=p.gait&&p.walk)h=Math.sin(Math.PI*Math.max(0,turn(i,s)-.6)/.4)*p.walk
+return Math.max(h,Math.min(1,8*(p.lift||0)))}
+const legs=()=>{for(const s of[1,-1]){A.legs.forEach((l,i)=>{const h=U(l.P),q=U([l.P[2],l.P[3]]),f=F([l.P[4],l.P[5]]),sw=phase(l.i,s),low=1-air(l.i,s)
 let kx=q[0],ky=q[1]+.55*sw,fx=f[0],fy=f[1]+sw
-if(c){kx=h[0]+(kx-h[0])*(1-.45*c)
+if(pull||sw||p.hold){
+const g=F([l.P[2],l.P[3]]),e=l.shin,L=Math.hypot(f[0]-g[0],f[1]-g[1]),T=L*(e.tip-e.pre)/e.len,X=g[0]+(f[0]-g[0])*T/L+s*holdX,Y=g[1]+(f[1]-g[1])*T/L+sw+holdY,d=Math.hypot(X-kx,Y-ky),dx=(X-kx)/d,dy=(Y-ky)/d
+kx=X-dx*T
+ky=Y-dy*T
+fx=kx+dx*L
+fy=ky+dy*L}if(c){kx=h[0]+(kx-h[0])*(1-.45*c)
 ky=h[1]+(ky-h[1])*(1-.3*c)
 fx=h[0]+(fx-h[0])*(1-.85*c)
 fy=h[1]+(fy-h[1])*(1-.5*c)+6*c}const strip=(r,e,x,y,x2,y2,far)=>{const L=Math.hypot(x2-x,y2-y)||1,dx=(x2-x)/L,dy=(y2-y)/L,z=L/e.len,a=e.pre*z,H=e.half*N,W=e.w*z
@@ -1676,14 +1704,76 @@ quad([r[0],r[1],r[2],r[3]],s*(x-dx*a+dy*H),y-dy*a-dx*H,s*dx*W,dy*W,s*-dy*2*H,2*d
 const e=l.shin,u=low/(e.tip-e.pre)
 strip(CELL.shin(i),e,kx,ky,fx,fy,[1+e.pre*u,-e.w*u,0])
 strip(CELL.thigh(i),l.thigh,h[0],h[1],kx,ky,AIR)})
-if(A.leg){
-const l=A.leg,a=U([l.x,l.y]),R=l.R,z=N*v.agi*(1-.35*c),q=phase(l.i,s)/90/Math.max(.5,v.agi)-.5*c*Math.sign(R[1]+R[3])*-1,C=Math.cos(q),X=Math.sin(q),low=1-air(l.i,s),dx=(R[0]-l.G.p[0])*z,dy=(R[1]-l.G.p[1])*z,w=(R[2]-R[0])*z,h=(R[3]-R[1])*z
-quad([CELL.leg[0],CELL.leg[1],(R[2]-R[0])*l.q,(R[3]-R[1])*l.q],s*(a[0]+dx*C-dy*X),a[1]+dx*X+dy*C,s*w*C,w*X,s*-h*X,h*C,"",[1+l.fall[0]*low,l.fall[1]*low,l.fall[2]*low])}}})()
+if(A.leg&&A.leg.k){
+const l=A.leg,P=l.G.p,K=l.k,R=l.R,z=N*v.agi,a=U([l.x,l.y]),g=F([l.x,l.y]),low=1-air(l.i,s),kx=K[0]-P[0],ky=K[1]-P[1],tx=l.tip[0]-kx,ty=l.tip[1]-ky,L1=Math.hypot(kx,ky),L2=Math.hypot(tx,ty)
+const X=(g[0]+s*holdX-a[0])/z+l.tip[0]*(1-.45*c),Y=(g[1]+phase(l.i,s)+holdY-a[1])/z+l.tip[1]*(1-.45*c),d=clamp(Math.hypot(X,Y),Math.abs(L1-L2)+1,L1+L2-1),e=Math.atan2(Y,X),b=Math.acos((L1*L1+d*d-L2*L2)/(2*L1*d)),q=e-b,x=Math.cos(q)*L1,y=Math.sin(q)*L1,r=Math.atan2(Math.sin(e)*d-y,Math.cos(e)*d-x)
+const piece=(x0,y0,x1,y1,o,X,Y,w,far)=>{const C=Math.cos(w)*z,I=Math.sin(w)*z,dx=x0-o[0],dy=y0-o[1],W=x1-x0,H=y1-y0
+quad([CELL.leg[0]+(x0-R[0])*l.q,CELL.leg[1]+(y0-R[1])*l.q,W*l.q,H*l.q],s*(a[0]+X*z+dx*C-dy*I),a[1]+Y*z+dx*I+dy*C,s*W*C,W*I,s*-H*I,H*C,"",far)}
+const y0=K[1]-.5,D=-low/(L2*L2)
+piece(46,y0,R[2],R[3],K,x,y,r-Math.atan2(ty,tx),[1+D*((46-K[0])*tx+(y0-K[1])*ty),D*(R[2]-46)*tx,D*(R[3]-y0)*ty])
+piece(R[0],R[1],R[2],K[1]+1.5,P,0,0,q-Math.atan2(ky,kx),AIR)}else if(A.leg){
+const l=A.leg,a=U([l.x,l.y]),R=l.R,g=F([l.x,l.y]),rx=l.tip[0]*N*v.agi,ry=l.tip[1]*N*v.agi,fx=g[0]+rx+s*holdX-a[0],fy=g[1]+ry+phase(l.i,s)+holdY-a[1],z=N*v.agi*(1+Math.hypot(fx,fy)/Math.hypot(rx,ry))/2*(1-.35*c),q=Math.atan2(fy,fx)-Math.atan2(ry,rx)-.5*c*Math.sign(R[1]+R[3])*-1,C=Math.cos(q),X=Math.sin(q),low=1-air(l.i,s),dx=(R[0]-l.G.p[0])*z,dy=(R[1]-l.G.p[1])*z,w=(R[2]-R[0])*z,h=(R[3]-R[1])*z
+quad([CELL.leg[0],CELL.leg[1],(R[2]-R[0])*l.q,(R[3]-R[1])*l.q],s*(a[0]+dx*C-dy*X),a[1]+dx*X+dy*C,s*w*C,w*X,s*-h*X,h*C,"",[1+l.fall[0]*low,l.fall[1]*low,l.fall[2]*low])}}}
+if(p.back){body(CELL.belly,"belly")
+legs()
+return}legs()
 for(const s of[1,-1]){const w=.05*Math.sin(2.3*t+s),C=Math.cos(w),X=Math.sin(w),B=U(A.ant.B),[x,y,W,H]=A.ant.box,dx=(x-A.ant.B[0])*N,dy=(y-A.ant.B[1])*N
 quad([CELL.ant[0],CELL.ant[1],W*A.ant.q,H*A.ant.q],s*(B[0]+dx*C-dy*X),B[1]+dx*X+dy*C,s*W*N*C,W*N*X,s*-H*N*X,H*N*C,"")}{
 const J=A.jaw,a=J.a+J.open*clamp(.3+.7*(p.jaw||0)+.05*Math.sin(1.3*t),0,1),C=Math.cos(a),X=Math.sin(a),z=N*J.k,[bx,by,W,H]=J.box,o=U([J.x,J.y]),dx=(bx-35)*z,dy=(by-145)*z
-for(const s of[1,-1])quad([CELL.jaw[0],CELL.jaw[1],W*J.q,H*J.q],s*(o[0]+dx*C-dy*X),o[1]+dx*X+dy*C,s*W*z*C,W*z*X,s*-H*z*X,H*z*C,"")}(r=>{
-quad([r[0],r[1],A.box[2]*A.bq,A.box[3]*A.bq],o[0],o[1],wide[0],0,0,wide[1],"body")})(CELL.body)},extent:function(A){const{U:U,N:N,v:v}=A
+for(const s of[1,-1])quad([CELL.jaw[0],CELL.jaw[1],W*J.q,H*J.q],s*(o[0]+dx*C-dy*X),o[1]+dx*X+dy*C,s*W*z*C,W*z*X,s*-H*z*X,H*z*C,"")}body(CELL.body,"body")}Object.assign(art,{
+make:function(b,flat=false){const m=prep(b,flat),v=values(b,m),M=mapper(m,v),y0=M.Y(m.ey-14),y1=M.Y(m.bot),N=130/v.base,mid=(y0+y1)/2
+const A={b:b,m:m,v:v,M:M,N:N,U:p=>[p[0]*N,(p[1]-mid)*N+12],flat:flat,mid:mid,cells:{},lv:{},legs:[],ant:null,jaw:null,leg:null,gloss:m.gloss}
+let hw=0
+m.prof.forEach((p,y)=>p&&(hw=Math.max(hw,p*M.X(y-OY))))
+const w=hw+4,t=M.Y(m.top)-4,h=M.Y(m.bot)+4-t
+A.box=[-w,t,2*w,h]
+A.bq=Math.min(3*N,CELL.body[2]/(2*w),CELL.body[3]/h)
+const all=[]
+m.legs.forEach(([C,LL,lw,o])=>LL.forEach((p,n)=>{const[x,y]=M.p(p),k=v.agi
+all.push({C:C,lw:lw,o:o,n:n,y:y,P:[x,y,x+(p[2]-p[0])*k,y+(p[3]-p[1])*k,x+(p[4]-p[0])*k,y+(p[5]-p[1])*k]})}))
+m.legG.forEach(q=>{const[x,y]=M.p(q.p)
+all.push({G:q,x:x,y:y})})
+all.sort((a,b)=>a.y-b.y)
+all.forEach((l,i)=>l.i=i)
+A.legs=all.filter(l=>!l.G)
+const G=all.find(l=>l.G)
+if(G){const R={15:[16,20,86,116],43:[18,-72,62,-16],45:[20,18,86,120]}[m.id]
+A.leg={...G,R:R,k:{15:[77,55],45:[75,55]}[m.id]}}const l=A.legs[Math.min(1,A.legs.length-1)].P
+A.step=8+.17*Math.hypot(l[4]-l[0],l[5]-l[1])*N
+const B=M.p(m.antP),at=p=>[B[0]+(p[0]-m.antP[0])*v.per,B[1]+(p[1]-m.antP[1])*v.per]
+let ax0=1e9,ax1=0,ay0=1e9,ay1=-1e9
+const add=([x,y],r)=>{ax0=Math.min(ax0,x-r)
+ax1=Math.max(ax1,x+r)
+ay0=Math.min(ay0,y-r)
+ay1=Math.max(ay1,y+r)}
+for(const e of m.ant){for(const p of e.P||e.A||[])add(at(p),"c"===e.t?6+10*v.per:5)
+if("d"===e.t)add(at(e.p),18*Math.max(1,Math.sqrt(v.per)))
+if("g"===e.t)add(at([57,-99]),4)}A.ant={at:at,B:B,box:[Math.max(0,ax0),ay0,ax1-Math.max(0,ax0),ay1-ay0]}
+const J=m.jaw,[jx,jy]=M.p([J.px,J.py])
+A.jaw={x:jx,y:jy+v.depth,a:closed(J,jx,v.str),open:v.open,k:v.str,box:J.box}
+return A},draw:function(g,A,p={}){if(!A.cell){A.cell=cv(CELL.w,CELL.h)
+paint(A.cell.getContext("2d"),A,false)
+A.dark=cv(CELL.w/2,CELL.h/2)
+const z=A.dark.getContext("2d")
+z.drawImage(A.cell,0,0,CELL.w/2,CELL.h/2)
+z.globalCompositeOperation="source-in"
+z.fillStyle="#0a0603"
+z.fillRect(0,0,CELL.w,CELL.h)
+A.lv2=0}const lv=p.crack||0,lift=p.lift||0
+if(A.lv2!==lv){paintBody(A.cell.getContext("2d"),A,false,lv)
+A.lv2=lv}const put=(img,z,S)=>(r,x,y,ax,ay,bx,by,kind,far=AIR)=>{if(S){x+=S[0]*far[0]
+y+=S[1]*far[0]
+ax+=S[0]*far[1]
+ay+=S[1]*far[1]
+bx+=S[0]*far[2]
+by+=S[1]*far[2]}g.save()
+g.transform(ax/r[2],ay/r[2],bx/r[3],by/r[3],x,y)
+g.drawImage(img,r[0]*z,r[1]*z,r[2]*z,r[3]*z,0,0,r[2],r[3])
+g.restore()}
+if(!p.noShadow){g.save()
+g.globalAlpha*=.4*(1-.4*lift)
+pose(A,p,put(A.dark,.5,(p.shadow||[8,10]).map(v=>v*(1+5*lift))))
+g.restore()}pose(A,p,put(A.cell,1))},paint:paint,paintBody:paintBody,pose:pose,extent:function(A){const{U:U,N:N,v:v}=A
 let w=0,t=1e9,b=-1e9
 const add=([x,y],r=0)=>{w=Math.max(w,Math.abs(x)+r)
 t=Math.min(t,y-r)
@@ -1699,7 +1789,8 @@ add(U([q[0]+q[2],q[1]]),-3*N)
 add(U([q[0]+q[2],q[1]+q[3]]),-3*N)
 const J=A.jaw,a=J.a+.4*J.open+Math.atan2(A.m.jaw.tx,-A.m.jaw.ty),r=A.m.jaw.r*J.k
 add(U([J.x+Math.sin(a)*r,J.y-Math.cos(a)*r]),3)
-return{w:w,t:t,b:b}},CELL:CELL,LEN:130})})()
-const{make:make,paint:paint,pose:pose,extent:extent,CELL:CELL,LEN:LEN,crackLevel:crackLevel,bakeArena:bakeArena}=BB.art
-return{make:make,paint:paint,pose:pose,extent:extent,CELL:CELL,LEN:LEN,crackLevel:crackLevel,bakeArena:bakeArena,SHAPES:SHAPES}})()
+return{w:w,t:t,b:b}},CELL:CELL,LEN:130,STAND:.6,warp:warp,bodySpace:bodySpace})})()
+const{make:make,draw:draw,paint:paint,paintBody:paintBody,pose:pose,extent:extent,CELL:CELL,LEN:LEN,STAND:STAND,crackLevel:crackLevel,cracks:cracks,bakeArena:bakeArena,tile:tile,cv:cv,bodySpace:bodySpace,warp:warp}=BB.art
+return{make:make,draw:draw,paint:paint,paintBody:paintBody,pose:pose,extent:extent,CELL:CELL,LEN:LEN,STAND:STAND,crackLevel:crackLevel,cracks:cracks,bakeArena:bakeArena,tile:tile,cv:cv,
+bodySpace:bodySpace,warp:warp,rng:BB.rng,SHAPES:SHAPES}})()
 
