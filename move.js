@@ -194,7 +194,8 @@ const m = bugRadius(b), slow = min(corpses.length ? slowOf(e, p) : 1, cb?.airT >
 t.pushT -= 1e3 * dtS;
 if (cb && aiAct(t)) {
 let moved = 0;
-if (cb.mvSpd) {
+// thrown by a raid boss: no walking back during the slide
+if (cb.mvSpd && !("rb" === fightMode && !isRaid(e) && (cb.kbX || cb.kbY))) {
 const step = cb.mvSpd * dtS * slow;
 let ax = cos(cb.mvA), ay = sin(cb.mvA), wk = cb.backflipT > 0 ? 0 : -1;
 (p.x <= m && ax < 0 || p.x >= boxLW - m && ax > 0) && (ax *= wk);

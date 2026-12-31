@@ -135,8 +135,8 @@ hpHit(tcb, dmg, cb), C.walk.get(te).hitT = HIT_MS;
 tcb.hitDx = cos(ha), tcb.hitDy = sin(ha), tcb.hitK = (crit ? 30 : 20) * min(1, (ab.morph.size || 1) / (tb.morph.size || 1)) ** 2;
 const sh = bugLen(tb) * .15 * rsign();
 tcb.imX -= tcb.hitDy * sh, tcb.imY += tcb.hitDx * sh;
-// a raid boss pushes the bitten bug away, half the length of that bug (at once: during a slide it would walk back)
-if (isRaid(atkE)) tcb.imX += tcb.hitDx * bugLen(tb) / 2, tcb.imY += tcb.hitDy * bugLen(tb) / 2;
+// a raid boss throws the bitten bug away from it by the length of the boss; slides like Kick Back and adds to it
+if (isRaid(atkE)) { const s = bugLen(ab) * (1 - KB_DAMP); tcb.kbX += tcb.hitDx * s, tcb.kbY += tcb.hitDy * s }
 spawnDmgPop(tp, tb, atkTeam ? 0 : 1, dmg, crit), spawnDust({ x: tp.x - tcb.hitDx * bugLen(tb) / 4, y: tp.y - tcb.hitDy * bugLen(tb) / 4 }, crit ? 12 : 6, 18, .5, "#c9b95a");
 hasAbil(tb, "cry") && (tcb.callT = ABILITIES.cry.dur, tcb.callR = callRadius(tb), tcb.callTeam = atkTeam ? 0 : 1, tcb.callCry = 1, tcb.callX = tp.x, tcb.callY = tp.y);
 dieCheck(tcb, tb, tp, cb);
