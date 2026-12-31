@@ -47,15 +47,21 @@ const drawFood = (p, c1, c2, g = boxCx) => {
 g.fillStyle = c1, dot(g, p.x, p.y, 4);
 g.fillStyle = c2, dot(g, p.x - 1, p.y - 1, 1.5)
 };
-// Digger: a mound of soil, radius 1
-const drawMound = g => [["#2a1c10", .9, .08], ["#5a4028", .75, 0], ["#7a5a3a", .42, -.12]].forEach(([c, q, d]) => { g.fillStyle = c, g.beginPath(), g.ellipse(d, d, q, q * .75, 0, 0, TAU), g.fill() });
+// buried Digger: soft shadow and clods of soil (turned by a), a dashed ring around an own bug; bug radius 1
+const drawMound = (g, a, own) => {
+const s = g.createRadialGradient(0, 0, 0, 0, 0, 1.3);
+[[0, .55], [.45, .25], [1, 0]].forEach(([o, k]) => s.addColorStop(o, `rgba(30,18,8,${k})`)), g.fillStyle = s, dot(g, 0, 0, 1.3);
+g.globalAlpha = .75, g.fillStyle = SOIL[enemyTier];
+for (let i = 0; i < 9; i++) dot(g, .6 * cos(i * .7 + a), .5 * sin(i * .7 + a), .2);
+g.globalAlpha = 1, own && (g.strokeStyle = "rgba(120,180,255,.7)", g.lineWidth = .09, g.setLineDash([.2, .2]), g.beginPath(), g.arc(0, 0, 1.15, 0, TAU), g.stroke())
+};
 // dust grains of a mark (spawnDust), each has its own direction, speed, size and life 0.35–0.75 s
 function drawDust(m, p, G) {
 const s = 2.8 * (1 - m.t), fr = v => v - floor(v);
 if (s >= 0 && s < .75) for (let i = 1; i <= m.n; i++) {
-const a = i * 2.4 + p.x, d = m.v * (.3 + fr(i * .755 + p.y)) * .27 * (1 - Math.exp(-3.7 * s)), u = s / (.35 + .4 * fr(i * .57 + p.x)), r = m.r * (.5 + fr(i * .618)) * (1 + s), x = p.x + cos(a) * d, y = p.y + sin(a) * d;
+const a = i * 2.4 + m.s, d = m.v * (.3 + fr(i * .755 + 7 * m.s)) * .27 * (1 - Math.exp(-3.7 * s)), u = s / (.35 + .4 * fr(i * .57 + 3 * m.s)), r = m.r * (.5 + fr(i * .618 + 5 * m.s)) * (1 + s), x = p.x + cos(a) * d, y = p.y + sin(a) * d;
 if (u >= 1) continue;
-G ? G.picture(glDot("dust" + m.col, g => (g.fillStyle = m.col, dot(g, 0, 0, .95))), x, y, 2 * r, 2 * r, .55 * (1 - u)) : (boxCx.globalAlpha = .55 * (1 - u), boxCx.fillStyle = m.col, dot(boxCx, x, y, r))
+G ? G.picture(glDot("dust" + m.col, g => (g.fillStyle = m.col, dot(g, 0, 0, .95))), x, y, 2 * r, 2 * r, .55 * (1 - u)) : (boxCx.globalAlpha = (m.top ? .85 : .55) * (1 - u), boxCx.fillStyle = m.col, dot(boxCx, x, y, r))
 }
 boxCx.globalAlpha = 1
 }
@@ -89,6 +95,7 @@ cb.alarmT > 0 && (boxCx.globalAlpha = .15 * min(1, cb.alarmT / 1e3), boxCx.fillS
 });
 ecsQuery("mark").forEach(e => {
 const m = C.mark.get(e), p = C.pos.get(e);
+if (m.top) return;
 if (4 === bugTheme) return drawDust(m, p, G);
 if (!m.hue) return;
 boxCx.globalAlpha = .4 * min(1, m.t), boxCx.fillStyle = `hsl(${m.hue},40%,18%)`, boxCx.fillRect(p.x - 8, p.y - 4, 16, 8), boxCx.globalAlpha = 1
@@ -138,14 +145,14 @@ drawBugStyled(boxCx, { ...b, morph: m }, p.x, p.y, p.dir, 1 - k, b === inspected
 drawMorphBug(boxCx, m, "#6e6e76", p.x, p.y, p.dir + HALF_PI, { alpha: k, flat: 1, glow: b === inspected ? glowCol(b.hue) : null });
 return;
 }
-// Digger: a mound of soil grows over it, underground only the mound is left
-const mound = k => G ? G.picture(glDot("mound", drawMound), p.x, p.y, 2 * r, 2 * r, k) : (boxCx.save(), boxCx.globalAlpha = k, boxCx.translate(p.x, p.y), boxCx.scale(r, r), drawMound(boxCx), boxCx.restore());
-if (cb.under > 0) return mound(1);
-cb.digT > 0 && post.push(() => mound(1 - cb.digT / 3e3));
+// Digger: underground only soil is seen; digging = it shakes and fades to half
+if (cb.under > 0) { const R = bugLen(b) * .385; return boxCx.save(), boxCx.translate(p.x, p.y), boxCx.scale(R, R), drawMound(boxCx, e, 0 === tm.team), boxCx.restore() }
+const al = cb.digT > 0 ? .5 + cb.digT / 6e3 : 1;
 G && (cb.look ||= glNow(cfg));
 const jaw = jawOf(t, cb);
 let [offX, offY, hold] = kind ? kindRecoil(t, cb, p.dir).map((v, i) => i < 2 ? v * kindK(cfg) : v) : [cb.hitDx, cb.hitDy].map(v => LUNGE * hitFlash(t) * v);
 if (cb.loudT > 0) { const amp = (cfg.legLen * 0.5 / 3) * sin(cb.loudT / 20), sa = p.dir + HALF_PI; offX += cos(sa) * amp, offY += sin(sa) * amp }
+al < 1 && (offX += .6 * sin(fightMs / 25));
 boxCx.globalAlpha = 1;
 // drop-in (dr): shadow alone grows from 0.2×, at 35 % the bug appears 2× big and high, shrinks and sinks, both 1× at landing; legs fold under the body (tk 1), wait, unfold one after another (tk 1–2) before legT
 const dr = cb.dropT > fightMs, u = dr ? 1 - cb.airT / dropMs() : 1, ld = fightMs - cb.dropT, tk = up < 1 ? 1 + up : ld < 0 || fightMs >= cb.legT ? 0 : max(min(1, ld / DROP_LEG[0]), 2 - (cb.legT - fightMs) / DROP_LEG[1]),
@@ -153,10 +160,10 @@ k = dr ? 1 - clamp((u - .35) / .65, 0, 1) : cb.airT > 0 ? sin(PI * (1 - cb.airT 
 const z = dr ? .2 + .8 * u : 1 - .7 * k, full = { ...cfg, tuck: tk, hold, over: kind && up < 1 ? kindDead(1 - up) : null };
 k && (G ? glBug(cb, cfg, p.x + offX, p.y + offY, p.dir, { only: 1 }, z) : 3 !== bugTheme && morphShadow(boxCx, cfg, p.x + offX, p.y + offY, p.dir + HALF_PI, z));
 if (u < .35) return;
-if (G) glBug(cb, cfg, p.x + offX, by, p.dir, { ...kindPose({ ...full, jaw }, cb.look.A, k ? null : t.legs), crack: full.over?.crack ?? cfg.crack, hit: .6 * hitFlash(t), shadow: +!k }, s), drawTut(b, p.x + offX, by, p.dir, jaw);
+if (G) glBug(cb, cfg, p.x + offX, by, p.dir, { ...kindPose({ ...full, jaw }, cb.look.A, k ? null : t.legs), crack: full.over?.crack ?? cfg.crack, al, hit: .6 * hitFlash(t), shadow: +!k }, s), drawTut(b, p.x + offX, by, p.dir, jaw);
 else {
 boxCx.save(), boxCx.translate(p.x + offX, by), boxCx.scale(s, s);
-drawBugStyled(boxCx, { ...b, morph: full }, 0, 0, p.dir, 1, b === inspected, k ? null : posPhase(t), sci("col") ? TEAM_HUE[tm.team] : null, !k, jaw);
+drawBugStyled(boxCx, { ...b, morph: full }, 0, 0, p.dir, al, b === inspected, k ? null : posPhase(t), sci("col") ? TEAM_HUE[tm.team] : null, !k, jaw);
 boxCx.restore();
 drawHit(b, t, p.x + offX, by, p.dir, jaw)
 }
@@ -177,6 +184,8 @@ boxCx.stroke(), boxCx.restore();
 }
 boxCx.globalAlpha = 1;
 });
+// soil flying off a Digger, always on the canvas above the bugs
+inCombat && 4 === bugTheme && ecsQuery("mark").forEach(e => C.mark.get(e).top && drawDust(C.mark.get(e), C.pos.get(e)));
 sysRenderObstacles(!0, G), boxCx.restore(), drawPiston(), post.forEach(fn => fn()), G && glShow();
 if (fow) {
 const fp = C.pos.get(fe), fb = C.bug.get(fe) || inspected,

@@ -72,15 +72,16 @@ function digStep(e, b, p, cb, tm, dt) {
 const calm = fightMs < SHRINK[0];
 if (!cb.digT && !cb.under && (!calm || "digger" !== behOf(b) || fightMs < max(3e3, cb.digAt) || softAt(0, p.x, p.y, bugRadius(b)) < 1)) return;
 const L = bugLen(b), [d = 1 / 0, o] = allies(e, tm.team ? 0 : 1).filter(o => !(C.combat.get(o).airT > 0)).map(o => { const q = C.pos.get(o); return [hypot(q.x - p.x, q.y - p.y) - bugRadius(b) - bugRadius(C.bug.get(o)), o] }).sort((x, y) => x[0] - y[0])[0] || [];
-if (cb.digT) return (cb.digT = max(0, cb.digT - dt)) || (clearActionState(cb), cb.under = 16e3), 1;
+if (cb.digT) return random() < .024 * dt && digDust(p, 1, 32), (cb.digT = max(0, cb.digT - dt)) || (clearActionState(cb), cb.under = 16e3, digDust(p, 10, 12)), 1;
 if (cb.under) {
 if (d < .55 * L) {
 const q = C.pos.get(o), ob = C.bug.get(o), ocb = C.combat.get(o);
 cb.under = 0, cb.digAt = fightMs + 14e3, p.dir = atan2(q.y - p.y, q.x - p.x), cb.abTxt = "From below", cb.abT = 2e3;
 // comes up right at the target, so its jaws touch it
 for (let i = 0; i < 4; i++) { const g = max(0, biteGap(b, p, ob, q)); p.x += g * cos(p.dir), p.y += g * sin(p.dir) }
+digDust(p, 24, 38, 1.3);
 biteDodged(b, p, ob, q, tm.team, ocb, e) || (applyBite(cb, b, p, o, ob, q, 2, tm.team, e), biteNoticed(o)), biteDone(e, b, tm.team)
-} else if (!calm || (cb.under = max(0, cb.under - dt)) === 0) cb.under = 0, cb.digAt = fightMs + 7e3;
+} else if (!calm || (cb.under = max(0, cb.under - dt)) === 0) cb.under = 0, cb.digAt = fightMs + 7e3, digDust(p, 24, 38, 1.3);
 return 1
 }
 return d > 2.6 * L && (wakeToFight(e), cb.digT = 3e3)
