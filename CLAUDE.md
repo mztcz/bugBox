@@ -69,20 +69,20 @@
 
 ## File map
 Bug life simulator. Plain `<script src>` files, no modules. Everything shares one global scope.
-Load order = the order in `index.html`. `main.js` is last and is the only file that runs DOM code at load time
+Load order = `index.html`. `main.js` is last, the only file that runs DOM code at load time
 (static bindings, version tag). Other files bind handlers only to elements they build or open at runtime.
 
 ### Terms
 - One room, one box, one canvas. The global `combatState` decides everything:
   **0** = peaceful box (feeding, mating, dragging), **1** = fighting.
 - **box** = the canvas and its bugs, in both combat states.
-- **Booker** = the screen where the player picks bugs, mode and tier. File `boo.js`, id `s-boo`.
-- **Shop** = buying bugs (tabs T0–T5) and items (tab Items). File `shop.js`, id `s-shop`.
+- **Booker** = picking bugs, mode and tier. File `boo.js`, id `s-boo`.
+- **Shop** = buying bugs (T0–T5) and items, selling. File `shop.js`, id `s-shop`.
 - **items** = ids: indexes in `SHOP_ITEMS`; owned `inv`, armed `armed`.
 - **box capacity** = `boxCap` places (bugs + young).
 - **modes** (`fightMode`): `1 2 3 6` (NvN), `mayhem`, `chaos`, `mc` (mortal combat), `boss`, `rb` raid boss, `wb` world boss.
 - **tier** (`enemyTier` 0–5) = tens of the stat sum (`tierOf`): T0 5–9, T1 10–19 … T5 50–60.
-- **unlocks** (`tierOpen` = T ≤ `tierMax`): winning a `boss` fight of tier T opens T+1.
+- **unlocks** (`tierOpen` = T ≤ `tierMax`): a `boss` win at tier T opens T+1.
 - **game won** = first T5 `boss` win of a game.
 - **Pure / Dev** (`dev`, saved) = normal game / no locks and limits.
 - **stats** 1–20; formulas run linearly from stat 1 to stat 20 (`statLin`), thresholds (5+, PER hunt tiers, achievements) use the same stat. Stat sum max 60.
