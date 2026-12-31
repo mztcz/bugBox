@@ -31,12 +31,15 @@ const lo = T ? 10 * T : SK.length, hi = T < 5 ? 10 * T + 9 : STAT_SUM_MAX, k = [
 rivals.k !== k && (rivals = { k, teams: RIVALS.map(([, m, a, z]) => Object.assign(Array.from({ length: n }, () => makeBug({ ...genStats(T, round(lo + rf(a, z) * (hi - lo))), hue: rf(0, 45) })), { feeK: m })) });
 !rivals.seen && armed[11] > 0 && (armed[11]--, rivals.seen = 1);
 const d = popup("CHOOSE YOUR RIVAL"), add = (cls, txt, fn, to = d) => { const b = document.createElement("button"); b.className = cls, b.innerHTML = txt, b.onclick = fn; return to.appendChild(b) };
+d.style.background = "#000";
 rivals.teams.forEach((foes, i) => {
 const [name, , , , col] = RIVALS[i], fee = rivalFee(T, i), box = document.createElement("div"), row = document.createElement("div");
-box.style = `width:100%;max-width:380px;border:1px solid ${col};padding:8px;box-sizing:border-box`, d.appendChild(box);
+box.style = `width:100%;max-width:380px;border:1px solid ${col};padding:8px;box-sizing:border-box;cursor:pointer`, d.appendChild(box);
 rivals.seen ? cardRow(box, foes) : (row.style = "display:flex;justify-content:center;flex-wrap:wrap;gap:4px", foes.forEach(b => row.appendChild(bugCardH(b))), box.appendChild(row));
-const b = add("bt bt-rival", `<b style="color:${col}">${name}</b> · Entry ${fee ? "$" + fee : "Free"} · Win $${foePrize(foes.reduce((s, x) => s + bugValue(statSum(x)), 0))}`, () => startFight(b, T, foes) || combatState && d.remove(), box);
-b.style = "width:100%;margin-top:6px"
+const b = add("bt bt-rival", `<b style="color:${col}">${name}</b> · Entry ${fee ? "$" + fee : "Free"} · Win $${foePrize(foes.reduce((s, x) => s + bugValue(statSum(x)), 0))}`, null, box);
+b.style = "width:100%;margin-top:6px";
+// the whole rectangle is the tap area; a tap on the button bubbles up to it
+box.onclick = () => startFight(b, T, foes) || combatState && d.remove()
 });
 add("bt", "← Back", () => d.remove())
 }
