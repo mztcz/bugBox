@@ -109,15 +109,17 @@ $("gset-txt").onchange = e => (setTextSize(e.target.value), dispatchEvent(new Ev
 document.addEventListener("visibilitychange", () => sound.ctx && sound.ctx[document.hidden ? "suspend" : "resume"]());
 setInterval(musTick, 100);
 $("bt-fow").onclick = toggleFow;
+// two fingers = page zoom: no tap and no hold
 let tap0, cardDrag = 0;
-document.addEventListener("touchstart", e => tap0 = e.touches[0], { passive: !0 });
+document.addEventListener("touchstart", e => tap0 = e.touches.length < 2 && e.touches[0], { passive: !0 });
 document.addEventListener("touchmove", e => cardDrag && (e.preventDefault(), drag && dragMove({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY, preventDefault() {} })), { passive: !1 });
 document.addEventListener("touchend", e => {
 const t = e.changedTouches[0];
-e.target.closest(".card") && hypot(t.clientX - tap0.clientX, t.clientY - tap0.clientY) < 20 && (e.preventDefault(), e.target.click())
+tap0 && e.target.closest(".card") && hypot(t.clientX - tap0.clientX, t.clientY - tap0.clientY) < 20 && (e.preventDefault(), e.target.click())
 });
+addEventListener("pointerdown", e => e.isPrimary || clearTimeout(holdT), !0);
 document.addEventListener("pointerdown", e => {
-const c = e.target.closest(".pick-grid .card, #boo-grid .card, #res-body .card");
+const c = e.isPrimary && e.target.closest(".pick-grid .card, #boo-grid .card, #res-body .card");
 c && hold(500, () => {
 // result card: close the result and focus that bug (alive or corpse) in the fight box
 if (c.closest("#res-body")) {

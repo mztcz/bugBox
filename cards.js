@@ -55,9 +55,8 @@ infoKids().forEach(k => k.style.visibility = "hidden"), skullWrap.style.display 
 killPhClose = () => { infoKids().forEach(k => k.style.visibility = ""), skullWrap.style.display = "none" };
 opts.onImgTap && opts.onImgTap(div)
 };
-let holdSk = 0;
-skullWrap.onpointerdown = e => { e.stopPropagation(), clearTimeout(holdSk), opts.onHold && (holdSk = setTimeout(() => (closeKill(), opts.onHold()), 500)) };
-skullWrap.onpointerup = skullWrap.onpointercancel = skullWrap.onpointerleave = () => clearTimeout(holdSk);
+skullWrap.onpointerdown = e => { e.stopPropagation(), e.isPrimary && opts.onHold && hold(500, () => (closeKill(), opts.onHold())) };
+skullWrap.onpointerup = skullWrap.onpointercancel = skullWrap.onpointerleave = () => clearTimeout(holdT);
 skullWrap.onclick = e2 => {
 // the release after a hold also clicks: the skull is closed by then
 if (e2.stopPropagation(), killPh !== phEl) return;

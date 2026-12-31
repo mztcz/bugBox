@@ -32,11 +32,9 @@ while (cardQ.length && performance.now() < end) cardQ.shift()();
 cardQ.length && requestAnimationFrame(cardStep)
 }
 function bugCardH(b, w = 54, h = 54, now) {
-const c = document.createElement("canvas"), ctx = hidpi(c, w, h), draw = () => {
-// light spot under the dark species
-if (4 === bugTheme) { const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, "rgba(214,200,170,.55)"), g.addColorStop(1, "rgba(214,200,170,0)"), ctx.fillStyle = g, ctx.fillRect(0, 0, w, h) }
-drawMorphCentered(ctx, b, w, h, PI / 4)
-};
+const c = document.createElement("canvas"), ctx = hidpi(c, w, h), draw = () => drawMorphCentered(ctx, b, w, h, PI / 4);
+// light rectangle under the dark species
+4 === bugTheme && (c.style.background = "#77736a");
 now || 4 !== bugTheme ? draw() : cardQ.push(draw) > 1 || requestAnimationFrame(cardStep);
 return c
 }
