@@ -41,7 +41,7 @@ $("info-rules").innerHTML =
      <p><b class="c-hdr">GROUND</b><br>
       Leaves, moss, fern, clover, petals, paper, pine needles, feathers and down can be walked over: speed &times;<b>${COVER[0]}</b>, and a bug standing in them is seen only from <b>${pc(COVER[1])}</b> of the usual distance (never less than just outside biting reach). Puddles, sand, cobwebs and rubber bands slow to &times;<b>${PUDDLE[0]}</b> and do not hide. All other obstacles are solid.</p>
      <p><b class="c-hdr">SHRINKING BOX</b><br>
-      After <b>${SHRINK[0] / 1e3} s</b> of a fight the box shrinks in ${SHRINK[1]} steps, one every ${SHRINK[2] / 1e3} s, to 1/5 of its longer side (raid and world boss: 2/5).</p>
+      After <b>${SHRINK[0] / 1e3} s</b> of a fight a piston comes up from the bottom in ${SHRINK[1]} steps, one every ${SHRINK[2] / 1e3} s, and pushes bugs and obstacles up. 1/5 of the height stays free (raid and world boss: 2/5). A solid obstacle that would close the way is crushed.</p>
      <p><b class="c-hdr">SCIENCE MODE</b> (Settings)<br>
       Adds a toggle row over the box: <b>VIS ABI NAME HP DMG COL</b> \u2014 vision cones, cooldown readouts, names, HP bars, damage numbers and team colours.</p>`
 }

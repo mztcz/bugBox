@@ -10,14 +10,15 @@ const G = fightGL();
 glCv.style.display = G ? "" : "none";
 // whole canvas (a following zoom view may show beyond the box edge)
 boxCx.save(), boxCx.setTransform(1, 0, 0, 1, 0, 0), boxCx.clearRect(0, 0, boxCv.width, boxCv.height), boxCx.restore();
-if (G) return G.picture(glArena(), boxLW / 2, boxLH / 2, boxLW + 2 * boxCut[0], boxLH + 2 * boxCut[1]);
+if (G) return G.picture(glArena(), boxLW / 2, boxH() / 2, boxLW, boxH());
 if (bgOn && 3 !== bugTheme && drawBg()) return;
-boxCx.fillStyle = "#0a0809", boxCx.fillRect(0, 0, boxLW, boxLH), boxCx.fillStyle = "#120f0a";
+const H = boxH();
+boxCx.fillStyle = "#0a0809", boxCx.fillRect(0, 0, boxLW, H), boxCx.fillStyle = "#120f0a";
 for (let i = 0; i < boxLW; i += 8)
-for (let j = 0; j < boxLH; j += 8)(i + j) % 16 == 0 && boxCx.fillRect(i, j, 2, 2);
-boxCx.strokeStyle = "#2a2a1a", boxCx.lineWidth = 2, boxCx.strokeRect(2, 2, boxLW - 4, boxLH - 4),
+for (let j = 0; j < H; j += 8)(i + j) % 16 == 0 && boxCx.fillRect(i, j, 2, 2);
+boxCx.strokeStyle = "#2a2a1a", boxCx.lineWidth = 2, boxCx.strokeRect(2, 2, boxLW - 4, H - 4),
 boxCx.fillStyle = "rgba(255,220,50,0.06)", boxCx.font = `${min(.09*boxLW,52)}px 'Courier New'`,
-boxCx.textAlign = "center", boxCx.textBaseline = "middle", boxCx.fillText("BUGBOX", boxLW / 2, boxLH / 2)
+boxCx.textAlign = "center", boxCx.textBaseline = "middle", boxCx.fillText("BUGBOX", boxLW / 2, H / 2)
 }
 function simLoop(ts) {
 simFrame = requestAnimationFrame(simLoop);
@@ -39,7 +40,7 @@ function drawFrame() {
 boxFollow(), drawBoxBackdrop();
 sysRender(combatState);
 // small box frame last, so bugs at the edge never cover it
-boxK() < 1 && (boxCx.strokeStyle = combatState ? "#fa4" : "#4cf", boxCx.lineWidth = 2, boxCx.strokeRect(-1, -1, boxLW + 2, boxLH + 2))
+boxK() < 1 && (boxCx.strokeStyle = combatState ? "#fa4" : "#4cf", boxCx.lineWidth = 2, boxCx.strokeRect(-1, -1, boxLW + 2, boxH() + 2))
 }
 function tick(dt, fight) {
 // drop-in: second half of the jump arc, landing sound (also a designed bug during the fight); no AI before the last landing of the teams
