@@ -176,13 +176,27 @@ closeKill(), labPick(b, div, !1)
 }, grid.appendChild(div)
 }), labBar()
 }
+// chances of the child of the two chosen parents [name, %, colour]: share of ODDS_N trial children made by the game's own rules, on a seeded rng (the same pair always shows the same numbers)
+const ODDS_N = 4000;
+function childOdds(a, b) {
+const T = {}, A = {}, add = (o, k) => o[k] = (o[k] || 0) + 100 / ODDS_N, own = [...new Set([...a.abilities, ...b.abilities])];
+labIso({ bid, rng: seedRng(a.id * 7919 + b.id) }, () => { for (let i = 0; i < ODDS_N; i++) { const c = inheritStats(a, b, inhNow()).st, ab = inheritAbilities(c, a, b); add(T, tierOf(statSum(c))), ab.forEach(id => add(A, id)), ab.some(id => !own.includes(id)) && add(A, "new") } });
+return [...Object.keys(T).map(t => ["Tier " + t, T[t], TIER_COL[t] || "#ccc"]),
+...own.sort((x, y) => (A[y] || 0) - (A[x] || 0)).map(id => [`${ABILITIES[id].name} (${[a, b].map((p, i) => hasAbil(p, id) ? "AB"[i] : "").join("")})`, A[id] || 0, "#c8f"]), ["Any new ability", A.new || 0, "#888"]]
+}
+function showOdds() {
+const d = popup("CHILD ODDS");
+d.insertAdjacentHTML("beforeend", `<div style="width:100%;max-width:340px;font-size:1.2rem;line-height:1.7">${childOdds(labSt.pA, labSt.pB).map(([n, v, c]) => `<div style="display:flex;justify-content:space-between;color:${c}"><span>${n}</span><span>${v > 0 && v < 1 ? "&lt;1" : round(v)} %</span></div>`).join("")}</div><button class="bt">Close</button>`);
+d.onclick = () => d.remove()
+}
 function labBar() {
 const bar = $("lab-topbar");
 if (!bar) return;
 const st = labSt;
 if (st.pA && st.pB) {
-bar.innerHTML = `<button class="nav-lab wide">🧬 Breed ${st.pA.name} and ${st.pB.name}</button>`;
-bar.querySelector("button").onclick = e => { e.stopPropagation(), breedNow() }
+bar.innerHTML = `<div style="display:flex;gap:6px"><button class="nav-lab wide" style="min-width:0">🧬 Breed ${st.pA.name} and ${st.pB.name}</button><button class="nav-lab wide" style="width:auto;flex:none">🎲 Odds</button></div>`;
+const [br, od] = bar.querySelectorAll("button");
+br.onclick = e => { e.stopPropagation(), breedNow() }, od.onclick = e => { e.stopPropagation(), showOdds() }
 } else {
 bar.innerHTML = '<button class="prim wide" disabled>Select Parent A and Parent B</button>'
 }
