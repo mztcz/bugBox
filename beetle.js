@@ -10,9 +10,9 @@ const p = ensureMorph(a), q = ensureMorph(b), r = random();
 if (p.kind !== q.kind && r >= .9) return m.kind = rnd(KIND_COMMON.filter(k => k !== p.kind && k !== q.kind)), void(m.col = ri(6));
 ({ kind: m.kind, col: m.col } = r < (p.kind === q.kind ? .5 : .45) ? p : q)
 }
-const KIND_PX = 21.9 / beetleArt.LEN, kindK = m => KIND_PX * (m.size || 1); // px per picture unit; a boss is bigger by morph.size
+const [LEN_LO, LEN_HI] = beetleArt.CON_LEN, KIND_PX = (LEN_LO + (LEN_HI - LEN_LO) * 9 / 19) / beetleArt.LEN, kindK = m => KIND_PX * (m.size || 1); // px per picture unit; a boss is bigger by morph.size
 // stats read back from the body (cards and wiki may draw a morph without a bug)
-const kindLook = m => { const z = m.size || 1, d = s => clamp(round(s), 1, 20); return { sp: m.kind + "." + m.col, st: { con: d(1 + 19 * (m.bodyLength / z - 15.5) / 13.5), str: d(m.mand || 10), arm: d(1 + 19 * (m.bodyWidth / z - 2) / 9), agi: d(1 + 19 * (m.legLen / z - 5) / 9), per: d(1 + 19 * m.headGearSize / 9) } } },
+const kindLook = m => { const z = m.size || 1, d = s => clamp(round(s), 1, 20); return { sp: m.kind + "." + m.col, st: { con: d(1 + 19 * (m.bodyLength / z - LEN_LO) / (LEN_HI - LEN_LO)), str: d(m.mand || 10), arm: d(1 + 19 * (m.bodyWidth / z - 2) / 9), agi: d(1 + 19 * (m.legLen / z - 5) / 9), per: d(1 + 19 * m.headGearSize / 9) } } },
 lookKey = L => [L.sp, ...Object.values(L.st)].join();
 
 // --- poses

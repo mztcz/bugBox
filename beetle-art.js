@@ -1546,7 +1546,7 @@ return y<a?r+(y-a)*Lh:r}
 return{X:X,Y:Y,p:q=>[q[0]*X(q[1]),Y(q[1])]}}const degree=(b,k)=>(b.st[k]-1)/19
 const antR=m=>Math.max(...m.ant.flatMap(e=>e.P||e.A||("g"===e.t?[[57,-99]]:[])).map(q=>Math.hypot(q[0]-m.antP[0],q[1]-m.antP[1])))
 const spanOf=(m,con)=>{const M=mapper(m,{con:con,arm:1})
-return M.Y(m.bot)-M.Y(m.ey-14)},conLen=c=>15.5+13.5*(c-1)/19
+return M.Y(m.bot)-M.Y(m.ey-14)},CON_LEN=[8.75,35.75],conLen=c=>CON_LEN[0]+(CON_LEN[1]-CON_LEN[0])*(c-1)/19
 function values(b,m){
 const[ratio,arm,agi,per,str,depth,open]=SHAPES[SPECIES[b.sp].fam].morph,q=Math.sqrt(ratio),a=degree(b,"str"),g=degree(b,"agi"),base=spanOf(m,q),len=base*conLen(b.st.con)/conLen(10)
 let lo=.1,hi=4
@@ -1789,8 +1789,8 @@ add(U([q[0]+q[2],q[1]]),-3*N)
 add(U([q[0]+q[2],q[1]+q[3]]),-3*N)
 const J=A.jaw,a=J.a+.4*J.open+Math.atan2(A.m.jaw.tx,-A.m.jaw.ty),r=A.m.jaw.r*J.k
 add(U([J.x+Math.sin(a)*r,J.y-Math.cos(a)*r]),3)
-return{w:w,t:t,b:b}},CELL:CELL,LEN:130,STAND:.6,warp:warp,bodySpace:bodySpace})})()
+return{w:w,t:t,b:b}},CELL:CELL,LEN:130,CON_LEN:CON_LEN,STAND:.6,warp:warp,bodySpace:bodySpace})})()
 const{make:make,draw:draw,paint:paint,paintBody:paintBody,pose:pose,extent:extent,CELL:CELL,LEN:LEN,STAND:STAND,crackLevel:crackLevel,cracks:cracks,bakeArena:bakeArena,tile:tile,cv:cv,bodySpace:bodySpace,warp:warp}=BB.art
 return{make:make,draw:draw,paint:paint,paintBody:paintBody,pose:pose,extent:extent,CELL:CELL,LEN:LEN,STAND:STAND,crackLevel:crackLevel,cracks:cracks,bakeArena:bakeArena,tile:tile,cv:cv,
-bodySpace:bodySpace,warp:warp,rng:BB.rng,SHAPES:SHAPES}})()
+bodySpace:bodySpace,warp:warp,rng:BB.rng,SHAPES:SHAPES,CON_LEN:BB.art.CON_LEN}})()
 

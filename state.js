@@ -104,6 +104,8 @@ Object.assign(run, s.run), Object.assign(bosses, s.bosses), Object.values(bosses
 s.set && ([sound.sfx, bgOn, , gait, palette] = s.set, bugTheme = s.set[2]?.[0] ?? 4, rules = RULES[s.set[5]] || rules, inhKey = INHERIT[s.set[6]] ? s.set[6] : "game", sound.sfx.length ? [sound.sfx, sound.mus, sound.mv] = sound.sfx : sound.sfx = sound.sfx ? .8 : 0), s.items && ([inv, armed, boxLv, trophy, medal = 0] = s.items);
 // saves before v76.11: young bugs had full max HP
 bugsOwned.forEach(b => b.juv && (b.curHp = min(b.curHp, maxHpOf(b))));
+// the length always comes from CON (saves keep the length of an older scale)
+[...bugsOwned, ...bugsGone, ...youngAll().map(y => y.bug), ...Object.values(bosses)].forEach(b => ensureMorph(b).bodyLength = statMorph(b).bodyLength * (b.morph.size || 1));
 s.run.hallRun || hallLoad();
 const F = s.fight;
 F && (fxEnd(), enemyTier = F.T, F.d || achieve("abandon"), F.f.forEach(f => { const b = ownedById(f.b.id); b && !f.dead && (b.curHp = max(1, round(f.curHp))) }), buryDead(F.f.filter(f => f.dead)), dev && growUp())

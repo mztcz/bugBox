@@ -26,10 +26,10 @@ molar: [.9, [[.3, -.2], [.3, -.55], [.05, -.7]], (u, w) => .7 * w * (1 - .3 * u)
 const capLabels = keys => Object.fromEntries(keys.map(k => [k, k[0].toUpperCase() + k.slice(1)]));
 const MAND_KEYS = Object.keys(MAND), MAND_LABEL = capLabels(MAND_KEYS);
 const MORPH_FREE = { bodySegments: [1, 3], segmentGradient: [1, 5] };
-const MORPH_STAT = { bodyLength: [16, 29], bodyWidth: [2, 11], headSize: [2, 6], legLen: [5, 14], headGearSize: [0, 9] };
+const MORPH_STAT = { bodyLength: [9, 36], bodyWidth: [2, 11], headSize: [2, 6], legLen: [5, 14], headGearSize: [0, 9] };
 const MORPH_RANGE = { ...MORPH_FREE, ...MORPH_STAT };
 function statMorph(s) {
-return { bodyLength: statLin(s, "con", 15.5, 29), bodyWidth: statLin(s, "arm", 2, 11), headSize: 2 + floor((s.per - 1) / 4), mand: s.str, legLen: statLin(s, "agi", 5, 14), headGearSize: floor((s.per - 1) / 2) }
+return { bodyLength: statLin(s, "con", ...beetleArt.CON_LEN), bodyWidth: statLin(s, "arm", 2, 11), headSize: 2 + floor((s.per - 1) / 4), mand: s.str, legLen: statLin(s, "agi", 5, 14), headGearSize: floor((s.per - 1) / 2) }
 }
 function randomMorph() {
 const m = {};
