@@ -72,6 +72,14 @@ b.g = (b.g || 0) + 4 * (1 - Math.exp(-f / 4)) * dt, b.amp = q > .01 ? [r / q, l 
 // bite: the feet stand, the body leans back and the jaws open (0.45 s), then it snaps forward, bites and returns. [shift back in picture units, jaws −0.4 shut … 1 open]
 const BITE = .95, HIT = .53;
 const biteAt = b => b <= 0 || b >= BITE ? [0, 0] : b < .45 ? [12 * ease(b / .45), ease(b / .45)] : b < HIT ? [12 - 30 * ((b - .45) / .08) ** 2, 1 - 1.4 * max(0, (b - .48) / .05)] : b < .62 ? [-18, -.4] : [-18 * (1 - ease((b - .62) / (BITE - .62))), -.4 * (1 - ease((b - .62) / (BITE - .62)))];
+// hit: the body jerks away from the bite (0.06 s) and slowly returns (0.6 s) while the feet stand. a = side of the attacker, n = shift in picture units
+const knock = (b, a, n) => { b.kn = { a, n, t: 0 } };
+function recoil(b, dt) {
+const k = b.kn;
+if (!k || (k.t += dt) > .66) return b.kn = null, { x: b.x, y: b.y };
+const q = -k.n * (k.t < .06 ? k.t / .06 : 1 - ease((k.t - .06) / .6)), x = cos(k.a) * q, y = sin(k.a) * q, c = cos(b.a), i = sin(b.a);
+return { x: b.x + x * PX, y: b.y + y * PX, hold: [-x * c - y * i, x * i - y * c] }
+}
 const draw = (w, x, y, z, W = world) => R.draw({ w, h: H, dpr, x, y, z, W, H: W });
 const cls = w => (g.setTransform(dpr, 0, 0, dpr, 0, 0), g.clearRect(0, 0, w, H));
 const sliders = f => STAT.map(k => slider(LABEL[k], 1, 20, st[k], v => { st[k] = v, later(f, 60) }));
@@ -83,7 +91,7 @@ H = 300;
 let P = null, foe = null, mine = true, walk = false, hp = 1, dead = 0, hit = 0, bite = 0, zoom = 5, tier = 1;
 const me = { x: 210, y: 210, a: T / 4, to: T / 4 }, at = { a: 0, t: 9, f: null };
 const load = () => prep([{ sp: "jaw.1", st: { con: 8, str: 12, arm: 8, agi: 10, per: 8 } }].filter(() => !foe).concat({ sp: kind + "." + col, st: { ...st } }), q => { foe ? (P && R.free(P), P = q) : foe = q });
-const team = () => mine ? BLUE : RED, strike = (a, crit, miss) => dead || Object.assign(at, { a, t: 0, f() { const y = me.y - 13; if (miss) return pop(me, y, "0", team()); const d = crit ? 15 : 10; hp = max(.02, hp - d / 100), hit = 1, puff(me.x + cos(a) * 5, me.y + sin(a) * 5, crit ? 12 : 6, "#c9b95a", 18, .5), pop(me, y, "-" + d + (crit ? "!" : ""), team(), crit), slide.lastChild.textContent = round(hp * 100), slide.children[1].value = hp * 100 } });
+const team = () => mine ? BLUE : RED, strike = (a, crit, miss) => dead || Object.assign(at, { a, t: 0, f() { const y = me.y - 13; if (miss) return pop(me, y, "0", team()); const d = crit ? 15 : 10; hp = max(.02, hp - d / 100), hit = 1, knock(me, a, crit ? 30 : 20), puff(me.x + cos(a) * 5, me.y + sin(a) * 5, crit ? 12 : 6, "#c9b95a", 18, .5), pop(me, y, "-" + d + (crit ? "!" : ""), team(), crit), slide.lastChild.textContent = round(hp * 100), slide.children[1].value = hp * 100 } });
 const cols = row(), pick = el("select", { onchange: e => { kind = e.target.value, load() } }, ...KEYS.map(k => el("option", { value: k, textContent: beetleArt.SHAPES[k].name + ("rare" === k ? " (bosses only)" : ""), selected: k === kind }))), paintCols = () => cols.replaceChildren(...[0, 1, 2, 3, 4, 5].map(i => btn("Colour " + (i + 1), () => { col = i, paintCols(), load() }, i === col)));
 pick.setAttribute("aria-label", "Species"), paintCols();
 const go = d => { kind = KEYS[(KEYS.indexOf(kind) + d + KEYS.length) % KEYS.length], pick.value = kind, load() }, slide = slider("HP %", 1, 100, 100, v => { hp = v / 100 });
@@ -102,7 +110,7 @@ if (at.t < 1.5 && foe) {
 const o = at.t, a = at.a, q = a - me.a, d = (Math.abs(sin(q)) * (A.M.Y(A.m.bot) - A.M.Y(A.m.ey - 14)) / 2 + Math.abs(cos(q)) * A.m.half * A.v.arm) * A.N * s + 15 + 12 * (1 - ease(min(1, o / .3))), [fp, fj] = biteAt(o - .35);
 at.t += dt, o < .35 + HIT && at.t >= .35 + HIT && at.f(), R.bug(foe, { x: me.x + cos(a) * d, y: me.y + sin(a) * d, a: a - T / 4, s, t, pull: fp, jaw: fj, gait: o * 3, walk: max(0, 1 - o / .3), al: min(1, o * 5, (1.5 - o) * 5) })
 }
-R.bug(P, { x: me.x, y: me.y, a: me.a, s, t: dead ? 0 : t, pull, jaw, gait: me.g, amp: me.amp, walk: dead ? 0 : me.k, crack: dead ? 3 : beetleArt.crackLevel(hp), hit: hit * .6, back: u > .5, curl: dead ? .75 * u : 0, fx: dead ? max(.12, Math.abs(cos(u * Math.PI))) : 1, lift: dead ? sin(u * Math.PI) * .25 : 0 });
+R.bug(P, { ...recoil(me, dt), a: me.a, s, t: dead ? 0 : t, pull, jaw, gait: me.g, amp: me.amp, walk: dead ? 0 : me.k, crack: dead ? 3 : beetleArt.crackLevel(hp), hit: hit * .6, back: u > .5, curl: dead ? .75 * u : 0, fx: dead ? max(.12, Math.abs(cos(u * Math.PI))) : 1, lift: dead ? sin(u * Math.PI) * .25 : 0 });
 draw(w, cx, cy, zoom), dead || bar(sx(me.x), max(6, sy(me.y) - 19 * zoom - 8), hp, team()), marks(dt, sx, sy, zoom)
 }
 },

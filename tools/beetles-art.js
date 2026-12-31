@@ -1677,7 +1677,7 @@ l.shin.tip=Math.max(tip,l.shin.pre+l.shin.len)})
 if(A.leg){const l=A.leg,q=l.q,R=l.R,hx=(l.G.p[0]-R[0])*q,hy=(l.G.p[1]-R[1])*q,[tx,ty]=scan(CELL.leg,(x,y)=>Math.hypot(x-hx,y-hy)),dx=tx-hx,dy=ty-hy,d=dx*dx+dy*dy||1
 l.tip=[dx/q,dy/q]
 l.fall=[(hx*dx+hy*dy)/d,-(R[2]-R[0])*q*dx/d,-(R[3]-R[1])*q*dy/d]}}const AIR=[1,0,0]
-function pose(A,p,quad){const{N:N,v:v}=A,pull=p.pull||0,F=A.U,U=q=>{const z=F(q)
+function pose(A,p,quad){const{N:N,v:v}=A,pull=p.pull||0,[holdX,holdY]=p.hold||[0,0],F=A.U,U=q=>{const z=F(q)
 z[1]+=pull
 return z},c=p.curl??(p.back?.75:0),wide=[A.box[2]*N,A.box[3]*N],o=U([A.box[0],A.box[1]]),t=p.t||0
 const body=(r,kind)=>quad([r[0],r[1],A.box[2]*A.bq,A.box[3]*A.bq],o[0],o[1],wide[0],0,0,wide[1],kind)
@@ -1691,8 +1691,8 @@ if(null!=p.gait&&p.walk)h=Math.sin(Math.PI*Math.max(0,turn(i,s)-.6)/.4)*p.walk
 return Math.max(h,Math.min(1,8*(p.lift||0)))}
 const legs=()=>{for(const s of[1,-1]){A.legs.forEach((l,i)=>{const h=U(l.P),q=U([l.P[2],l.P[3]]),f=F([l.P[4],l.P[5]]),sw=phase(l.i,s),low=1-air(l.i,s)
 let kx=q[0],ky=q[1]+.55*sw,fx=f[0],fy=f[1]+sw
-if(pull||sw){
-const g=F([l.P[2],l.P[3]]),e=l.shin,L=Math.hypot(f[0]-g[0],f[1]-g[1]),T=L*(e.tip-e.pre)/e.len,X=g[0]+(f[0]-g[0])*T/L,Y=g[1]+(f[1]-g[1])*T/L+sw,d=Math.hypot(X-kx,Y-ky),dx=(X-kx)/d,dy=(Y-ky)/d
+if(pull||sw||p.hold){
+const g=F([l.P[2],l.P[3]]),e=l.shin,L=Math.hypot(f[0]-g[0],f[1]-g[1]),T=L*(e.tip-e.pre)/e.len,X=g[0]+(f[0]-g[0])*T/L+s*holdX,Y=g[1]+(f[1]-g[1])*T/L+sw+holdY,d=Math.hypot(X-kx,Y-ky),dx=(X-kx)/d,dy=(Y-ky)/d
 kx=X-dx*T
 ky=Y-dy*T
 fx=kx+dx*L
@@ -1705,7 +1705,7 @@ const e=l.shin,u=low/(e.tip-e.pre)
 strip(CELL.shin(i),e,kx,ky,fx,fy,[1+e.pre*u,-e.w*u,0])
 strip(CELL.thigh(i),l.thigh,h[0],h[1],kx,ky,AIR)})
 if(A.leg){
-const l=A.leg,a=U([l.x,l.y]),R=l.R,g=F([l.x,l.y]),rx=l.tip[0]*N*v.agi,ry=l.tip[1]*N*v.agi,fx=g[0]+rx-a[0],fy=g[1]+ry+phase(l.i,s)-a[1],z=N*v.agi*(1+Math.hypot(fx,fy)/Math.hypot(rx,ry))/2*(1-.35*c),q=Math.atan2(fy,fx)-Math.atan2(ry,rx)-.5*c*Math.sign(R[1]+R[3])*-1,C=Math.cos(q),X=Math.sin(q),low=1-air(l.i,s),dx=(R[0]-l.G.p[0])*z,dy=(R[1]-l.G.p[1])*z,w=(R[2]-R[0])*z,h=(R[3]-R[1])*z
+const l=A.leg,a=U([l.x,l.y]),R=l.R,g=F([l.x,l.y]),rx=l.tip[0]*N*v.agi,ry=l.tip[1]*N*v.agi,fx=g[0]+rx+s*holdX-a[0],fy=g[1]+ry+phase(l.i,s)+holdY-a[1],z=N*v.agi*(1+Math.hypot(fx,fy)/Math.hypot(rx,ry))/2*(1-.35*c),q=Math.atan2(fy,fx)-Math.atan2(ry,rx)-.5*c*Math.sign(R[1]+R[3])*-1,C=Math.cos(q),X=Math.sin(q),low=1-air(l.i,s),dx=(R[0]-l.G.p[0])*z,dy=(R[1]-l.G.p[1])*z,w=(R[2]-R[0])*z,h=(R[3]-R[1])*z
 quad([CELL.leg[0],CELL.leg[1],(R[2]-R[0])*l.q,(R[3]-R[1])*l.q],s*(a[0]+dx*C-dy*X),a[1]+dx*X+dy*C,s*w*C,w*X,s*-h*X,h*C,"",[1+l.fall[0]*low,l.fall[1]*low,l.fall[2]*low])}}}
 if(p.back){body(CELL.belly,"belly")
 legs()
