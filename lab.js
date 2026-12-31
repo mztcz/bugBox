@@ -377,7 +377,7 @@ g.font = F(7), g.fillStyle = MUC[mu[k]] || "#888", g.fillText(SN[i], sx + 3, yy 
 g.fillStyle = hi ? "#4f8" : lo ? "#e44" : "#ccc", g.textAlign = "right", g.fillText(v, sx + CW - 3, yy + 6), g.textAlign = "left"
 });
 g.font = F(7), g.fillStyle = "#c8f", ab.forEach((id, i) => g.fillText(ABILITIES[id].name, x + 3 + i % n * (w - 6) / n, y + h - 3 - 9 * (rows - 1 - floor(i / n)), (w - 6) / n - 2));
-o.out && (g.strokeStyle = "#811", g.lineWidth = 2, g.beginPath(), g.moveTo(x + 4, y + 4), g.lineTo(x + w - 4, y + h - 4), g.moveTo(x + w - 4, y + 4), g.lineTo(x + 4, y + h - 4), g.stroke())
+o.out && (g.strokeStyle = "#811", g.lineWidth = 2, g.beginPath(), g.moveTo(x + 4, y + 4), g.lineTo(x + w - 4, y + h - 4), g.moveTo(x + w - 4, y + 4), g.lineTo(x + 4, y + h - 4), g.stroke(), ["sold", "given up"].includes(b.end) && (g.font = F(8), g.fillStyle = "#fd4", g.textAlign = "center", g.fillText(b.end, x + w / 2, y + 20), g.textAlign = "left"))
 }
 // ---- layout per view: items {b, r, x, y, h, out} in world units ----
 // column g = generation g (Tree, Lines); a bug with a kid of generation n > its own + 1 gets a copy in column n − 1,

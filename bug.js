@@ -6,7 +6,11 @@ const TIER_COL = ["", "#cc7722", "#cccc22", "#00ff66", "#22dddd", "#aa44ff"];
 const statSum = o => SK.reduce((s, k) => s + o[k], 0);
 const STAT_SUM_MAX = 60, STAT_LIM = [3, 5, 7, 10, 13, 15];
 const tierOf = s => min(5, floor(s / 10)), bossSum = T => T > 4 ? STAT_SUM_MAX : 10 * T + 9,
-tierRate = T => 2 ** (T + 1), bugValue = s => tierRate(tierOf(s)) * s,
+tierRate = T => 2 ** (T + 1),
+// economy: FEE = base amount of a tier (entry fees, prizes, prices, food); a bug with stat sum s at the share tierPos of its tier costs bugCost, sells for a quarter, eats for foodCost
+FEE = [10, 25, 60, 140, 320, 700], tierMin = T => T ? 10 * T : SK.length, tierSum = (T, k) => round(tierMin(T) + k * (bossSum(T) - tierMin(T))),
+tierPos = s => { const T = tierOf(s); return (s - tierMin(T)) / (bossSum(T) - tierMin(T)) },
+bugCost = b => { const s = statSum(b); return round(FEE[tierOf(s)] * (1.7 + 1.5 * tierPos(s))) }, sellCost = b => max(1, round(bugCost(b) / 4)), foodCost = b => round(FEE[tierOf(statSum(b))] / 10),
 starsOf = s => s >= STAT_SUM_MAX ? 5 : s < 10 ? 0 : max(0, s % 10 - 5), ROLES = [["Bulwark", "Ripper", "Shellback", "Runner", "Scout"], ["Tough", "Strong", "Armored", "Swift", "Recon"], ["Eggshell", "Weakling", "Ladybug", "Slug", "Mole"], ["Soft", "Weak", "Fragile", "Slow", "Blind"]],
 roleOf = o => { const i = shuf(SK.map((_, j) => j)).sort((a, b) => o[SK[b]] - o[SK[a]]), v = i.map(j => o[SK[j]]), R = (g, j) => ROLES[g][i[j]], T = tierOf(statSum(o)), h = T > 2 ? 3 : 2, l = max(2, T + 1), n = SK.length - 1;
 return v[1] >= v[2] + h ? R(1, 1) + " " + R(0, 0) : v[0] >= v[1] + h ? R(0, 0) : v[n - 1] <= v[n - 2] - l ? R(3, n - 1) + " " + R(2, n) : v[n] <= v[n - 1] - l ? R(2, n) : "Brawler" };
@@ -53,6 +57,8 @@ fights: 0,
 };
 return b.abilities ||= rollAbilities(b, [], new Set), b.curHp ??= maxHpOf(b), b.role = roleOf(b), syncMorph(b), b
 }
+// share of max HP of a bug with stat sum below 10 (without running fight items)
+const smallK = b => min(1, (statSum(b) - (b.fx?.on ? b.fx.d + b.fx.a : 0)) / 10) ** 2;
 // a young bug (juv) has half max HP
-function maxHpOf(b) { return round(statLin(b, "con", ...rules.hp) * (hasAbil(b, "resilient") ? 1.2 : 1) * (b.hpMul || 1) * (b.juv ? .5 : 1)) }
+function maxHpOf(b) { return round(statLin(b, "con", ...rules.hp) * smallK(b) * (hasAbil(b, "resilient") ? 1.2 : 1) * (b.hpMul || 1) * (b.juv ? .5 : 1)) }
 function hpFrac(b) { return clamp(b.curHp / maxHpOf(b), 0, 1) }

@@ -42,7 +42,7 @@ Storage.prototype.setItem = Storage.prototype.removeItem = () => {};
 <script src="../render.js"></script>
 <script>
 // game environment of the tool: Dev Lab, no saving, no screen switching, room for every bug
-dev = 1, boxLv = 3, saveGame = () => 0, showScreen = () => 0, $("bt-unmate").onclick = unmateAll;
+dev = 1, saveGame = () => 0, showScreen = () => 0, $("bt-unmate").onclick = unmateAll;
 // Breed and Tree use the game's breeding method inhKey (state.js default); 6 T1 start bugs (the Tree works live on bugsOwned like in the game)
 bugsOwned = Array.from({ length: 6 }, () => makeBug(genStats(1)));
 openLab(), labTab("tree")
