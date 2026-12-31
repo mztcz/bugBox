@@ -297,21 +297,8 @@ tangentA = toT + strafeSign * (HALF_PI - (gap > fr ? .2 : 0));
 cb.aimLock = 0, cb.mvA = tangentA, cb.mvSpd = spd, airT = 1, (cb.flankA -= spd * dtS / minD) > 0 || flankEnd(cb);
 } else if (cb.flankA > 0 && flankEnd(cb), minD > attackReach) cb.mvA = p.dir, cb.mvSpd = moveSpd;
 }
-if (hasAbil(b, "tank")) {
-const stepT = moveSpd * dtS;
-if (minD <= attackReach && !cb.mvSpd) cb.mvA = p.dir, cb.mvSpd = moveSpd * facing(p, toT);
-ents.forEach(oe => {
-if (oe === e) return;
-const ocb = C.combat.get(oe); if (ocb.dead) return;
-const ob = C.bug.get(oe); if (hasAbil(ob, "tank")) return;
-const op = C.pos.get(oe);
-let dx = op.x - p.x, dy = op.y - p.y, d = hypot(dx, dy);
-if (d >= bugRadius(b) + bugRadius(ob) + 2) return;
-if (d < 0.001) { dx = cos(p.dir); dy = sin(p.dir); d = 1 }
-ocb.imX += dx / d * stepT, ocb.imY += dy / d * stepT;
-C.team.get(oe).team !== tm.team && (ocb.shoveMs = fightMs);
-});
-}
+// Tank walks on while it bites; the push itself is in resolveBodies
+if (hasAbil(b, "tank") && minD <= attackReach && !cb.mvSpd) cb.mvA = p.dir, cb.mvSpd = moveSpd * facing(p, toT);
 if (minD <= attackReach && facingOK && abilReady(e, "jump") && !airT) {
 const tm2 = ensureMorph(tb), L = tm2.bodyLength + tm2.headSize;
 cb.flyT = 1, cb.flyDx = tp.x + cos(toT) * L - p.x, cb.flyDy = tp.y + sin(toT) * L - p.y, cb.flySp = PI * (5 / 6 + random() / 3), cb.flyE = target, cb.airT = cb.airMs = ABILITIES.jump.dur, airT = 1;

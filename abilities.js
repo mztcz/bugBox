@@ -20,7 +20,7 @@ const ABILITIES = {};
 ["v360", "360", "per", 0, 0, `Passive. Notices anything beside or behind it within a quarter of its sight range.`],
 ["braced", "Braced", "arm", 0, 0, `Passive. Immune to Knock Out and Kick Back stun; Kick Back shoves it half as far and never spins it.`],
 ["focus", "Focus", "per", 0, 0, `Passive. Targets the weakest visible enemy by current HP instead of the closest one.`],
-["tank", "Tank", "str", 0, 0, `Passive. Keeps walking at full speed even while biting and shoves any bug without Tank that touches it out of its path. Only the glass stops it. An enemy it is shoving misses 15% of its bites.`],
+["tank", "Tank", "str", 0, 0, `Passive. Keeps walking even while biting and counts as twice as heavy (CON + STR + ARM) when bugs push each other, so it can push bugs up to 4 times its weight. Pushing slows it down: to 1/3 of its speed against a bug of the same weight, more against heavier ones. An enemy it is pushing misses 15% of its bites.`],
 ["zoom", "Zoom", "agi", 0, 0, `Passive. Walks and turns 1.6x as fast, Dash included.`],
 ["flee", "Flee", "per", 0, 0, `Once per fight, below 25% HP, turns away and runs for 2.5-7s (shorter with higher PER) before hunting again. While it runs, enemies target it only when they see no other enemy. Bitten while stuck, it fights back instead. Plays dead first if it can.`],
 ["resilient", "Resilient", "con", 0, 0, `Passive. 20% more max HP than its CON alone gives.`],

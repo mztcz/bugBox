@@ -182,7 +182,8 @@ b = C.bug.get(e),
 p = C.pos.get(e),
 cb = C.combat.get(e);
 if (cb && cb.dead) return;
-const m = bugRadius(b), slow = min(corpses.length ? slowOf(e, p) : 1, cb?.airT > 0 ? 1 : softAt(0, p.x, p.y, m));
+const m = bugRadius(b), slow = min(corpses.length ? slowOf(e, p) : 1, cb?.airT > 0 ? 1 : softAt(0, p.x, p.y, m)) * (t.pushT > 0 && !(cb?.airT > 0) ? t.pushK : 1);
+t.pushT -= 1e3 * dtS;
 if (cb && aiAct(t)) {
 let moved = 0;
 if (cb.mvSpd) {
@@ -242,6 +243,18 @@ const RESOLVE_MAX = 60;
 const SEP_FIGHT_MULT = 4;
 const UNSTICK_ACC = 90;
 const STUCK_GIVE_UP = 2000;
+const PUSH_HOLD = 100; // ms the slower walk lasts after a contact
+// weight in a collision; Tank counts twice
+const massOf = b => (b.con + b.str + b.arm) * (hasAbil(b, "tank") ? 2 : 1);
+// moves e by x, y; returns the way [px] the glass took from it
+function shoveBy(e, x, y) { const p = C.pos.get(e), x0 = p.x += x, y0 = p.y += y; return clampToBox(e), hypot(p.x - x0, p.y - y0) }
+// e walks into o (direction x, y): its speed drops to half of its share k of the weight of both; an enemy a Tank pushes bites worse (shoveMs)
+function pushInto(e, o, x, y, k, moves) {
+const p = C.pos.get(e), v = C.vel.get(e), t = C.walk.get(e), mx = p.x - v.lx, my = p.y - v.ly, cb = C.combat.get(o);
+if (!(mx * x + my * y > hypot(mx, my) / 2)) return;
+t.pushK = t.pushT === PUSH_HOLD ? min(t.pushK, k / 2) : k / 2, t.pushT = PUSH_HOLD;
+cb && moves && hasAbil(C.bug.get(e), "tank") && !hasAbil(C.bug.get(o), "tank") && C.team.get(e).team !== C.team.get(o).team && (cb.shoveMs = fightMs)
+}
 function resolveBodies(ents, step) {
 for (let i = 0; i < ents.length; i++)
 for (let j = i + 1; j < ents.length; j++) {
@@ -261,8 +274,12 @@ if (ca && cbb && (ca.grabTarget === ents[j] || cbb.grabTarget === ents[i])) cont
 const [ov, nx, ny] = bodyOver(ba, a, bb, c);
 if (ov <= 0) continue;
 const fast = combatState && [ents[i], ents[j]].some(x => aiAct(C.walk.get(x))),
-h = min(ov / 2, step * (fast ? SEP_FIGHT_MULT : 1));
-a.x -= nx * h, a.y -= ny * h, c.x += nx * h, c.y += ny * h
+h = min(ov, 2 * step * (fast ? SEP_FIGHT_MULT : 1)),
+// the lighter bug gives way: equal weights half each, a bug of double weight does not move at all, unless the glass stops the other one
+ka = massOf(ba) / (massOf(ba) + massOf(bb)), sb = clamp(3 * ka - 1, 0, 1);
+pushInto(ents[i], ents[j], nx, ny, ka, sb), pushInto(ents[j], ents[i], -nx, -ny, 1 - ka, 1 - sb);
+const l = h * (1 - sb) + shoveBy(ents[j], nx * h * sb, ny * h * sb), r = shoveBy(ents[i], -nx * l, -ny * l);
+r > 0 && shoveBy(ents[j], nx * r, ny * r)
 }
 }
 function resolveObstacles(ents, dtS) {
