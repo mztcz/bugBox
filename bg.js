@@ -230,15 +230,17 @@ bgC = z < 0 || z > 0 && ri(2), bgS = ri(1e9), bgWait = 1, requestAnimationFrame(
 }
 // cached per pick and box size; right after a pick the plain backdrop shows for one frame (the render runs while the fight box is still empty)
 function drawBg() {
-const key = [bgE, bgC, bgS, boxLW, boxLH, boxB].join();
+// a shrunken fight box shows the middle of the background of the full box
+const [cx, cy] = boxCut, W = boxLW + 2 * cx, H = boxLH + 2 * cy, key = [bgE, bgC, bgS, round(W), round(H), boxB].join();
 if (key !== bgKey) {
 if (bgWait) return 0;
 bgKey = key;
 const dpr = pxRatio() * boxB, g = bgCv.getContext("2d");
-bgCv.width = max(1, round(boxLW * dpr)), bgCv.height = max(1, round(boxLH * dpr)), g.setTransform(dpr, 0, 0, dpr, 0, 0);
-bgDraw(g, bgE, bgC, bgS, boxLW, boxLH);
-g.strokeStyle = "rgba(0,0,0,.45)", g.lineWidth = 2, g.strokeRect(1, 1, boxLW - 2, boxLH - 2)
+bgCv.width = max(1, round(W * dpr)), bgCv.height = max(1, round(H * dpr)), g.setTransform(dpr, 0, 0, dpr, 0, 0);
+bgDraw(g, bgE, bgC, bgS, W, H);
+g.strokeStyle = "rgba(0,0,0,.45)", g.lineWidth = 2, g.strokeRect(1, 1, W - 2, H - 2)
 }
-return boxCx.drawImage(bgCv, 0, 0, boxLW, boxLH), 1
+const sx = bgCv.width / W, sy = bgCv.height / H;
+return boxCx.drawImage(bgCv, cx * sx, cy * sy, boxLW * sx, boxLH * sy, 0, 0, boxLW, boxLH), 1
 }
 bgPick();

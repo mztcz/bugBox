@@ -83,11 +83,30 @@ boxLH = 300, boxB = 1, boxZ = 1, boxV = .97, camX = 0, camY = 0; // boxB = scale
 const BOX_AREA = 26e4, BOX_RATIO_MIN = .5, BOX_RATIO_MAX = 2;
 // Fight box area = (tierMax + 1) / 4 of the full box (T0 only 1/4, T3 open = full)
 // peaceful box: Box Expansion level, at least 1 / 2 after a T0 / T1 boss win
+// fight box shrinks: from SHRINK[0] ms on, SHRINK[1] steps, a new one every SHRINK[2] ms, each moves for SHRINK[3] ms; the longer side ends at 1/5 (RB, WB 2/5); boxCut = px cut off so far on each side [x, y]
+const SHRINK = [6e4, 4, 19e3, 4e3];
+let boxCut = [0, 0];
+const shrinkAt = ms => { const k = floor((ms - SHRINK[0]) / SHRINK[2]); return ms < SHRINK[0] ? 0 : min(1, (k + min(1, (ms - SHRINK[0] - k * SHRINK[2]) / SHRINK[3])) / SHRINK[1]) };
+// seconds to the next step (HUD), 0 = none within 15 s
+const shrinkIn = () => { const k = max(0, ceil((fightMs - SHRINK[0]) / SHRINK[2])), s = (SHRINK[0] + k * SHRINK[2] - fightMs) / 1e3; return k < SHRINK[1] && s <= 15 && !fightDone ? ceil(s) : 0 };
+function sysShrink(dt) {
+const f = shrinkAt(fightMs), d0 = f - shrinkAt(fightMs - dt);
+if (d0 <= 0) return;
+f - d0 === floor((f - d0) * SHRINK[1]) / SHRINK[1] && (toast("The box is shrinking"), shake());
+// both walls of the longer side come in: the box loses 2c, everything in it moves by −c, so it stays where it was on the screen
+const y = boxLH + 2 * boxCut[1] > boxLW + 2 * boxCut[0], c = d0 * (["rb", "wb"].includes(fightMode) ? .3 : .4) * (y ? boxLH + 2 * boxCut[1] : boxLW + 2 * boxCut[0]), k = y ? "y" : "x", K = y ? "Y" : "X";
+y ? (boxLH -= 2 * c, camY -= c) : (boxLW -= 2 * c, camX -= c), boxCut[+y] += c, boxW0 = boxLW, boxH0 = boxLH;
+const L = y ? boxLH : boxLW, mv = (o, ...ks) => o && ks.forEach(q => o[q] != null && (o[q] -= c));
+ecsQuery("pos").forEach(e => {
+const p = C.pos.get(e), m = min(L / 2, C.bug.has(e) ? bugRadius(C.bug.get(e)) : C.obstacle.get(e)?.r || 4);
+p[k] = clamp(p[k] - c, m, L - m), mv(C.vel.get(e), "l" + k), mv(C.walk.get(e), "_p" + k, "seek" + K, "last" + K), mv(C.combat.get(e), "mem" + K, "call" + K, "callDone" + K, "go" + K, "flee" + K)
+})
+}
 const boxK = () => Math.sqrt((combatState ? min(tierMax + 1, 4) : max(boxLv, min(tierMax, 2)) + 1) / 4);
 function resizeBoxCV() {
 const dpr = pxRatio(), k = boxK(), rect = boxCv.getBoundingClientRect(), W = rect.width || 360, H = rect.height || 300,
-keep = ecsQuery("combat").length, ar = clamp(W / H, BOX_RATIO_MIN, BOX_RATIO_MAX), FW = keep ? boxLW / k : Math.sqrt(BOX_AREA * ar), FH = keep ? boxLH / k : BOX_AREA / FW;
-boxB = min(W / FW, H / FH), boxLW = k * FW, boxLH = k * FH, boxCv.width = floor(W * dpr), boxCv.height = floor(H * dpr), boxView(boxV / k, boxLW / 2, boxLH / 2)
+keep = ecsQuery("combat").length, ar = clamp(W / H, BOX_RATIO_MIN, BOX_RATIO_MAX), [cx, cy] = boxCut, FW = keep ? (boxLW + 2 * cx) / k : Math.sqrt(BOX_AREA * ar), FH = keep ? (boxLH + 2 * cy) / k : BOX_AREA / FW;
+boxB = min(W / FW, H / FH), boxLW = k * FW - 2 * cx, boxLH = k * FH - 2 * cy, boxCv.width = floor(W * dpr), boxCv.height = floor(H * dpr), boxView(boxV / k, boxLW / 2, boxLH / 2)
 }
 // view zoom z around the world point cx cy (kept inside the box unless free; a box smaller than the view stays centred); pinch (input.js), the zoom slider and boxFollow
 function boxView(z, cx, cy, free) {
@@ -192,6 +211,7 @@ c.dropT = at, c.legT = at + DROP_LEG[0] + intMs(e) + DROP_LEG[1], c.decoy || set
 }
 function spawnBox() {
 combatState && (savedWorld ||= worldSnap());
+boxLW += 2 * boxCut[0], boxLH += 2 * boxCut[1], boxCut = [0, 0];
 resizeBoxCV(), rescaleBox();
 if (combatState) {
 ecsClear(), inspected = null;

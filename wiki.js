@@ -31,6 +31,8 @@ $("info-rules").innerHTML =
       Every bite, in a fight or a love bite, loses ${armK ? `a share of its damage by the ARM of the target, a smaller one the stronger the bite is: a bite of 15 loses <b>${[1, 20].map(a => `${pc(1 - armorCut({ arm: a }, 15) / 15)} at ARM ${a}`).join("</b> to <b>")}</b>` : `<b>${arm[0]} at ARM 1</b> to <b>${arm[1]} at ARM 20</b> of the target`}, but keeps at least <b>${pc(1 - armMax)}</b> of its value. Armor comes after STR factor, variance, flank and strongBite, and before Chitin (&times;0.85), Thick Shell (&times;0.8) and Last Stand (&times;0.6). Chitin Polish gives <b>+1 ARM</b> for the next fight.</p>
      <p><b class="c-hdr">FLANK ZONES</b> (angle between the incoming hit and where the target faces \u2014 each zone spans 120&deg;)<br>
       &bull; <b>Front</b> 0&ndash;60&deg; &rarr; <b class="c-money">&times;1</b> &nbsp; &bull; <b>Side</b> 60&ndash;120&deg; &rarr; <b class="c-money">&times;1.5</b> &nbsp; &bull; <b>Rear</b> 120&ndash;180&deg; &rarr; <b class="c-money">&times;2</b></p>
+     <p><b class="c-hdr">SHRINKING BOX</b><br>
+      After <b>${SHRINK[0] / 1e3} s</b> of a fight the box shrinks in ${SHRINK[1]} steps, one every ${SHRINK[2] / 1e3} s, to 1/5 of its longer side (raid and world boss: 2/5).</p>
      <p><b class="c-hdr">SCIENCE MODE</b> (Settings)<br>
       Adds a toggle row over the box: <b>VIS ABI NAME HP ZONE BITE DMG COL</b> \u2014 vision cones, cooldown readouts, names, HP bars, flank sectors, wind-up bars, damage numbers and flat team colours.</p>`
 }

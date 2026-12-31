@@ -38,6 +38,7 @@ function tick(dt, fight) {
 const pre = fight && fightMs < 0;
 fight && !fightDone && (fightMs += dt, ecsQuery("combat").forEach(e => { const c = C.combat.get(e); pre && (c.airMs = 2 * dropMs(), c.airT = clamp(c.dropT - fightMs, 0, dropMs())), c.dropT <= fightMs && c.dropT > fightMs - dt && SFX.land() }));
 if (pre) return;
+fight && !fightDone && sysShrink(dt);
 const dtS = dt / 1e3,
 all = ecsQuery("bug", "pos", "vel", "walk");
 all.forEach(e => {

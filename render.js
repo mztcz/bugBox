@@ -164,6 +164,8 @@ const [a0, a1, h0, h1] = inCombat ? teamAlive(ents) : [];
 if (inCombat && scienceOn) { boxCx.save(), boxCx.fillStyle = "#fff", boxCx.font = "9px 'Courier New'", boxCx.textAlign = "center", boxCx.textBaseline = "top";
 const y = boxOY > 24 ? -24 : 4; // above the box when there is room
 boxCx.fillText(`${a0} (${h0}%) : ${a1} (${h1}%)`, boxLW / 2, y), boxCx.fillText(fmtT(max(0, fightMs)), boxLW / 2, y + 11), boxCx.restore() }
+const si = inCombat && shrinkIn();
+si && drawLabel(`Box shrinks in ${si} s`, boxLW / 2, boxLH - 6, "#fd4", 9);
 const infoEl = $("box-info");
 if (inspected) { infoEl.innerHTML = inspectLine(inspected); return }
 if (!inCombat) return void(infoEl.textContent = `${bugsOwned.length} bug${1!==bugsOwned.length?"s":""} \u2014 select a bug to inspect`);
