@@ -1,7 +1,7 @@
 const INTERACT_CHANCE = .10;
 // young = egg, larva, pupa or cocoon in the peaceful box (ECS or savedWorld during a fight)
 const youngAll = () => [...ecsQuery("young").map(e => C.young.get(e)), ...savedWorld?.young || []],
-boxFull = () => bugsOwned.length + youngAll().length >= 25 * (boxLv + 1);
+boxFull = () => !dev && boxN() + shopCart.length >= boxCap;
 const MATE_HOLD_MIN = 3000, MATE_HOLD_MAX = 7000, MATE_TURN_MAX = 8000;
 const LOVE_BITE_REACH = 2.5, LOVE_BITE_CONE = 1;
 const mateOdds = () => bugsOwned.length <= 3 ? 1 : bugsOwned.length <= 10 ? .5 : .25;

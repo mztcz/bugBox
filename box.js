@@ -68,7 +68,7 @@ spawnDmgPop = (p, b, team, amount, crit) => spawnPop(p, b, team, amount ? "-" + 
 // n dust grains of radius r fly from p at v px/s (Species graphics); hue = ground mark of a dead bug (older graphics); t > 1 = later
 const spawnDust = (p, n, v, r, col = "#a08a62", t = 1, hue) => ecsSpawn({ mark: { n, v, r, col, hue, t }, pos: { x: p.x, y: p.y, dir: 0 } });
 function openBox() {
-simLastT = 0, updateMoney(), achOwn(0), showScreen("s-box")
+simLastT = 0, updateMoney(), achOwn(0), showScreen("s-box"), broke() && bugsOwned.length && toast("No money for an entry: open the Booker ⚔")
 }
 function startSimLoop() {
 simLastT = 0, tickDebt = 0, simFrame = requestAnimationFrame(simLoop)
@@ -84,7 +84,7 @@ boxLH = 300, boxB = 1, boxZ = 1, boxV = .97, camX = 0, camY = 0; // boxB = scale
 // Fixed game world (full box area in game px, side ratio follows the window within 1:2..2:1, kept during a fight); the canvas only zooms it (boxS)
 const BOX_AREA = 26e4, BOX_RATIO_MIN = .5, BOX_RATIO_MAX = 2;
 // Fight box area = (tierMax + 1) / 4 of the full box (T0 only 1/4, T3 open = full)
-// peaceful box: Box Expansion level, at least 1 / 2 after a T0 / T1 boss win
+// peaceful box: size step 1 / 2 / 3 from 50 / 75 / 100 places, at least 1 / 2 after a T0 / T1 boss win
 // fight box shrinks: from SHRINK[0] ms on, SHRINK[1] steps, a new one every SHRINK[2] ms, each moves for SHRINK[3] ms; the longer side ends at 1/5 (RB, WB 2/5); boxCut = px cut off so far on each side [x, y]
 const SHRINK = [6e4, 4, 19e3, 4e3];
 let boxCut = [0, 0];
@@ -106,7 +106,7 @@ if (ob && (p[k] - c < ob.r || p[k] - c > L - ob.r)) return ecsKill(e);
 p[k] = clamp(p[k] - c, m, L - m), mv(C.vel.get(e), "l" + k), mv(C.walk.get(e), "_p" + k, "seek" + K, "last" + K), mv(C.combat.get(e), "mem" + K, "call" + K, "callDone" + K, "go" + K, "flee" + K)
 })
 }
-const boxK = () => Math.sqrt((combatState ? min(tierMax + 1, 4) : max(boxLv, min(tierMax, 2)) + 1) / 4);
+const boxK = () => Math.sqrt((combatState ? min(tierMax + 1, 4) : max(floor(boxCap / 25) - 1, min(tierMax, 2)) + 1) / 4);
 function resizeBoxCV() {
 const dpr = pxRatio(), k = boxK(), rect = boxCv.getBoundingClientRect(), W = rect.width || 360, H = rect.height || 300,
 keep = ecsQuery("combat").length, ar = clamp(W / H, BOX_RATIO_MIN, BOX_RATIO_MAX), [cx, cy] = boxCut, FW = keep ? (boxLW + 2 * cx) / k : Math.sqrt(BOX_AREA * ar), FH = keep ? (boxLH + 2 * cy) / k : BOX_AREA / FW;

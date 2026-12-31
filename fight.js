@@ -1,5 +1,6 @@
-const BOSS = { boss: [1.5, 3], rb: [3, 10], wb: [3, 50] }, weekOf = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7).toDateString() };
-// fightFx = item effects of the running fight (bet payout, mir = Mirror Shard, slip payout); decoys = decoy bugs of the player team → bites that hide them
+// boss modes: [size, HP ×, prize ×]
+const BOSS = { boss: [1.5, 3, 11.2], rb: [3, 10, 22.4], wb: [3, 50, 22.4] }, weekOf = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7).toDateString() };
+// fightFx = pay [entry, prize] × FEE and item effects of the running fight (bet payout, mir = Mirror Shard, slip payout); decoys = decoy bugs of the player team → bites that hide them
 let bosses = {}, wbWeek = "", match = null, fightFx = {}, decoys = new Map;
 try { const s = JSON.parse(localStorage.getItem("bugbox_wb")); s?.v === SAVE_VER && (wbWeek = s.week, Object.entries(s.bugs).forEach(([k, b]) => bosses[k] = { ...b, id: bid++, role: roleOf(b), abilities: b.abilities.filter(a => ABILITIES[a]) })) } catch (e) {}
 function wbKeep() {
@@ -10,7 +11,7 @@ try { localStorage.setItem("bugbox_wb", JSON.stringify({ v: SAVE_VER, week: wbWe
 function buildEnemies(T) {
 const m = BOSS[fightMode], k = fightMode + T, w = weekOf(), c = "chaos" === fightMode;
 // tutorial first fight: all stats 1, half HP; CHAOS: player count ±33 %, each enemy tier T±1
-if (!m) return Array.from({ length: c ? max(1, round(fightTeam.length * rf(.67, 1.33))) : fightTeam.length }, () => makeBug([12, 14].includes(tutStep) ? { con: 1, str: 1, arm: 1, agi: 1, per: 1, hue: rf(0, 45), hpMul: .5, abilities: [] } : { ...genStats(c ? clamp(T + ri(3) - 1, 0, 5) : T), hue: rf(0, 45) }));
+if (!m) return Array.from({ length: c ? max(1, round(fightTeam.length * rf(.67, 1.33))) : fightTeam.length }, () => tutFight() ? makeBug({ con: 1, str: 1, arm: 1, agi: 1, per: 1, hue: rf(0, 45), hpMul: .5, abilities: [] }) : makeFoe(c ? clamp(T + ri(3) - 1, 0, 5) : T, RIVALS[1][5]));
 wbWeek !== w && (Object.keys(bosses).forEach(x => "w" === x[0] && delete bosses[x]), wbWeek = w);
 const S = min(bossSum(T), SK.length * STAT_LIM[T]);
 if (!bosses[k] || statSum(bosses[k]) !== S || bosses[k].hpMul !== m[1]) {
@@ -20,30 +21,39 @@ const b = bosses[k] = makeBug({ ...genStats(T, S), hue: rf(0, 45), hpMul: m[1], 
 bosses[k].morph.kind = BOSS_KIND;
 return [bosses[k]]
 }
-// 1v1–6v6: three enemy teams to choose from: [name, entry fee ×, stat sum within the tier from, to (share), colour]; the same three stay until a fight starts (rivals.k), seen = shown by the Magnifier
-const RIVALS = [["EASY", 1, .02, .26, "#4f8"], ["EVEN", 1.2, .3, .52, "#fd4"], ["HARD", 1.5, .6, .86, "#f55"]];
+// 1v1–6v6: three enemy teams to choose from: [name, entry ×, prize × (of FEE per enemy), stat sum within the tier from, to (share), HP × at T0, colour]; the same three stay until a fight starts (rivals.k), seen = shown by the Magnifier
+const RIVALS = [["EASY", 1, 1.6, .02, .26, .7, "#4f8"], ["EVEN", 1.2, 2.24, .3, .52, 1.5, "#fd4"], ["HARD", 1.5, 3.6, .6, .86, 1.3, "#f55"]];
 let rivals = {};
-const rivalFee = (T, i) => round(entryFee(T) * RIVALS[i][1]);
+// enemy of tier T with stat sum S (none = random), hp0 = its HP × at T0
+const makeFoe = (T, hp0, S) => makeBug({ ...genStats(T, S), hue: rf(0, 45), hpMul: T ? 1 : hp0 }),
+rivalTeam = (T, n, i) => { const [, fee, win, a, z, hp0] = RIVALS[i]; return Object.assign(Array.from({ length: n }, () => makeFoe(T, hp0, tierSum(T, rf(a, z)))), { pay: [fee, win] }) },
+// tutorial fights (Booker step to the result)
+tutFight = () => tutStep > 10 && tutStep < 15,
+// [entry, prize] × FEE of the chosen mode; rival teams bring their own
+payNow = () => tutFight() ? [0, RIVALS[0][2]] : BOSS[fightMode] ? [2, BOSS[fightMode][2]] : RIVALS[1].slice(1, 3),
+feeSum = foes => foes.reduce((s, b) => s + FEE[tierOf(statSum(b))] * (b.bounty ? 3 : 1), 0);
 function pickRival(btn, T) {
 const n = +fightMode;
-if (!n || [12, 14].includes(tutStep) || armed[17] > 0) return startFight(btn, T);
-const lo = T ? 10 * T : SK.length, hi = T < 5 ? 10 * T + 9 : STAT_SUM_MAX, k = [T, n, fightNum].join();
-rivals.k !== k && (rivals = { k, teams: RIVALS.map(([, m, a, z]) => Object.assign(Array.from({ length: n }, () => makeBug({ ...genStats(T, round(lo + rf(a, z) * (hi - lo))), hue: rf(0, 45) })), { feeK: m })) });
+if (tutFight()) return startFight(btn, T);
+if (broke()) return openBroke();
+if (!n || armed[17] > 0) return startFight(btn, T);
+const k = [T, n, fightNum].join();
+rivals.k !== k && (rivals = { k, teams: RIVALS.map((_, i) => rivalTeam(T, n, i)) });
 !rivals.seen && armed[11] > 0 && (armed[11]--, rivals.seen = 1);
 const d = popup("CHOOSE YOUR RIVAL"), add = (cls, txt, fn, to = d) => { const b = document.createElement("button"); b.className = cls, b.innerHTML = txt, b.onclick = fn; return to.appendChild(b) };
 rivals.teams.forEach((foes, i) => {
-const [name, , , , col] = RIVALS[i], fee = rivalFee(T, i), box = document.createElement("div"), row = document.createElement("div");
+const name = RIVALS[i][0], col = RIVALS[i][6], box = document.createElement("div"), row = document.createElement("div");
 box.style = `width:100%;max-width:380px;border:1px solid ${col};padding:8px;box-sizing:border-box`, d.appendChild(box);
 rivals.seen ? cardRow(box, foes) : (row.style = "display:flex;justify-content:center;flex-wrap:wrap;gap:4px", foes.forEach(b => row.appendChild(bugCardH(b))), box.appendChild(row));
-const b = add("bt bt-rival", `<b style="color:${col}">${name}</b> · Entry ${fee ? "$" + fee : "Free"} · Win $${foePrize(foes.reduce((s, x) => s + bugValue(statSum(x)), 0))}`, () => startFight(b, T, foes) || combatState && d.remove(), box);
+const b = add("bt bt-rival", `<b style="color:${col}">${name}</b> · Entry $${entryFee(T, n, foes.pay[0])} · Win $${foePrize(feeSum(foes), foes.pay[1])}`, () => startFight(b, T, foes) || combatState && d.remove(), box);
 b.style = "width:100%;margin-top:6px"
 });
 add("bt", "← Back", () => d.remove())
 }
-const foeN = () => BOSS[fightMode] ? 1 : +fightMode || max(1, fightTeam.length), prizeK = () => (BOSS[fightMode] || [1])[0],
-// prize for beaten enemies worth v: × boss mode, Medal Case +1 % per achievement
-foePrize = v => round(v * prizeK() * (1 + medal * achN() / 100)),
-entryFee = (T, n = foeN()) => 1 === fightMode && 0 === T ? 0 : 2 * (T + 1) * tierRate(T) * n;
+const foeN = () => BOSS[fightMode] ? 1 : +fightMode || max(1, fightTeam.length),
+// prize for beaten enemies with the FEE sum v, prize × k: Medal Case +1 % per achievement, rounded down
+foePrize = (v, k = payNow()[1]) => floor(v * k * (1 + medal * achN() / 100) + 1e-6),
+entryFee = (T, n = foeN(), k = payNow()[0]) => round(FEE[T] * n * k);
 const keepHp = () => ecsQuery("team", "combat").forEach(e => { const c = C.combat.get(e); C.team.get(e).team || c.dead || (C.bug.get(e).curHp = max(1, round(c.curHp))) });
 const lookOf = b => ({ ...Object.fromEntries(SK.map(k => [k, b[k]])), morph: JSON.parse(JSON.stringify(b.morph)), hue: b.hue, beh: behOf(b) }),
 fxEnd = () => bugsOwned.forEach(fxOff);
@@ -51,13 +61,14 @@ fxEnd = () => bugsOwned.forEach(fxOff);
 function startFight(btn, T, foes, bet) {
 const plain = !bet && "mc" !== fightMode, open = plain && !BOSS[fightMode], peek = plain && !foes && armed[11] > 0;
 foes ||= open && armed[17] > 0 ? Object.assign(fightTeam.map(b => makeBug({ ...lookOf(b), hue: rf(0, 45), abilities: b.abilities.slice() })), { mir: 1 }) : buildEnemies(T);
+foes.pay ||= payNow();
 // fee by the enemies that come (each at its own tier)
-const fee = bet ? 0 : round(foes.reduce((s, b) => s + entryFee(tierOf(statSum(b)), 1), 0) * (foes.feeK || 1));
+const fee = bet ? 0 : round(feeSum(foes) * foes.pay[0]);
 if (!dev && money < fee) return void blocked(btn, "Not enough money!");
 // Magnifier: enemy cards before the fee is paid
 if (peek) { armed[11]--; const d = cardRow(popup(`ENEMIES · ENTRY $${fee}`), foes); return ["⚔ Fight", "← Back"].forEach((t, i) => { const b = document.createElement("button"); b.className = i ? "bt" : "warn bt", b.textContent = t, b.onclick = () => (d.remove(), i || startFight(btn, T, foes)), d.appendChild(b) }) }
 money -= fee, enemyTier = T, updateMoney(), keepHp();
-fightFx = bet ? { bet } : plain ? { mir: foes.mir && armed[17]--, slip: useArmed(33) && 2 * itemCost(33) } : {};
+fightFx = bet ? { bet } : { pay: foes.pay, ...plain && { mir: foes.mir && armed[17]--, slip: useArmed(33) && 2 * itemCost(33) } };
 if (open && useArmed(19)) { const b = rnd(foes); b.bounty = 1, b.name = "📜 " + b.name }
 decoys = new Map(plain ? [50, 60, 61].flatMap((i, n) => useArmed(i) ? [[makeBug({ ...lookOf(rnd(fightTeam)), name: "Decoy", abilities: [] }), n + 1]] : []) : []);
 // Protein Chunk, Chitin Polish: on for this match
@@ -96,11 +107,13 @@ rt.textContent = won ? "VICTORY!" : "DEFEAT", rt.style.color = won ? "#44ff88" :
 if (fightFx.bet) return won && (money += match.prize = fightFx.bet), updateMoney(), saveGame(), show(), ov("ov-res", 1);
 const kills = allPlayer.reduce((s, f) => s + (f.killsThis || 0), 0);
 addKills(kills);
-buryDead(dead0), awayStep(1);
+buryDead(dead0), awayStep(1), shopNew();
 if (won) {
+const k = enemyTier + "v" + fightMode, up = SIZES[SIZES.indexOf(fightMode) + 1];
+SIZES.includes(fightMode) && (winsBy[k] = (winsBy[k] || 0) + 1, up && 3 === winsBy[k] && toast(`${up}v${up} opens in T${enemyTier}`));
 "boss" === fightMode && enemyTier >= tierMax && enemyTier < 5 && (toast(`Tier ${enemyTier} boss is defeated. T${tierMax = enemyTier + 1} opens`), screenFlash(TIER_COL[tierMax]));
 // Bounty enemy ×3, Mirror Shard ×2, Betting Slip payout on top
-const prize = foePrize(allEnemy.reduce((s, f) => s + bugValue(statSum(f.b)) * (f.b.bounty ? 3 : 1), 0) * (fightFx.mir ? 2 : 1)) + (fightFx.slip || 0);
+const prize = foePrize(feeSum(allEnemy.map(f => f.b)) * (fightFx.mir ? 2 : 1), fightFx.pay[1]) + (fightFx.slip || 0);
 money += prize, match.prize += prize, alive0.forEach(f => {
 const lb = ownedById(f.b.id);
 lb && (tallyFight(lb, f), achSurvive(lb))

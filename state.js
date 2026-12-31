@@ -34,7 +34,7 @@ honey: 13, shelter: 2.5 } // DOČASNÉ (temporary)
 };
 let rules = RULES.trilobit3;
 // switch fight rules (Settings, not in a fight): owned bugs, young and bosses keep their HP share
-const setRules = k => { const all = [...bugsOwned, ...youngAll().map(y => y.bug), ...Object.values(bosses)], f = all.map(hpFrac); rules = RULES[k]; all.forEach((b, i) => b.curHp = max(1, round(f[i] * maxHpOf(b)))) },
+const setRules = k => { const all = [...bugsOwned, ...youngAll().map(y => y.bug), ...Object.values(bosses), ...shopPool.flat()], f = all.map(hpFrac); rules = RULES[k]; all.forEach((b, i) => b.curHp = max(1, round(f[i] * maxHpOf(b)))) },
 rulesKey = () => Object.keys(RULES).find(k => RULES[k] === rules);
 // breeding method (inherit.js INHERIT key) from Settings, saved in set[6]; Pure always breeds by the default INH_DEF
 const INH_DEF = "xr1m";
@@ -46,7 +46,7 @@ const setTextSize = v => { const h = document.documentElement; textSize = +v, h.
 try { setTextSize(localStorage.getItem("bugbox_text") || 100) } catch (e) {}
 const SN = ["CON", "STR", "ARM", "AGI", "PER"];
 let dzAnim = 0,
-money = 500,
+money = 100,
 bugsOwned = [],
 bugsGone = [],
 bid = 1,
@@ -57,12 +57,14 @@ dev = 0,
 statCap = 5,
 tierMax = 0,
 obstKinds = [0, 1],
-inv = {}, armed = {}, boxLv = 0, trophy = 0, medal = 0,
+inv = {}, armed = {}, boxCap = 5, winsBy = {}, trophy = 0, medal = 0,
 labSt = newLab();
 const tierOpen = T => T <= tierMax, lockAttr = (T, c) => ` style="${tierOpen(T) ? "" : "opacity:.3;"}${c && TIER_COL[T] ? "border-color:" + TIER_COL[T] : ""}"`,
 tierGate = T => T > 5 || tierOpen(T) || dev || void(SFX.lock(), toast("Defeat tier boss to open"));
 function newLab() { return { phase: "pick", pA: null, pB: null, larva: null } }
-const MODES = [1, 2, 3, 6, "boss", "mayhem", "chaos", "mc", "rb", "wb"],
+// team sizes: each opens in a tier after 3 wins of the one before it there; winsBy = wins by tier and size ("0v1": 3)
+const SIZES = [1, 2, 3, 6], sizeBefore = n => SIZES[SIZES.indexOf(n) - 1], sizeWins = (T, n) => winsBy[T + "v" + sizeBefore(n)] || 0, sizeOpen = (T, n) => dev || !sizeBefore(n) || sizeWins(T, n) >= 3;
+const MODES = [...SIZES, "boss", "mayhem", "chaos", "mc", "rb", "wb"],
 ri = n => floor(random() * n),
 rf = (a, b) => a + random() * (b - a),
 clamp = (v, a, b) => max(a, min(b, v)),
@@ -92,20 +94,22 @@ return ctx.setTransform(dpr, 0, 0, dpr, 0, 0), ctx
 // Saved game (one game): key bugbox_save, format SAVE_VER; gameOn = intro left (saving allowed). In a fight the save keeps fight HP and dead, loading applies them like Leave
 const SAVE_KEY = "bugbox_save", SAVE_VER = 4, saveOk = s => s?.v === SAVE_VER && Array.isArray(s.bugs);
 let gameOn = 0;
-const gameSnap = () => ({ v: SAVE_VER, dev, money, bid, fightNum, tierMax, statCap, obstKinds, achSt, run, bugs: bugsOwned, gone: bugsGone, world: savedWorld || worldSnap(), bosses: Object.fromEntries(Object.entries(bosses).filter(([k]) => "w" !== k[0])), sci: [scienceOn, sciSt], set: [[sound.sfx, sound.mus, sound.mv], bgOn, [bugTheme], gait, palette, rulesKey(), inhKey], items: [inv, armed, boxLv, trophy, medal],
+const gameSnap = () => ({ v: SAVE_VER, dev, money: money + shopCart.reduce((s, b) => s + bugCost(b), 0), shop: shopPool, winsBy, bid, fightNum, tierMax, statCap, obstKinds, achSt, run, bugs: bugsOwned, gone: bugsGone, world: savedWorld || worldSnap(), bosses: Object.fromEntries(Object.entries(bosses).filter(([k]) => "w" !== k[0])), sci: [scienceOn, sciSt], set: [[sound.sfx, sound.mus, sound.mv], bgOn, [bugTheme], gait, palette, rulesKey(), inhKey], items: [inv, armed, boxCap, trophy, medal],
 fight: combatState && { T: enemyTier, d: fightDone, f: bugsInBoxView().filter(f => 0 === f.team && !C.combat.get(f.eid).buried).map(f => ({ b: { id: f.b.id }, curHp: f.curHp, killsThis: f.killsThis, dead: f.dead })) } });
 function saveGame() { try { gameOn && (wbKeep(), localStorage.setItem(SAVE_KEY, JSON.stringify(gameSnap()))) } catch (e) {} }
 function dropSave(bad) { try { gameOn = 0, bad && localStorage.setItem(SAVE_KEY + "_bad", bad), localStorage.removeItem(SAVE_KEY) } catch (e) {} }
 const newGame = ask => (!ask || confirm("Restart game?")) && (dropSave(), location.reload());
 function loadGame(s) {
-({ dev, money, bid, fightNum, tierMax, statCap, obstKinds, achSt, bugs: bugsOwned, gone: bugsGone = [], world: savedWorld } = s);
+({ dev, money, bid, fightNum, tierMax, statCap, obstKinds, achSt, bugs: bugsOwned, gone: bugsGone = [], world: savedWorld, shop: shopPool = [], winsBy = {} } = s);
 Object.assign(run, s.run), Object.assign(bosses, s.bosses), Object.values(bosses).forEach(b => b.id = bid++), scienceOn = s.sci[0], s.sci[1].forEach((o, i) => Object.keys(sciSt[i]).forEach(k => k in o && (sciSt[i][k] = o[k])));
 // bug graphics = [theme]; a plain number is from a save before v76.47: it gets the Species graphics
-s.set && ([sound.sfx, bgOn, , gait, palette] = s.set, bugTheme = s.set[2]?.[0] ?? 4, rules = RULES[s.set[5]] || rules, inhKey = INHERIT[s.set[6]] ? s.set[6] : "game", sound.sfx.length ? [sound.sfx, sound.mus, sound.mv] = sound.sfx : sound.sfx = sound.sfx ? .8 : 0), s.items && ([inv, armed, boxLv, trophy, medal = 0] = s.items);
+s.set && ([sound.sfx, bgOn, , gait, palette] = s.set, bugTheme = s.set[2]?.[0] ?? 4, rules = RULES[s.set[5]] || rules, inhKey = INHERIT[s.set[6]] ? s.set[6] : "game", sound.sfx.length ? [sound.sfx, sound.mus, sound.mv] = sound.sfx : sound.sfx = sound.sfx ? .8 : 0), s.items && ([inv, armed, boxCap, trophy, medal = 0] = s.items);
+// saves before v76.69: Box Expansion level 0–3 = 25–100 places (no items = level 0), all team sizes of the open tiers stay open, bugs below stat sum 10 keep their HP share
+s.shop || (boxCap = 25 * ((s.items?.[2] || 0) + 1), SIZES.forEach(n => { for (let T = 0; T <= tierMax; T++) winsBy[T + "v" + n] = 3 }), [...bugsOwned, ...youngAll().map(y => y.bug), ...Object.values(bosses)].forEach(b => b.curHp = max(1, round(b.curHp * smallK(b)))));
 // saves before v76.11: young bugs had full max HP
 bugsOwned.forEach(b => b.juv && (b.curHp = min(b.curHp, maxHpOf(b))));
 // the length always comes from CON (saves keep the length of an older scale)
-[...bugsOwned, ...bugsGone, ...youngAll().map(y => y.bug), ...Object.values(bosses)].forEach(b => ensureMorph(b).bodyLength = statMorph(b).bodyLength * (b.morph.size || 1));
+[...bugsOwned, ...bugsGone, ...youngAll().map(y => y.bug), ...Object.values(bosses), ...shopPool.flat()].forEach(b => ensureMorph(b).bodyLength = statMorph(b).bodyLength * (b.morph.size || 1));
 s.run.hallRun || hallLoad();
 const F = s.fight;
 F && (fxEnd(), enemyTier = F.T, F.d || achieve("abandon"), F.f.forEach(f => { const b = ownedById(f.b.id); b && !f.dead && (b.curHp = max(1, round(f.curHp))) }), buryDead(F.f.filter(f => f.dead)), dev && growUp())

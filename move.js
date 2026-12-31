@@ -110,7 +110,7 @@ t.frzMs = 0, t.lastX = p.x, t.lastY = p.y;
 if (stuck) return t.frzSide = t.frzSide || rsign(), t.turnA = norm(p.dir + t.frzSide * rf(HALF_PI, PI)), void setAct(e, "turning");
 t.frzSide = 0
 }
-const fT = hurt(e) ? seenFood(b, p, foods) : null;
+const fT = hurt(e) ? seenFood(b, p, canFeed(b) ? foods : foods.filter(f => !C.food.get(f).no)) : null;
 if (fT) {
 const want = atan2(fT.y - p.y, fT.x - p.x);
 ru || setAct(e, "rushing"), turnToward(e, want, turningOf(b) * dtS), (t.rushK = RUSH * facing(p, want)) || (t.frzMs = 0);
@@ -128,6 +128,8 @@ vy = sin(v.wanderAngle);
 turnToward(e, atan2(vy, vx), turningOf(b) * dtS)
 })
 }
+// food in the peaceful box costs foodCost when a bug eats it (larvae and fights: free); food.no = refused for lack of money
+const canFeed = b => combatState || dev || money >= foodCost(b);
 const hurt = e => { const b = C.bug.get(e), c = C.combat.get(e); return !(c && c.dead) && (c || b).curHp < maxHpOf(b) };
 function seenFood(b, p, foods = ecsQuery("food", "pos")) {
 let fT = null, fD2 = 1 / 0;
@@ -145,6 +147,12 @@ for (const be of bugs) {
 const bp = C.pos.get(be), b = C.bug.get(be);
 if (hurt(be) && hypot(bp.x - fp.x, bp.y - fp.y) < 16) {
 const h = C.combat.get(be) || b, mx = maxHpOf(b);
+if (!canFeed(b)) {
+const f = C.food.get(fe), m = `No money: food for ${b.name} costs $${foodCost(b)}`;
+f.no || (f.no = 1, toastQ.includes(m) || toast(m));
+continue
+}
+combatState || (money -= foodCost(b), updateMoney());
 h.curHp = min(mx, h.curHp + mx / 5 * (hasAbil(b, "glutton") ? (h !== b && abilShow(h, "glutton"), 2) : 1));
 combatState || think(be);
 achieve("feed"), combatState && achieve("feedFight"), 1 === C.team.get(be).team && achieve("fedEnemy"), achStep("fed", [10, 50], "fed"), ecsKill(fe);
