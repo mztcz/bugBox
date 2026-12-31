@@ -59,17 +59,22 @@ pops = pops.filter(p => (p.t += dt) < .9), pops.forEach(p => text(p.s, sx(p.b.x)
 }
 // walk with the speed v0 (px/s; tab Bug: 20 at AGI 1, 200 at AGI 20 like the game, tab Speed: 15–30): a new direction every 1–3 s, the turn starts and ends smoothly
 const ease = u => u * u * (3 - 2 * u), wrap = a => Math.atan2(sin(a), cos(a));
-function roam(b, A, v0, on, dt) {
+function roam(b, v0, on, dt) {
 const m = 45 + v0 * .25;
 b.k = min(1, max(0, (b.k || 0) + (on ? dt : -dt) * 4)), (b.n = (b.n || 0) - dt) < 0 && (b.n = 1 + 2 * random(), b.to = b.a + (random() - .5) * 2.4);
 (b.x < m || b.x > world - m || b.y < m || b.y > world - m) && (b.to = Math.atan2(world / 2 - b.x, b.y - world / 2), b.n = .5);
 const most = 1.2 + v0 / 40, d = max(-most, min(most, wrap(b.to - b.a) * 3)) * b.k;
 b.w = (b.w || 0) + (d - (b.w || 0)) * min(1, dt * 6), b.a += b.w * dt;
-const v = v0 * b.k, side = b.w * A.step * 2.2 * PX, r = v - side, l = v + side, q = max(Math.abs(r), Math.abs(l));
-b.x += sin(b.a) * v * dt, b.y -= cos(b.a) * v * dt; b.x = max(12, min(world - 12, b.x)), b.y = max(12, min(world - 12, b.y));
-// cycles per second follow the distance on the ground, but never pass 4
-const f = q * beetleArt.STAND / (2 * A.step * PX);
-b.g = (b.g || 0) + 4 * (1 - Math.exp(-f / 4)) * dt, b.amp = q > .01 ? [r / q, l / q] : [1, 1]
+const v = v0 * b.k;
+b.x = max(12, min(world - 12, b.x + sin(b.a) * v * dt)), b.y = max(12, min(world - 12, b.y - cos(b.a) * v * dt))
+}
+// legs follow the real way and turn of the body since the last frame (after collisions), so a blocked bug stands and a pushed one steps
+function legs(b, A, dt) {
+const [x, y, a] = b.old || [b.x, b.y, b.a], X = b.x - x, Y = b.y - y, on = min(1, dt * 10), h = dt || 1;
+b.old = [b.x, b.y, b.a], b.v = (b.v || 0) + ((X * sin(b.a) - Y * cos(b.a) < 0 ? -1 : 1) * Math.hypot(X, Y) / h - (b.v || 0)) * on, b.tw = (b.tw || 0) + (wrap(b.a - a) / h - (b.tw || 0)) * on;
+const side = b.tw * A.step * 2.2 * PX, r = b.v - side, l = b.v + side, q = max(Math.abs(r), Math.abs(l));
+// cycles per second follow the distance on the ground, but never pass 4; below 5 px/s the steps get shorter
+b.g = (b.g || 0) + 4 * (1 - Math.exp(-q * beetleArt.STAND / (2 * A.step * PX) / 4)) * dt, b.amp = q > .01 ? [r / q, l / q] : [1, 1], b.s = min(1, q / 5)
 }
 // bite: the feet stand, the body leans back and the jaws open (0.45 s), then it snaps forward, bites and returns. [shift back in picture units, jaws −0.4 shut … 1 open]
 const BITE = .95, HIT = .53;
@@ -120,7 +125,7 @@ load();
 frame = (w, dt, t) => {
 if (!P) return;
 const s = PX, { A } = P;
-dead || roam(me, A, 20 + 180 * (st.agi - 1) / 19, walk, dt);
+dead || (roam(me, 20 + 180 * (st.agi - 1) / 19, walk, dt), legs(me, A, dt));
 const cx = min(max(me.x, w / 2 / zoom), world - w / 2 / zoom), cy = min(max(me.y, H / 2 / zoom), world - H / 2 / zoom), sx = x => (x - cx) * zoom + w / 2, sy = y => (y - cy) * zoom + H / 2;
 R.picture(base("a" + tier, tier), world / 2, world / 2, world, world);
 dead && (dead < .3 && dead + dt >= .3 && puff(me.x, me.y, 18, "#a08a62", 22, 1.1), dead += dt), bite && (bite += dt) > BITE && (bite = 0), hit = max(0, hit - dt * 4);
@@ -129,7 +134,7 @@ if (at.t < 1.5 && foe) {
 const o = at.t, a = at.a, q = a - me.a, d = (Math.abs(sin(q)) * (A.M.Y(A.m.bot) - A.M.Y(A.m.ey - 14)) / 2 + Math.abs(cos(q)) * A.m.half * A.v.arm) * A.N * s + 15 + 12 * (1 - ease(min(1, o / .3))), [fp, fj] = biteAt(o - .35);
 at.t += dt, o < .35 + HIT && at.t >= .35 + HIT && at.f(), R.bug(foe, { x: me.x + cos(a) * d, y: me.y + sin(a) * d, a: a - T / 4, s, t, pull: fp, jaw: fj, gait: o * 3, walk: max(0, 1 - o / .3), al: min(1, o * 5, (1.5 - o) * 5) })
 }
-R.bug(P, { ...recoil(me, dt), a: me.a, s, t: dead ? 0 : t, pull, jaw, gait: me.g, amp: me.amp, walk: dead ? 0 : me.k, crack: dead ? 3 : beetleArt.crackLevel(hp), hit: hit * .6, back: u > .5, curl: dead ? .75 * u : 0, fx: dead ? Math.hypot(cos(u * Math.PI), .55 * sin(u * Math.PI)) : 1, lift: dead ? sin(u * Math.PI) * .25 : 0 });
+R.bug(P, { ...recoil(me, dt), a: me.a, s, t: dead ? 0 : t, pull, jaw, gait: me.g, amp: me.amp, walk: dead ? 0 : me.s, crack: dead ? 3 : beetleArt.crackLevel(hp), hit: hit * .6, back: u > .5, curl: dead ? .75 * u : 0, fx: dead ? Math.hypot(cos(u * Math.PI), .55 * sin(u * Math.PI)) : 1, lift: dead ? sin(u * Math.PI) * .25 : 0 });
 draw(w, cx, cy, zoom), dead || bar(sx(me.x), max(6, sy(me.y) - 19 * zoom - 8), hp, team()), marks(dt, sx, sy, zoom)
 }
 },
@@ -162,18 +167,18 @@ $("panel").replaceChildren(el("p", { textContent: "Left = A (now), right = B (so
 },
 Speed() {
 H = 440;
-let L = [], z = 1, ft = [], shape = .5, info = el("div", { id: "big", textContent: "Tap RUN TEST" }), more = el("p"), ready = false, first = 0;
+let L = [], z = 1, ft = [], shape = .25, info = el("div", { id: "big", textContent: "Tap RUN TEST" }), more = el("p"), ready = false, first = 0;
 const start = async n => { ready = false, L.forEach(b => R.free(b.P)), L = [], prep.step = 0; const t0 = performance.now(), S = Array.from({ length: 2 * n }, () => ({ sp: KEYS.filter(k => k !== "rare")[random() * 26 | 0] + "." + (random() * 6 | 0), st: Object.fromEntries(STAT.map(k => [k, 1 + random() * 20 | 0])) })); $("load").hidden = false; const show = i => { const f = round(i / S.length * 100); $("lt").textContent = `LOADING ${f} %`, $("lb").style.width = f + "%", $("lc").textContent = `Beetles ${i} / ${S.length}` }; show(0);
 if (!await prep(S, (P, i) => { L.push({ P, side: i % 2, x: 40 + random() * 340, y: 40 + random() * 340, a: random() * T, to: 0, agi: S[i].st.agi, hp: random() }), show(i + 1) }, 50)) return; $("load").hidden = true, ready = true, ft = [], more.textContent = `Loading ${((performance.now() - t0) / 1e3).toFixed(1)} s · longest step ${round(prep.step)} ms` };
 const zs = slider("Zoom", 1, 4, 1, v => { z = v, ft = [] }), zoomTo = v => { zs.children[1].value = v, zs.children[1].oninput() }, wait = ms => new Promise(f => setTimeout(f, ms)), fps = () => round(1e3 * ft.length / ft.reduce((a, b) => a + b, 0));
 // the whole test: loads 20 v 20, measures 8 s at zoom 1 and 8 s at zoom 4
 const test = async () => { zoomTo(1), await start(20); if (!ready || "Speed" !== tab) return; const load = more.textContent, o = []; for (const v of [1, 4]) { zoomTo(v), more.textContent = `Measuring zoom ${v}… wait 8 s`, await wait(1e3), ft = [], await wait(7e3); if ("Speed" !== tab) return; o.push(`zoom ${v}: ${fps()} FPS`) } zoomTo(1), more.textContent = `RESULT 20 v 20 · ${o.join(" · ")} · ${load}` };
-const box = (t, f) => { const i = el("input", { type: "checkbox", onchange: () => f() }); return [i, el("label", { className: "c" }, i, el("span", { textContent: t }))] }, setMode = () => { l2.hidden = !c1.checked }, [c1, l1] = box("Collisions", setMode), l2 = slider("Body shape %", 0, 100, 50, v => { shape = v / 100 }), checks = el("div", {}, l1, l2);
+const box = (t, f) => { const i = el("input", { type: "checkbox", onchange: () => f() }); return [i, el("label", { className: "c" }, i, el("span", { textContent: t }))] }, setMode = () => { l2.hidden = !c1.checked }, [c1, l1] = box("Collisions", setMode), l2 = slider("Body shape %", 0, 100, 25, v => { shape = v / 100 }), checks = el("div", {}, l1, l2);
 setMode(), $("panel").replaceChildren(info, more, row(btn("RUN TEST (about 25 s)", test)), checks, row(btn("10 v 10", () => start(10)), btn("20 v 20", () => start(20))), zs);
 frame = (w, dt, t, ms) => {
 const zz = z * w / world, sx = x => (x - 210) * zz + w / 2, sy = y => (y - 210) * zz + H / 2;
-R.picture(base("a1", 1), 210, 210, world, world), c1.checked && collide(L, dt, shape);
-L.forEach(b => { roam(b, b.P.A, 14 + .8 * b.agi, true, dt), R.bug(b.P, { x: b.x, y: b.y, a: b.a, s: PX, t, gait: b.g, amp: b.amp, walk: b.k, crack: beetleArt.crackLevel(b.hp) }), random() < dt * .7 && pop(b, "-" + (3 + random() * 20 | 0), b.side ? RED : BLUE) });
+R.picture(base("a1", 1), 210, 210, world, world), L.forEach(b => roam(b, 14 + .8 * b.agi, true, dt)), c1.checked && collide(L, dt, shape);
+L.forEach(b => { legs(b, b.P.A, dt), R.bug(b.P, { x: b.x, y: b.y, a: b.a, s: PX, t, gait: b.g, amp: b.amp, walk: b.s, crack: beetleArt.crackLevel(b.hp) }), random() < dt * .7 && pop(b, "-" + (3 + random() * 20 | 0), b.side ? RED : BLUE) });
 draw(w, 210, 210, zz), L.forEach(b => bar(sx(b.x), sy(b.y) - 17 * zz - 6, b.hp, b.side ? RED : BLUE)), marks(dt, sx, sy, zz);
 ready && (ft.push(ms), ft.length > 600 && ft.shift(), ft.length % 15 || (info.textContent = `${fps()} FPS`))
 }
