@@ -27,7 +27,7 @@ Object.keys(HALL).forEach(k => {
 const { b, st } = run.hall[k] || {}, m = k in HALL_ST, d = document.createElement("div");
 d.innerHTML = `<div style="font-size:1rem;margin-bottom:3px;">${HALL[k]}${m ? " (one match)" : ""}${b ? "" : ": \u2014"}</div>`, g.appendChild(d);
 if (!b) return;
-const c = makeBugCard({ b, line3: gkfLine(b) + (b.end ? `<br><span style="color:#f44;">\u2020 ${b.end.replace("died in ", "")}</span>` : ""), abilB: { abilities: b.abilities.filter(a => ABILITIES[a]) }, imgId: "hof-ph-" + k });
+const c = makeBugCard({ b, line3: gkfLine(b) + (b.end ? `<br><span style="color:#f44;">\u2020 ${b.end.replace("died in ", "")}</span>` : ""), abilB: { ...b, abilities: b.abilities.filter(a => ABILITIES[a]) }, imgId: "hof-ph-" + k });
 m ? (c.classList.add("st-on"), c.insertAdjacentHTML("beforeend", `<div class="card-line card-st">${Object.entries(HALL_ST).map(([x, t]) => `<span${x === k ? ' class="hof-top"' : ""}>${t} ${round(st[x])}</span>`).join(" \u00b7 ")}</div>`)) : c.querySelectorAll(".sr")[SK.indexOf(k) + 1].classList.add("hof-top"), d.appendChild(c)
 })
 }

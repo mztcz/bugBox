@@ -104,6 +104,11 @@ Details and symbols of each file: `.claude/rules/<file>.md` (e.g. `shop.js.md`).
 - `drawbug.js` — drawing one bug, thumbnails, leg phase
 - `render.js` — what is drawn each frame: food, young, HP bars, HUD, damage numbers
 - `bg.js` — box background art
+- `beetle-art.js` — drawings of the 27 species
+- `beetle-gl.js` — WebGL renderer
+- `beetle.js` — species: choice, inheritance, legs, bite, death look
+- `fightgl.js` — fight drawing in WebGL, loading screen
+- `obst-art.js` — obstacle pictures
 - `obst.js` — obstacle types, shapes, hitboxes
 - `box.js` — box canvas, world size, zoom, Science HUD, spawning
 - `shop.js` — Shop, items, inventory, expeditions
@@ -147,3 +152,4 @@ Read `.claude/rules/tools.md` before running or changing a tool.
 - **tool-bot-play** `.claude/tool-bot-play.cjs` — bot playing whole games
 - **tool-rodokmen** `tools/Tool-rodokmen.html` — the Lab alone; test `tools/Tool-rodokmen-test.cjs`
 - **tool-stat-explain** `tools/Tool-stat-explain.html` — animated diagram: what each stat does
+- **tool-beetles** `tools/Tool-beetles.html` — test page: species and objects
