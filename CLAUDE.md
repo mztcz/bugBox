@@ -75,7 +75,7 @@ Load order = `index.html`. `main.js` is last, the only file that runs DOM code a
 ### Terms
 - One room, one box, one canvas. The global `combatState` decides everything:
   **0** = peaceful box (feeding, mating, dragging), **1** = fighting.
-- **box** = the canvas and its bugs, in both combat states.
+- **box** = the canvas and its bugs.
 - **Booker** = picking bugs, mode and tier. File `boo.js`, id `s-boo`.
 - **Shop** = buying bugs (T0–T5) and items, selling. File `shop.js`, id `s-shop`.
 - **items** = ids: indexes in `SHOP_ITEMS`; owned `inv`, armed `armed`.
