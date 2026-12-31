@@ -18,18 +18,18 @@ if (cb.dead) return;
 achieve("scare"), achStep("scared", [5], "scared"), achieve({ 5: "scare5x", 10: "terrify", 15: "ptsd" }[cb.scares = (cb.scares || 0) + 1]);
 const cx = p.x < boxLW / 4 ? 0 : p.x > boxLW * .75 ? boxLW : null, cy = p.y < boxLH / 4 ? 0 : p.y > boxLH * .75 ? boxLH : null, k = cx != null && cy != null ? ri(3) : 0,
 c = k && { x: k > 1 ? boxLW - cx : cx, y: k > 1 ? cy : boxLH - cy, j: 0 };
-flee(e, c ? atan2(c.y - p.y, c.x - p.x) : (floor(atan2(p.y - boxLH / 2, p.x - boxLW / 2) / HALF_PI) + random()) * HALF_PI, 1, c), cb.stunT = 0, t.seekX = boxLW / 2 + rf(-30, 30), t.seekY = boxLH / 2 + rf(-30, 30)
+flee(e, c ? atan2(c.y - p.y, c.x - p.x) : (floor(atan2(p.y - boxLH / 2, p.x - boxLW / 2) / HALF_PI) + random()) * HALF_PI, 1, c), cb.stunT = cb.under = cb.digT = 0, t.seekX = boxLW / 2 + rf(-30, 30), t.seekY = boxLH / 2 + rf(-30, 30)
 })
 }
 const abilReady = (e, id) => { const cb = C.combat.get(e); return !cb.muted && hasAbil(C.bug.get(e), id) && !(cb.cd[id] > 0) };
 const abilFire = (e, id) => { const cb = C.combat.get(e); cb.cd[id] = ABILITIES[id].cd, abilShow(cb, id), SFX.abil(ABILITIES[id].stat) };
 const ACTION_KEYS = ["flyT", "airT", "dashT", "spinRemain", "dashHitPend",
-"backflipT", "grabTarget", "grabbedBy", "grabDragLeft",
+"digT", "under", "backflipT", "grabTarget", "grabbedBy", "grabDragLeft",
 "grabTimeLeft", "mvSpd", "imX", "imY", "aimLock", "aimTarget"];
 const clearActionState = cb => ACTION_KEYS.forEach(k => cb[k] = COMBAT_DEFAULTS[k]);
 // a started wind-up that does not go on (target gone) is held BITE_HOLD ms, then goes back at 3× the wind-up speed; holdT = ms since its last progress
 const BITE_HOLD = 4e3;
-const COUNTDOWNS = ["stunT", "loudT", "tauntT", "scutT", "clampT", "abT", "backflipT", "dashT", "airT"];
+const COUNTDOWNS = ["stunT", "loudT", "tauntT", "scutT", "clampT", "abT", "backflipT", "dashT", "airT", "lungeT"];
 function tickTimers(cb, p, dt) {
 cb.bitePrep < cb.bitePrepMax && (cb.holdT += dt) > BITE_HOLD && (cb.bitePrep = min(cb.bitePrepMax, cb.bitePrep + 3 * dt));
 const ticks = dt / COMBAT_STEP_MS;
@@ -51,6 +51,37 @@ const f = min(cb.flyT, dt / cb.airMs);
 cb.flyT -= f, cb.imX += cb.flyDx * f, cb.imY += cb.flyDy * f, p.dir += cb.flySp * f;
 }
 }
+// free walk of a fight bug that sees no enemy, by its personality
+function behWalk(e, b, p, cb, t, team, dt) {
+const k = behOf(b), v = C.vel.get(e), L = bugLen(b);
+if ("ambusher" === k && fightMs < SHRINK[0]) return (cb.amT -= dt) < -1600 && (cb.amT = rf(4e3, 7e3)), void(cb.amT > 0 && "walking" === t.act && setAct(e, "thinking", cb.amT));
+if ("walking" !== t.act || t.slide != null) return;
+if ("creeper" === k) {
+if (fightMs >= SHRINK[0]) return;
+const [d, n] = [[p.x, PI], [boxLW - p.x, 0], [p.y, -HALF_PI], [boxLH - p.y, HALF_PI]].sort((x, y) => x[0] - y[0])[0];
+v.wanderAngle = n + (sign(norm(p.dir - n)) || 1) * HALF_PI * clamp(1.5 - d / (2 * L), 0, 1)
+} else if ("guardian" === k || "pack" === k) {
+const [d, a, o] = allies(e, team).map(o => { const q = C.pos.get(o); return [hypot(q.x - p.x, q.y - p.y), atan2(q.y - p.y, q.x - p.x), o] }).sort((x, y) => x[0] - y[0])[0] || [0];
+// two of the same kind: only the one with the lower entity follows
+d > 1.75 * L && !(behOf(C.bug.get(o)) === k && o > e) && (v.wanderAngle = a)
+}
+}
+// Digger: 1 = it digs, rests underground or has just struck (no other AI)
+function digStep(e, b, p, cb, tm, dt) {
+const calm = fightMs < SHRINK[0];
+if (!cb.digT && !cb.under && (!calm || "digger" !== behOf(b) || fightMs < max(3e3, cb.digAt) || softAt(0, p.x, p.y, bugRadius(b)) < 1)) return;
+const L = bugLen(b), [d = 1 / 0, o] = allies(e, tm.team ? 0 : 1).filter(o => !(C.combat.get(o).airT > 0)).map(o => { const q = C.pos.get(o); return [hypot(q.x - p.x, q.y - p.y) - bugRadius(b) - bugRadius(C.bug.get(o)), o] }).sort((x, y) => x[0] - y[0])[0] || [];
+if (cb.digT) return (cb.digT = max(0, cb.digT - dt)) || (clearActionState(cb), cb.under = 16e3), 1;
+if (cb.under) {
+if (d < .55 * L) {
+const q = C.pos.get(o), ob = C.bug.get(o), ocb = C.combat.get(o);
+cb.under = 0, cb.digAt = fightMs + 14e3, p.dir = atan2(q.y - p.y, q.x - p.x), cb.abTxt = "From below", cb.abT = 2e3;
+biteDodged(b, p, ob, q, tm.team, ocb, e) || (applyBite(cb, b, p, o, ob, q, 2, tm.team, e), biteNoticed(o)), biteDone(e, b, tm.team)
+} else if (!calm || (cb.under = max(0, cb.under - dt)) === 0) cb.under = 0, cb.digAt = fightMs + 7e3;
+return 1
+}
+return d > 2.6 * L && (wakeToFight(e), cb.digT = 3e3)
+}
 function sysCombatAI(dt) {
 const dtS = dt / 1e3;
 const ents = ecsQuery("bug", "pos", "team", "combat");
@@ -66,7 +97,10 @@ t = C.walk.get(e);
 const sk = cb.scutT > 0 ? 2 : 1, bodyL = bugLen(b), engageDist = engageDistOf(b), spd = spdOf(b) * sk, turn = turningOf(b) * dtS * sk * (cb.clampT > 0 ? .5 : 1), tier = huntTierOf(b), go = a => (turnToward(e, a, turn), cb.mvA = p.dir, cb.mvSpd = spd);
 if (cb.decoy || fightMs < cb.legT) return void tickTimers(cb, p, dt);
 // hidden from this bug: Fake Death, or a decoy it has bitten enough
-const fake = ocb => ocb.fakeT > 0 || ocb.bit?.[e] >= ocb.decoy, foe = oe => { const ocb = C.combat.get(oe); return C.team.get(oe).team !== tm.team && !ocb.dead && ocb.curHp > 0 && !fake(ocb) };
+const fake = ocb => ocb.fakeT > 0 || ocb.bit?.[e] >= ocb.decoy, bossAI = tm.team && BOSS[fightMode], bh = behOf(b), calm = !bossAI && fightMs < SHRINK[0] && fightMs - cb.hotMs > 5e3,
+// personality: until the box shrinks, and 5 s after its last bite, some leave enemies farther than this alone
+care = calm && { ambusher: 4, creeper: 4.5, wanderer: 2.2 }[bh] * bodyL || 1 / 0,
+foe = oe => { const op = C.pos.get(oe); return C.team.get(oe).team !== tm.team && liveE(oe) && !fake(C.combat.get(oe)) && hypot(op.x - p.x, op.y - p.y) < care };
 if (cb.dead && !(cb.phoenixT > 0)) { cb.alarmT > 0 && (cb.alarmT -= dt), clearActionState(cb); return }
 tickTimers(cb, p, dt);
 cb.muted = ents.some(oe => { const ocb = C.combat.get(oe), op = C.pos.get(oe); return ocb.loudT > 0 && !ocb.dead && C.team.get(oe).team !== tm.team && hypot(op.x - p.x, op.y - p.y) < loudRadius(C.bug.get(oe)) });
@@ -99,26 +133,27 @@ gcb.stunT = max(gcb.stunT, 60);
 if (cb.grabDragLeft <= 0) { gcb.grabbedBy = -1; gcb.stunT = 0; cb.grabTarget = -1 }
 }
 }
+if (!bossAI && cb.stunT <= 0 && digStep(e, b, p, cb, tm, dt)) return;
 const melee = () => ents.some(oe => {
 const ob = C.bug.get(oe), op = C.pos.get(oe);
-return !C.combat.get(oe).dead && C.team.get(oe).team !== tm.team && hypot(op.x - p.x, op.y - p.y) <= max(engageDist + bugRadius(ob), engageDistOf(ob) + bugRadius(b))
+return liveE(oe) && C.team.get(oe).team !== tm.team && hypot(op.x - p.x, op.y - p.y) <= max(engageDist + bugRadius(ob), engageDistOf(ob) + bugRadius(b))
 });
 if (!aiAct(t)) {
 const spotted = cb.tauntT > 0 || ("rushing" === t.act ? melee() : ents.some(oe => foe(oe) && seesBug(b, p, oe)));
-if (!spotted && ("rushing" === t.act || !callFor(e, p, tm.team, ents, cb))) return;
+if (!spotted && ("rushing" === t.act || !callFor(e, p, tm.team, ents, cb))) return void behWalk(e, b, p, cb, t, tm.team, dt);
 wakeToFight(e)
 }
 if (cb.stunT > 0) return;
 let target = null,
 minD2 = 1 / 0,
 lockOk = 0;
-const bossAI = tm.team && BOSS[fightMode], inCone = oe => { const op = C.pos.get(oe); return abs(norm(atan2(op.y - p.y, op.x - p.x) - p.dir)) < FRONT_CONE };
+const inCone = oe => { const op = C.pos.get(oe); return abs(norm(atan2(op.y - p.y, op.x - p.x) - p.dir)) < FRONT_CONE };
 const focusOn = hasAbil(b, "focus");
 let focusHp = 1 / 0;
 const fovHalf = fovHalfOf(b);
 const myS = snap.get(e);
 const wary = hasAbil(b, "wary");
-let scary = 1, skip = 0, seen = 0;
+let scary = 1, skip = 0, seen = 0, hold = 0;
 // a bug running away by Flee is a target only when no other enemy is seen
 const fled = [];
 const consider = (oe, d2) => {
@@ -140,6 +175,14 @@ seen = 1, oe === cb.lockE && (lockOk = 1), consider(oe, d2);
 });
 seen || fled.forEach(([oe, d2]) => (oe === cb.lockE && (lockOk = 1), consider(oe, d2)));
 skip && target !== cb.curTarget && abilShow(cb, "wary");
+if ("opportunist" === bh && !bossAI) {
+const hpOf = o => C.combat.get(o).curHp / C.combat.get(o).maxHp, weak = ents.filter(o => foe(o) && hpOf(o) < .6 && seesBug(b, p, o)).sort((x, y) => hpOf(x) - hpOf(y))[0];
+weak != null ? target = weak : hold = calm && target != null && fightMs < 45e3 && minD2 > (3.3 * bodyL) ** 2 && allies(e, tm.team).length
+}
+if ("pack" === bh && !bossAI && !(minD2 <= engageDist ** 2)) {
+const o = allies(e, tm.team).find(o => { const q = C.pos.get(o), x = C.combat.get(o).curTarget; return x >= 0 && hypot(q.x - p.x, q.y - p.y) < 7 * bodyL && foe(x) });
+o != null && (target = C.combat.get(o).curTarget)
+}
 if (cb.avengeE >= 0) {
 if (!liveE(cb.avengeE)) cb.avengeE = -1;
 else {
@@ -169,6 +212,8 @@ bossAI && (cb.lockE = target = cb.pickE >= 0 && inCone(cb.pickE) ? cb.pickE : lo
 // Taunt: forced target, beats everything above; Focus ignores it, a muted or feigning taunter holds no one
 if (cb.tauntT > 0 && !focusOn) { const ocb = C.combat.get(cb.tauntE); !liveE(cb.tauntE) ? cb.tauntT = 0 : ocb.muted || fake(ocb) || (target = cb.tauntE) }
 cb.flyE >= 0 && (liveE(cb.flyE) ? target = cb.flyE : cb.flyE = -1);
+// Opportunist waits for a wounded enemy: faces the nearest one, keeps within 5 body lengths
+if (hold && cb.avengeE < 0 && !(cb.tauntT > 0) && cb.pickE < 0) { const o = snap.get(target), a = atan2(o.y - p.y, o.x - p.x); return cb.curTarget = -1, void(minD2 > (5 * bodyL) ** 2 ? go(a) : turnToward(e, a, turn)) }
 let minD = 1 / 0;
 cb.curTarget = target == null ? -1 : target;
 // Taunt fires when it sees an enemy standing still or heading more than 45 degrees away from it
@@ -203,7 +248,7 @@ let facingOK = false, aiming = false;
 if (!air) {
 const aimDiff = norm(toT - p.dir);
 if (cb.aimTarget !== target) { cb.aimTarget = target; cb.aimLock = 0 }
-if (minD <= attackReach) cb.aimLock = 0;
+if (minD <= attackReach || abs(aimDiff) > HALF_PI) cb.aimLock = 0;
 if (tier === 4) cb.aimLock = 0;
 if (!cb.aimLock) {
 const far = minD > attackReach && tier !== 4;
@@ -224,6 +269,8 @@ biteDodged(b, p, tb, tp, tm.team, tcb, e) || (applyBite(cb, b, p, target, tb, tp
 biteDone(e, b, tm.team);
 }
 let moveSpd = cb.dashT > 0 ? spd * 8 : minD > attackReach && seesBug(b, p, target) ? spd * RUSH * facing(p, toT) : spd;
+"ambusher" === bh && !bossAI && minD > attackReach && minD < 4 * bodyL && fightMs >= cb.lungeAt && (cb.lungeT = 1300, cb.lungeAt = fightMs + 9e3, cb.ambush = 1, cb.abTxt = "Ambush", cb.abT = 2e3);
+if (cb.lungeT > 0) moveSpd *= 2;
 if (aiming) moveSpd = 0;
 if (abilReady(e, "grab") && cb.grabTarget < 0 && tcb.grabbedBy < 0 && minD <= attackReach && !airT) {
 if (abs(norm(toT + PI - tp.dir)) > HALF_PI) {
@@ -296,7 +343,7 @@ return oe !== target && foe(oe) && hypot(op.x - p.x, op.y - p.y) <= engageDist +
 }), canBite = inRange && facingOK || opp;
 if (canBite && !airT) {
 cb.holdT = 0;
-if (cb.bitePrep > 0) cb.bitePrep -= dt / (ents.some(oe => { const ocb = C.combat.get(oe), op = C.pos.get(oe); return ocb.alarmT > 0 && C.team.get(oe).team === tm.team && hypot(op.x - p.x, op.y - p.y) < callRadius(C.bug.get(oe)) }) ? .7 : 1);
+if (cb.bitePrep > 0) cb.bitePrep -= dt * ("berserker" === bh ? 1 + min(.45, .032 * cb.wounds) : 1) / (ents.some(oe => { const ocb = C.combat.get(oe), op = C.pos.get(oe); return ocb.alarmT > 0 && C.team.get(oe).team === tm.team && hypot(op.x - p.x, op.y - p.y) < callRadius(C.bug.get(oe)) }) ? .7 : 1);
 } else if (!inRange && !opp) {
 cb.bitePrep = max(cb.bitePrep, 0);
 }

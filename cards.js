@@ -5,7 +5,7 @@ return p >= 75 ? "#00ff66" : p >= 50 ? "#cccc22" : p >= 25 ? "#cc7722" : "#cc333
 const hpBar = frac => `<div style="width:60%;margin-left:25%;height:3px;border:1px solid #555566;background:#0a0a12;"><div class="hpb" style="width:${clamp(frac, 0, 1) * 100}%;height:100%;background:${hpColor(frac)};"></div></div>`;
 function abilLine(b, dead) {
 const col = dead ? "#555" : "#c8f";
-const txt = (b.abilities && b.abilities.length) ? b.abilities.map(id => "\u2b22" + ABILITIES[id].name).join(" ") : "";
+const txt = `<span style="color:${dead ? "#555" : "#8bd"}">${BEH[behOf(b)][0]}</span> ` + (b.abilities && b.abilities.length ? b.abilities.map(id => "\u2b22" + ABILITIES[id].name).join(" ") : "");
 return `<div class="card-abils" style="color:${col};">${txt}</div>`
 }
 function drawHpBar(p, frac, r, col) {
@@ -102,7 +102,7 @@ function inspectLine(b) {
 const [hp, mhp] = liveHp(b);
 return `${b.name} | Gen${b.gen} | K${b.killsTotal||0}/F${b.fights||0} | ` +
 SK.map((k, i) => `<span style="color:#44ff88;font-size:.9rem;">${SN[i]}:${round(b[k])}</span>`).join(" ") + ` <span style="color:#888;font-size:.9rem;">(${statSum(b)})</span>` +
-` | <span style="color:${hp>=mhp?"#44ff88":"#ff5555"};">${hp}/${mhp}</span> ${hp > 0 ? C.walk.get(entOf(b))?.act ?? "" : "Dead"} | Style: ${TURN_STYLES[turnStyleOf(b)][0]}` +
+` | <span style="color:${hp>=mhp?"#44ff88":"#ff5555"};">${hp}/${mhp}</span> ${hp > 0 ? C.walk.get(entOf(b))?.act ?? "" : "Dead"} | ${BEH[behOf(b)][0]} | Style: ${TURN_STYLES[turnStyleOf(b)][0]}` +
 abilTags(b)
 }
 let toastQ = [], toastBot = 96;

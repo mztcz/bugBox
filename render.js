@@ -105,6 +105,10 @@ drawBugStyled(boxCx, { ...b, morph: m }, p.x, p.y, p.dir, 1 - k, b === inspected
 drawMorphBug(boxCx, m, "#6e6e76", p.x, p.y, p.dir + HALF_PI, { alpha: k, flat: 1, glow: b === inspected ? glowCol(b.hue) : null });
 return;
 }
+// Digger: a mound of soil grows over it, underground only the mound is left
+const mound = k => { boxCx.save(), boxCx.globalAlpha = k, [["#2a1c10", 1.25, 1], ["#5a4028", 1, 0], ["#7a5a3a", .55, -1.5]].forEach(([c, q, d]) => { boxCx.fillStyle = c, boxCx.beginPath(), boxCx.ellipse(p.x + d, p.y + d, r * .8 * q, r * .6 * q, 0, 0, TAU), boxCx.fill() }), boxCx.restore() };
+if (cb.under > 0) return mound(1);
+cb.digT > 0 && post.push(() => mound(1 - cb.digT / 3e3));
 // up again (Phoenix, Fake Death): legs unfold in DROP_LEG[1] ms
 const up = (performance.now() - cb.riseAt) / DROP_LEG[1];
 const hitFrac = t.hitT || 0, jaw = jawOf(t, cb);

@@ -118,7 +118,7 @@ return
 }
 if (ru) return void decide(e);
 steerNoise(v, dtS, t.ws ? t.wn : 1), v.wanderAngle += v.angVel;
-if (combatState && t.seekX == null) {
+if (combatState && t.seekX == null && !("creeper" === behOf(b) && fightMs < SHRINK[0])) {
 const fx = p.x / boxLW, fy = p.y / boxLH, r = (t.mid ? PULL_WEAK : PULL_STRONG) * dtS;
 (!t.mid || min(fx, 1 - fx, fy, 1 - fy) < WALL_NEAR) && (v.wanderAngle += clamp(norm(atan2(boxLH / 2 - p.y, boxLW / 2 - p.x) - v.wanderAngle), -r, r))
 }
@@ -199,7 +199,7 @@ return
 }
 const ru = "rushing" === t.act;
 if (busy(t) || !ru && ("walking" !== t.act || t.sgS > 0)) return;
-const spd = spdOf(b) * slow * (ru ? t.rushK : wsOf(t)[0]);
+const spd = spdOf(b) * slow * (cb && "hunter" === behOf(b) ? 1.2 : 1) * (ru ? t.rushK : wsOf(t)[0]);
 if (t.slide != null) {
 if ((abs(sin(t.slide)) > .5 ? (p.x < boxLW / 2 ? -1 : 1) * cos(p.dir) : (p.y < boxLH / 2 ? -1 : 1) * sin(p.dir)) > 0) {
 const st = spd * dtS * cos(p.dir - t.slide);
@@ -234,7 +234,7 @@ for (let i = 0; i < ents.length; i++)
 for (let j = i + 1; j < ents.length; j++) {
 const ca = C.combat.get(ents[i]),
 cbb = C.combat.get(ents[j]);
-if ([ca, cbb].some(c => c && (c.dead || c.airT > 0))) continue;
+if ([ca, cbb].some(c => c && (c.dead || c.airT > 0 || c.under > 0))) continue;
 if ("breeding" === C.walk.get(ents[i]).act && "breeding" === C.walk.get(ents[j]).act) continue;
 const minD = sepPair(ents[i], ents[j]),
 a = C.pos.get(ents[i]),

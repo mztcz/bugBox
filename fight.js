@@ -44,7 +44,7 @@ const foeN = () => BOSS[fightMode] ? 1 : +fightMode || max(1, fightTeam.length),
 foePrize = v => round(v * prizeK() * (1 + medal * achN() / 100)),
 entryFee = (T, n = foeN()) => 1 === fightMode && 0 === T ? 0 : 2 * (T + 1) * tierRate(T) * n;
 const keepHp = () => ecsQuery("team", "combat").forEach(e => { const c = C.combat.get(e); C.team.get(e).team || c.dead || (C.bug.get(e).curHp = max(1, round(c.curHp))) });
-const lookOf = b => ({ ...Object.fromEntries(SK.map(k => [k, b[k]])), morph: JSON.parse(JSON.stringify(b.morph)), hue: b.hue }),
+const lookOf = b => ({ ...Object.fromEntries(SK.map(k => [k, b[k]])), morph: JSON.parse(JSON.stringify(b.morph)), hue: b.hue, beh: behOf(b) }),
 fxEnd = () => bugsOwned.forEach(fxOff);
 // foes + bet are given by the Arena Ticket (bet = payout) by the rival choice and by the Magnifier preview (foes only); fight items work in all modes but MC, Mirror Shard and Bounty not in boss modes
 function startFight(btn, T, foes, bet) {
@@ -185,7 +185,7 @@ if (!fightDone && (0 === a0 || 0 === a1)) {
 ents.forEach(e => {
 const c = C.combat.get(e);
 // the fight time stops now: a bug still falling or thinking after its landing starts moving
-c.dropT = min(c.dropT, fightMs), c.legT = min(c.legT, fightMs);
+c.under = c.digT = 0, c.dropT = min(c.dropT, fightMs), c.legT = min(c.legT, fightMs);
 if (c.curHp <= 0) { c.dead = !0, c.curHp = 0, c.phoenixT = 0, c.fakeT = 0, clearActionState(c) }
 });
 fightDone = !0, resultTimer = setTimeout(showFightResult, 1000), slowT = 600

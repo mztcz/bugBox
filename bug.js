@@ -46,6 +46,7 @@ name: genName(),
 gen: 1,
 hue: 20 * ri(18),
 morph: randomMorph(),
+beh: rnd(BEH_KEYS),
 killsTotal: 0,
 fights: 0,
 ...o

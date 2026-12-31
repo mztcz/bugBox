@@ -296,7 +296,7 @@ child.hue = hr < 1 / 3 ? a.hue : hr < 2 / 3 ? b.hue : ((random() < .5 ? a.hue : 
 const { st, mu, base } = inheritStats(a, b, m);
 Object.assign(child, st), child.meta.mu = mu;
 SK.forEach(k => { const s = a[k] + b[k], h = 2 * base[k] - s; child.meta[k] = child[k] - base[k], 1 === abs(h) && (child.meta[k + "P"] = [h > 0 === a[k] > b[k] ? "A" : "B", child[k] > s / 2]) });
-return inheritAbilities(child, a, b), child
+return inheritAbilities(child, a, b), child.beh = inheritBeh(a, b), child
 }
 function labBack() {
 const newId = labSt.larva.id;

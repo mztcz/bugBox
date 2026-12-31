@@ -98,7 +98,9 @@ const y = boxLH + 2 * boxCut[1] > boxLW + 2 * boxCut[0], c = d0 * (["rb", "wb"].
 y ? (boxLH -= 2 * c, camY -= c) : (boxLW -= 2 * c, camX -= c), boxCut[+y] += c, boxW0 = boxLW, boxH0 = boxLH;
 const L = y ? boxLH : boxLW, mv = (o, ...ks) => o && ks.forEach(q => o[q] != null && (o[q] -= c));
 ecsQuery("pos").forEach(e => {
-const p = C.pos.get(e), m = min(L / 2, C.bug.has(e) ? bugRadius(C.bug.get(e)) : C.obstacle.get(e)?.r || 4);
+const p = C.pos.get(e), ob = C.obstacle.get(e), m = min(L / 2, C.bug.has(e) ? bugRadius(C.bug.get(e)) : 4);
+// an obstacle the wall reaches is gone, so it cannot close the way in the narrow box
+if (ob && (p[k] - c < ob.r || p[k] - c > L - ob.r)) return ecsKill(e);
 p[k] = clamp(p[k] - c, m, L - m), mv(C.vel.get(e), "l" + k), mv(C.walk.get(e), "_p" + k, "seek" + K, "last" + K), mv(C.combat.get(e), "mem" + K, "call" + K, "callDone" + K, "go" + K, "flee" + K)
 })
 }

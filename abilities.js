@@ -64,7 +64,7 @@ if (d2 >= vr * vr) return !1;
 if (hasAbil(b, "v360") && d2 < vr * vr * .0625) return !0;
 return abs(norm(atan2(dy, dx) - p.dir)) <= fovHalfOf(b)
 }
-const liveE = x => { const c = C.combat.get(x); return c && !c.dead && c.curHp > 0 };
+const liveE = x => { const c = C.combat.get(x); return c && !c.dead && c.curHp > 0 && !(c.under > 0) };
 const memMsOf = b => statLin(b, "per", 3e3, 12e3), scanOf = b => statLin(b, "per", 0, PI);
 const huntTierOf = b => { const i = b.per, h = rules.hunt; return i <= h[0] ? 1 : i <= h[1] ? 2 : i <= h[2] ? 3 : 4 };
 const rollVar = () => .8 + .4 * random(), armorCut = (b, d) => { const k = rules.armK, a = k && k[0] * b.arm; return max(d * (1 - rules.armMax), k ? d * (1 - a / (a + k[1] + k[2] * d)) : d - statLin(b, "arm", ...rules.arm)) };
@@ -115,8 +115,10 @@ if (atkE != null && (tcb.flankA > 0 || fd >= PI / 3 && (rules.smart ? random() >
 // decoy: no damage, counts the bites of each attacker
 if (tcb.decoy) return tcb.bit[atkE] = (tcb.bit[atkE] || 0) + 1, void(C.walk.get(te).hitT = 1);
 hb && abilShow(tcb, "hardback");
-const crit = critRoll(ab), raw = statLin(ab, "str", ...rules.dmg) * rollVar() * flankMult * mult * (crit ? rules.critK : 1), ha = atan2(tp.y - p.y, tp.x - p.x);
-let dmg = crit ? raw : armorCut(tb, raw);
+const crit = critRoll(ab), raw = statLin(ab, "str", ...rules.dmg) * rollVar() * flankMult * mult * behMul(ab, cb, p, atkE, atkTeam, te, tcb) * (crit ? rules.critK : 1), ha = atan2(tp.y - p.y, tp.x - p.x);
+let dmg = crit ? raw : armorCut(tcb.digT > 0 ? { arm: tb.arm / 2 } : tb, raw);
+cb.ambush = 0, tcb.wounds++, cb.hotMs = tcb.hotMs = fightMs;
+allies(te, atkTeam ? 0 : 1).forEach(o => { const q = C.pos.get(o), ob = C.bug.get(o), d = hypot(q.x - tp.x, q.y - tp.y); "guardian" === behOf(ob) && d < 7 * bugLen(ob) && (wakeToFight(o), C.combat.get(o).avengeE = atkE, C.combat.get(o).avengeA = atan2(p.y - q.y, p.x - q.x)) });
 // Spikes: the biter loses 40 % of what the victim's armor took off, its own armor ignored
 const sp = hasAbil(tb, "spikes") && .4 * (raw - dmg);
 if (hasAbil(tb, "chitin")) dmg *= .85;
@@ -155,12 +157,42 @@ pickE: -1, swT: 0, biteE: -1, biteN: 0,
 memT: 0, memX: 0, memY: 0, memA: 0, searchPhase: 0, fleeA: 0, fleeX: 0, fleeY: 0, fleeT: null, fled: 0, fleeAb: 0, shoveMs: -1e9,
 mvA: 0, mvSpd: 0,
 imX: 0, imY: 0,
+// personality: digT = still digging in (ms), under = longest rest underground, digAt = next digging at, hotMs = last bite given or taken, wounds = bites taken, amT = ambusher stands still, lungeT = its rush, lungeAt = next one at, ambush = its next bite is stronger
+digT: 0, under: 0, digAt: 0, hotMs: -1e9, wounds: 0, amT: 0, lungeT: 0, lungeAt: 0, ambush: 0,
 prepK: 1, holdT: 0, scutT: 0, clampT: 0, alarmT: 0, trailE: -1, trailT: 0,
 phoenixUsed: 0, phoenixT: 0, fakeUsed: 0, fakeT: 0, tauntE: -1, tauntT: 0, muted: 0, abT: 0, abTxt: ""
 };
 // st = this match's numbers of the bug, kept in match.st (one MC = one sum)
 const newCombat = (b, curHp, maxHp, w = bitePrepOf(b)) => ({ ...COMBAT_DEFAULTS, cd: {}, learn: {}, st: match.st[b.id] ||= { dealt: 0, received: 0, dodged: 0 }, curHp, maxHp, bitePrep: w, bitePrepMax: w });
 const abilOrder = b => SK.filter(k => b[k] >= 5).sort((x, y) => b[y] - b[x] || (x < y ? -1 : 1));
+// personality of a bug (beh): id → [name, text]; distances in own body lengths. Bosses keep only the bite effects
+const BEH = {
+hunter: ["Hunter", "walks 20 % faster while it looks for an enemy, bites 7 % harder"],
+creeper: ["Wall crawler", "follows the walls and strikes only what comes within 4.5 body lengths"],
+ambusher: ["Ambusher", "mostly stands still; rushes at 2× speed at an enemy within 4 body lengths and its first bite is 1.5× (once per 9 s)"],
+guardian: ["Guardian", "stays near an ally and goes after anyone who bites one; bites 1.25× whoever is attacking an ally"],
+berserker: ["Berserker", "every bite it gets makes it bite 3.2 % faster, up to 45 %"],
+opportunist: ["Opportunist", "goes for enemies below 60 % HP and bites them 1.3×; until then lets its allies start the fight (first 45 s)"],
+wanderer: ["Wanderer", "walks at random and fights whatever it bumps into, bites 3 % harder"],
+pack: ["Pack bug", "stays near an ally, shares its target and bites 1.18× with an ally within 3 body lengths"],
+digger: ["Digger", "buries itself in 3 s (its armor counts half meanwhile), then strikes from below at 2×; again after 14 s"]
+}, BEH_KEYS = Object.keys(BEH),
+// a bug from an older save gets one by its id
+behOf = b => b.beh ||= BEH_KEYS[b.id % BEH_KEYS.length],
+// 46 % parent A, 46 % parent B, 8 % one that neither has
+inheritBeh = (a, b, r = random()) => r < .46 ? behOf(a) : r < .92 ? behOf(b) : rnd(BEH_KEYS.filter(k => k !== behOf(a) && k !== behOf(b)));
+const allies = (e, team) => ecsQuery("bug", "pos", "team", "combat").filter(o => o !== e && C.team.get(o).team === team && liveE(o) && !C.combat.get(o).decoy);
+function behMul(b, cb, p, e, team, te, tcb) {
+switch (behOf(b)) {
+case "hunter": return 1.07;
+case "wanderer": return 1.03;
+case "ambusher": return cb.ambush ? 1.5 : 1;
+case "guardian": return tcb.curTarget !== e && C.team.get(tcb.curTarget)?.team === team ? 1.25 : 1;
+case "opportunist": return tcb.curHp < .6 * tcb.maxHp ? 1.3 : 1;
+case "pack": return allies(e, team).some(o => hypot(C.pos.get(o).x - p.x, C.pos.get(o).y - p.y) < 3 * bugLen(b)) ? 1.18 : 1
+}
+return 1
+}
 function rollAbilities(b, out, used) {
 for (const k of abilOrder(b)) {
 if (out.length >= ABIL_MAX) break;
