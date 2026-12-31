@@ -59,12 +59,13 @@ G ? G.picture(glDot("dust" + m.col, g => (g.fillStyle = m.col, dot(g, 0, 0, .95)
 }
 boxCx.globalAlpha = 1
 }
-// piston of the shrinking fight box: dark steel, on top a rim with a brass strip, below it a brass screw that turns while the piston moves; lengths in arena units (ARENA_K)
+// piston of the shrinking fight box: dark steel, on top a rim with a brass strip, below it a brass screw that turns while the piston moves; lengths in arena units (ARENA_K); drawn as coming from the bottom, turned for a wide box
 function drawPiston() {
-if (!boxCut) return;
-const c = boxCx, W = boxLW * ARENA_K, H = boxCut * ARENA_K, h = 54, m = W / 2, r = 74,
+const [cx, cy] = boxCut;
+if (!cx && !cy) return;
+const c = boxCx, W = (cx ? boxLH : boxLW) * ARENA_K, H = (cx || cy) * ARENA_K, h = 54, m = W / 2, r = 74,
 fill = (x, y, w, l, up, ...cs) => { const g = c.createLinearGradient(x, y, up ? x : x + w, up ? y + l : y); cs.forEach(([o, q]) => g.addColorStop(o, q)), c.fillStyle = g, c.fillRect(x, y, w, l) };
-c.save(), c.translate(0, boxLH), c.scale(1 / ARENA_K, 1 / ARENA_K);
+c.save(), c.translate(cx && boxLW, boxLH), cx && c.rotate(-HALF_PI), c.scale(1 / ARENA_K, 1 / ARENA_K);
 fill(0, -26, W, 26, 1, [0, "transparent"], [1, "rgba(0,0,0,.5)"]);
 c.beginPath(), c.rect(0, 0, W, H), c.clip();
 fill(0, 0, W, H, 0, [0, "#1c1c1e"], [.12, "#5b5b5e"], [.3, "#2e2e31"], [.7, "#3d3d41"], [.9, "#6a6a6e"], [1, "#161618"]);
@@ -178,7 +179,7 @@ sysRenderObstacles(!0, G), boxCx.restore(), drawPiston(), post.forEach(fn => fn(
 if (fow) {
 const fp = C.pos.get(fe), fb = C.bug.get(fe) || inspected,
 fr = visRangeOf(fb), fh = fovHalfOf(fb), fhr = nearVisR(fb);
-boxCx.save(), boxCx.beginPath(), boxCx.rect(-9, -9, boxLW + 18, boxH() + 18);
+boxCx.save(), boxCx.beginPath(), boxCx.rect(-9, -9, boxW() + 18, boxH() + 18);
 boxCx.moveTo(fp.x + fhr * cos(fp.dir + fh), fp.y + fhr * sin(fp.dir + fh));
 boxCx.arc(fp.x, fp.y, fhr, fp.dir + fh, fp.dir - fh + TAU), boxCx.arc(fp.x, fp.y, fr, fp.dir - fh, fp.dir + fh), boxCx.closePath();
 boxCx.fillStyle = boxCx.shadowColor = "#000", boxCx.shadowBlur = fr / 4, boxCx.fill("evenodd"), boxCx.restore();

@@ -85,11 +85,11 @@ boxLH = 300, boxB = 1, boxZ = 1, boxV = .97, camX = 0, camY = 0; // boxB = scale
 const BOX_AREA = 26e4, BOX_RATIO_MIN = .5, BOX_RATIO_MAX = 2;
 // Fight box area = (tierMax + 1) / 4 of the full box (T0 only 1/4, T3 open = full)
 // peaceful box: Box Expansion level, at least 1 / 2 after a T0 / T1 boss win
-// fight box shrinks: from SHRINK[0] ms on a piston comes up from the bottom in SHRINK[1] steps, a new one every SHRINK[2] ms, each moves for SHRINK[3] ms; 1/5 of the height stays (RB, WB 2/5)
-// the box itself keeps its size (boxH = its height); boxLH = height left above the piston, boxCut = height the piston has taken
+// fight box shrinks: from SHRINK[0] ms on a piston takes 1/5 of the longer side in each of SHRINK[1] steps, a new one every SHRINK[2] ms, each moves for SHRINK[3] ms; tall box: from the bottom up, wide box: from the right to the left
+// the box itself keeps its size boxW × boxH; boxLW, boxLH = the free space, boxCut = [width, height] the piston has taken
 const SHRINK = [6e4, 4, 19e3, 4e3];
-let boxCut = 0;
-const boxH = () => boxLH + boxCut;
+let boxCut = [0, 0];
+const boxW = () => boxLW + boxCut[0], boxH = () => boxLH + boxCut[1];
 const shrinkAt = ms => { const k = floor((ms - SHRINK[0]) / SHRINK[2]); return ms < SHRINK[0] ? 0 : min(1, (k + min(1, (ms - SHRINK[0] - k * SHRINK[2]) / SHRINK[3])) / SHRINK[1]) };
 // seconds to the next step (HUD), 0 = none within 15 s
 const shrinkIn = () => { const k = max(0, ceil((fightMs - SHRINK[0]) / SHRINK[2])), s = (SHRINK[0] + k * SHRINK[2] - fightMs) / 1e3; return k < SHRINK[1] && s <= 15 && !fightDone ? ceil(s) : 0 };
@@ -97,31 +97,29 @@ function sysShrink(dt) {
 const f = shrinkAt(fightMs), d0 = f - shrinkAt(fightMs - dt);
 if (d0 <= 0) return;
 f - d0 === floor((f - d0) * SHRINK[1]) / SHRINK[1] && (toast("The box is shrinking"), shake());
-const c = d0 * (["rb", "wb"].includes(fightMode) ? .6 : .8) * boxH(), up = (o, ...ks) => o && ks.forEach(q => o[q] > boxLH - 4 && (o[q] = boxLH - 4));
-boxLH -= c, boxCut += c, boxH0 = boxLH;
-// the piston pushes everything up (bugs: clampToBox); a solid obstacle that would leave no way for the longest bug is crushed
-const way = max(...ecsQuery("combat").map(e => C.combat.get(e).dead ? 0 : 2 * bugRadius(C.bug.get(e))));
+const y = boxH() >= boxW(), k = y ? "y" : "x", K = y ? "Y" : "X", c = d0 * SHRINK[1] / 5 * (y ? boxH() : boxW()), L = (y ? boxLH : boxLW) - c, push = (o, ...ks) => o && ks.forEach(q => o[q] > L - 4 && (o[q] = L - 4));
+y ? boxLH = L : boxLW = L, boxCut[+y] += c, boxW0 = boxLW, boxH0 = boxLH;
+// the piston pushes everything in front of it (bugs: clampToBox); an obstacle longer than the free space stays at the wall
 ecsQuery("pos").forEach(e => {
 const p = C.pos.get(e), o = C.obstacle.get(e);
 if (o) {
-const [cx, cy, a, h, w] = capOf(o.kind, o.v), y = p.y + o.r * (cx * sin(o.rot) + cy * cos(o.rot)), t = o.r * (h * abs(sin(a + o.rot)) + w);
-if (!softOf(o.kind) && 2 * t + way > boxLH) return spawnDust(p, 14, 26, 1.1), ecsKill(e);
-return void(p.y -= max(0, min(y + t - boxLH, max(0, y - t))))
+const [cx, cy, a, h, w] = capOf(o.kind, o.v), r = y ? o.rot : o.rot + HALF_PI, m = p[k] + o.r * (cx * sin(r) + cy * cos(r)), t = o.r * (h * abs(sin(a + r)) + w);
+return void(p[k] -= max(0, min(m + t - L, max(0, m - t))))
 }
-C.bug.has(e) || up(p, "y"), up(C.walk.get(e), "seekY"), up(C.combat.get(e), "memY", "callY", "callDoneY", "goY"), up(C.combat.get(e)?.fleeC, "y")
+C.bug.has(e) || push(p, k), push(C.walk.get(e), "seek" + K), push(C.combat.get(e), "mem" + K, "call" + K, "callDone" + K, "go" + K), push(C.combat.get(e)?.fleeC, k)
 })
 }
 const boxK = () => Math.sqrt((combatState ? min(tierMax + 1, 4) : max(boxLv, min(tierMax, 2)) + 1) / 4);
 function resizeBoxCV() {
 const dpr = pxRatio(), k = boxK(), rect = boxCv.getBoundingClientRect(), W = rect.width || 360, H = rect.height || 300,
-keep = ecsQuery("combat").length, ar = clamp(W / H, BOX_RATIO_MIN, BOX_RATIO_MAX), FW = keep ? boxLW / k : Math.sqrt(BOX_AREA * ar), FH = keep ? boxH() / k : BOX_AREA / FW;
-boxB = min(W / FW, H / FH), boxLW = k * FW, boxLH = k * FH - boxCut, boxCv.width = floor(W * dpr), boxCv.height = floor(H * dpr), boxView(boxV / k, boxLW / 2, boxH() / 2)
+keep = ecsQuery("combat").length, ar = clamp(W / H, BOX_RATIO_MIN, BOX_RATIO_MAX), FW = keep ? boxW() / k : Math.sqrt(BOX_AREA * ar), FH = keep ? boxH() / k : BOX_AREA / FW;
+boxB = min(W / FW, H / FH), boxLW = k * FW - boxCut[0], boxLH = k * FH - boxCut[1], boxCv.width = floor(W * dpr), boxCv.height = floor(H * dpr), boxView(boxV / k, boxW() / 2, boxH() / 2)
 }
 // view zoom z around the world point cx cy (kept inside the box unless free; a box smaller than the view stays centred); pinch (input.js), the zoom slider and boxFollow
 function boxView(z, cx, cy, free) {
 z === boxZ || (boxV = z * boxK());
 const dpr = pxRatio(), vw = boxCv.width / dpr / (boxS = boxB * (boxZ = clamp(z, 1, 4))), vh = boxCv.height / dpr / boxS, f = dpr * boxS;
-camX = free ? cx : vw >= boxLW ? boxLW / 2 : clamp(cx, vw / 2, boxLW - vw / 2), camY = free ? cy : vh >= boxH() ? boxH() / 2 : clamp(cy, vh / 2, boxH() - vh / 2);
+camX = free ? cx : vw >= boxW() ? boxW() / 2 : clamp(cx, vw / 2, boxW() - vw / 2), camY = free ? cy : vh >= boxH() ? boxH() / 2 : clamp(cy, vh / 2, boxH() - vh / 2);
 boxOX = vw / 2 - camX, boxOY = vh / 2 - camY, boxCx.setTransform(f, 0, 0, f, f * boxOX, f * boxOY), $("box-zoom").value = boxZ
 }
 // FOW on and zoom above 1×: the view keeps the focused bug or young in its centre (also beyond the box edge), otherwise it stays inside the box; no change while a bug is dragged in the peaceful box
@@ -220,7 +218,7 @@ c.dropT = at, c.legT = at + DROP_LEG[0] + intMs(e) + DROP_LEG[1], c.decoy || set
 }
 function spawnBox() {
 combatState && (savedWorld ||= worldSnap());
-boxLH = boxH(), boxCut = 0;
+boxLW = boxW(), boxLH = boxH(), boxCut = [0, 0];
 resizeBoxCV(), rescaleBox();
 if (combatState) {
 ecsClear(), inspected = null;

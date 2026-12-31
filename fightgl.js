@@ -62,4 +62,4 @@ const glNow = m => { for (const it = GL.prepare(kindLook(m)); ;) { const q = it.
 glBug = (cb, m, x, y, dir, o, k = 1) => GL.bug(cb.look, { up: KIND_UP, ...o, x, y, a: dir + HALF_PI, s: kindK(m) * k }),
 glGlow = (p, r, col) => GL.picture(glDot("glow" + col, g => { const c = g.createRadialGradient(0, 0, 0, 0, 0, 1); c.addColorStop(.3, col), c.addColorStop(1, "transparent"), g.fillStyle = c, g.fillRect(-1, -1, 2, 2) }), p.x, p.y, 2 * r, 2 * r, .55),
 // shows the frame: the view of the box canvas, cut at the box edge
-glShow = () => { const dpr = pxRatio(); GL.draw({ w: boxCv.width / dpr, h: boxCv.height / dpr, dpr, x: camX, y: camY, z: boxS, W: boxLW, H: boxH(), box: 1 }) };
+glShow = () => { const dpr = pxRatio(); GL.draw({ w: boxCv.width / dpr, h: boxCv.height / dpr, dpr, x: camX, y: camY, z: boxS, W: boxW(), H: boxH(), box: 1 }) };
