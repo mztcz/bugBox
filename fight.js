@@ -19,6 +19,26 @@ const b = bosses[k] = makeBug({ ...genStats(T, S), hue: rf(0, 45), hpMul: m[1], 
 }
 return [bosses[k]]
 }
+// 1v1–6v6: three enemy teams to choose from: [name, entry fee ×, stat sum within the tier from, to (share), colour]; the same three stay until a fight starts (rivals.k), seen = shown by the Magnifier
+const RIVALS = [["EASY", 1, .02, .26, "#4f8"], ["EVEN", 1.2, .3, .52, "#fd4"], ["HARD", 1.5, .6, .86, "#f55"]];
+let rivals = {};
+const rivalFee = (T, i) => round(entryFee(T) * RIVALS[i][1]);
+function pickRival(btn, T) {
+const n = +fightMode;
+if (!n || [12, 14].includes(tutStep) || armed[17] > 0) return startFight(btn, T);
+const lo = T ? 10 * T : SK.length, hi = T < 5 ? 10 * T + 9 : STAT_SUM_MAX, k = [T, n, fightNum].join();
+rivals.k !== k && (rivals = { k, teams: RIVALS.map(([, m, a, z]) => Object.assign(Array.from({ length: n }, () => makeBug({ ...genStats(T, round(lo + rf(a, z) * (hi - lo))), hue: rf(0, 45) })), { feeK: m })) });
+!rivals.seen && armed[11] > 0 && (armed[11]--, rivals.seen = 1);
+const d = popup("CHOOSE YOUR RIVAL"), add = (cls, txt, fn, to = d) => { const b = document.createElement("button"); b.className = cls, b.innerHTML = txt, b.onclick = fn; return to.appendChild(b) };
+rivals.teams.forEach((foes, i) => {
+const [name, , , , col] = RIVALS[i], fee = rivalFee(T, i), box = document.createElement("div"), row = document.createElement("div");
+box.style = `width:100%;max-width:380px;border:1px solid ${col};padding:8px;box-sizing:border-box`, d.appendChild(box);
+rivals.seen ? cardRow(box, foes) : (row.style = "display:flex;justify-content:center;flex-wrap:wrap;gap:4px", foes.forEach(b => row.appendChild(bugCardH(b))), box.appendChild(row));
+const b = add("bt bt-rival", `<b style="color:${col}">${name}</b> · Entry ${fee ? "$" + fee : "Free"} · Win $${foePrize(foes.reduce((s, x) => s + bugValue(statSum(x)), 0))}`, () => startFight(b, T, foes) || combatState && d.remove(), box);
+b.style = "width:100%;margin-top:6px"
+});
+add("bt", "← Back", () => d.remove())
+}
 const foeN = () => BOSS[fightMode] ? 1 : +fightMode || max(1, fightTeam.length), prizeK = () => (BOSS[fightMode] || [1])[0],
 // prize for beaten enemies worth v: × boss mode, Medal Case +1 % per achievement
 foePrize = v => round(v * prizeK() * (1 + medal * achN() / 100)),
@@ -26,12 +46,12 @@ entryFee = (T, n = foeN()) => 1 === fightMode && 0 === T ? 0 : 2 * (T + 1) * tie
 const keepHp = () => ecsQuery("team", "combat").forEach(e => { const c = C.combat.get(e); C.team.get(e).team || c.dead || (C.bug.get(e).curHp = max(1, round(c.curHp))) });
 const lookOf = b => ({ ...Object.fromEntries(SK.map(k => [k, b[k]])), morph: JSON.parse(JSON.stringify(b.morph)), hue: b.hue }),
 fxEnd = () => bugsOwned.forEach(fxOff);
-// foes + bet are given by the Arena Ticket (bet = payout) and by the Magnifier preview (foes only); fight items work in all modes but MC, Mirror Shard and Bounty not in boss modes
+// foes + bet are given by the Arena Ticket (bet = payout) by the rival choice and by the Magnifier preview (foes only); fight items work in all modes but MC, Mirror Shard and Bounty not in boss modes
 function startFight(btn, T, foes, bet) {
 const plain = !bet && "mc" !== fightMode, open = plain && !BOSS[fightMode], peek = plain && !foes && armed[11] > 0;
 foes ||= open && armed[17] > 0 ? Object.assign(fightTeam.map(b => makeBug({ ...lookOf(b), hue: rf(0, 45), abilities: b.abilities.slice() })), { mir: 1 }) : buildEnemies(T);
 // fee by the enemies that come (each at its own tier)
-const fee = bet ? 0 : foes.reduce((s, b) => s + entryFee(tierOf(statSum(b)), 1), 0);
+const fee = bet ? 0 : round(foes.reduce((s, b) => s + entryFee(tierOf(statSum(b)), 1), 0) * (foes.feeK || 1));
 if (!dev && money < fee) return void blocked(btn, "Not enough money!");
 // Magnifier: enemy cards before the fee is paid
 if (peek) { armed[11]--; const d = cardRow(popup(`ENEMIES · ENTRY $${fee}`), foes); return ["⚔ Fight", "← Back"].forEach((t, i) => { const b = document.createElement("button"); b.className = i ? "bt" : "warn bt", b.textContent = t, b.onclick = () => (d.remove(), i || startFight(btn, T, foes)), d.appendChild(b) }) }

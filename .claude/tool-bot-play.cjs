@@ -46,7 +46,7 @@ window.__opts = strat => {
     fightMode = m, enemyTier = T;
     const cs = b => b.con + b.str, fit = m === "boss" ? own.filter(bossFit).sort((a, b) => cs(b) - cs(a)) : own.filter(bossFit), team = fightTeam = fit.slice(0, teamMax()), n = foeN();
     if (!team.length || (typeof m === "number" && team.length < m)) continue;
-    const boss = BOSS[m], eSum = boss ? bossSum(T) * boss[1] : n * eS(T), fee = entryFee(T, n);
+    const boss = BOSS[m], eSum = boss ? bossSum(T) * boss[1] : n * eS(T), fee = round(entryFee(T, n) * (+m ? RIVALS[1][1] : 1));
     const prize = boss ? bugValue(bossSum(T)) * prizeK() : "mc" === m ? [0, 1, 2, 3, 4, 5].reduce((s, t) => s + bugValue(round(eS(t))), 0) : n * bugValue(round(eS(T))), mine = team.reduce((s, b) => s + statSum(b) * __hpf(b), 0);
     out.push({ m, T, ids: team.map(b => b.id), fee, prize, adv: m === "boss" ? (statSum(team[0]) >= bossSum(T) - 2 && __hpf(team[0]) >= 1 ? 2 : 0) : mine / eSum, unlock: m === "boss" && T === tierMax });
   }
@@ -168,6 +168,7 @@ async function playGame(browser, strat, gi) {
     for (const id of sel) o.ids.includes(id) || await tap(`#boo-grid .card[data-bid="${id}"]`, "unselect");
     for (const id of o.ids) sel.includes(id) || await ev(`!!ownedById(${id})`) && await tap(`#boo-grid .card[data-bid="${id}"]`, "select");
     if (!await tap("#bt-combat:enabled", "FIGHT")) { await go("s-box"); continue }
+    await ev(`!!document.querySelector(".bt-rival")`) && await tap(".bt-rival >> nth=1", "rival");
     s = await st(); if (!s.combat) { dead.push("FIGHT did not start"); continue }
     let won;
     for (;;) {

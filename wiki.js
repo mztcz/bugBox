@@ -31,6 +31,8 @@ $("info-rules").innerHTML =
       Every bite, in a fight or a love bite, loses ${armK ? `a share of its damage by the ARM of the target, a smaller one the stronger the bite is: a bite of 15 loses <b>${[1, 20].map(a => `${pc(1 - armorCut({ arm: a }, 15) / 15)} at ARM ${a}`).join("</b> to <b>")}</b>` : `<b>${arm[0]} at ARM 1</b> to <b>${arm[1]} at ARM 20</b> of the target`}, but keeps at least <b>${pc(1 - armMax)}</b> of its value. Armor comes after STR factor, variance, flank and strongBite, and before Chitin (&times;0.85), Thick Shell (&times;0.8) and Last Stand (&times;0.6). Chitin Polish gives <b>+1 ARM</b> for the next fight.</p>
      <p><b class="c-hdr">FLANK ZONES</b> (angle between the incoming hit and where the target faces \u2014 each zone spans 120&deg;)<br>
       &bull; <b>Front</b> 0&ndash;60&deg; &rarr; <b class="c-money">&times;1</b> &nbsp; &bull; <b>Side</b> 60&ndash;120&deg; &rarr; <b class="c-money">&times;1.5</b> &nbsp; &bull; <b>Rear</b> 120&ndash;180&deg; &rarr; <b class="c-money">&times;2</b></p>
+     <p><b class="c-hdr">RIVALS</b> (1v1 to 6v6)<br>
+      Three enemy teams to choose from: ${RIVALS.map(([n, k, a, z]) => `<b>${n}</b> entry fee &times;${k}, stat sum in the ${pc(a)}&ndash;${pc(z)} part of the tier`).join("; ")}. The prize follows the value of the beaten bugs. The Magnifier shows their stats. The three stay until you fight.</p>
      <p><b class="c-hdr">GROUND</b><br>
       Leaves, moss, fern and clover can be walked over: speed &times;<b>${COVER[0]}</b>, and a bug standing in them is seen only from <b>${pc(COVER[1])}</b> of the usual distance (never less than just outside biting reach). A puddle slows to &times;<b>${SOFT[7][0]}</b>. All other obstacles are solid.</p>
      <p><b class="c-hdr">SHRINKING BOX</b><br>
