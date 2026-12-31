@@ -14,6 +14,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #stage canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 section{padding:8px 10px 16px}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.row>*{flex:1 1 auto}
+#objs{background-size:420px}#objs div{display:grid;grid-template-columns:1fr 1fr;justify-items:center;padding:8px 0;border-bottom:1px solid #0008;text-shadow:0 1px 3px #000,0 0 3px #000}#objs canvas{width:176px;height:176px}
 label.c{display:flex;gap:10px;align-items:center;min-height:44px}label.c input{width:26px;height:26px;accent-color:#e0ae52}
 label.s{display:grid;grid-template-columns:104px 1fr 30px;gap:8px;align-items:center;min-height:38px}
 input[type=range]{width:100%;height:30px;accent-color:#e0ae52}
@@ -75,20 +76,22 @@ const BITE = .95, HIT = .53;
 const biteAt = b => b <= 0 || b >= BITE ? [0, 0] : b < .45 ? [12 * ease(b / .45), ease(b / .45)] : b < HIT ? [12 - 30 * ((b - .45) / .08) ** 2, 1 - 1.4 * max(0, (b - .48) / .05)] : b < .62 ? [-18, -.4] : [-18 * (1 - ease((b - .62) / (BITE - .62))), -.4 * (1 - ease((b - .62) / (BITE - .62)))];
 // hit: the body jerks away from the bite (0.06 s) and slowly returns (0.6 s) while the feet stand. a = side of the attacker, n = shift in picture units
 const knock = (b, a, n) => { b.kn = { a, n, t: 0 } };
-// bodies push each other apart like in the game: each gets half of the overlap, at most 60 px/s. mode 1 = circles of the game (bugRadius: half length + head size 2–6 by PER), 2 = real outline (a capsule along the longer side)
+// bodies push each other apart like in the game: each gets half of the overlap, at most 60 px/s. shape 0 = circles of the game (bugRadius: half length + head size 2–6 by PER), 1 = real outline (a capsule along the longer side), between = that share of both distances
 const capOf = P => P.cap ||= (({ A }) => { const l = (A.M.Y(A.m.bot) - A.M.Y(A.m.ey - 14)) / 2 * A.N * PX, w = A.m.half * A.v.arm * A.N * PX; return { r: min(l, w), h: Math.abs(l - w), side: w > l, c: l + 2 + ((A.b.st.per - 1) / 4 | 0) } })(P);
 const ends = b => { const { h, side } = capOf(b.P), a = b.a + (side ? T / 4 : 0), x = sin(a) * h, y = -cos(a) * h; return [[b.x - x, b.y - y], [b.x + x, b.y + y]] };
 const near = ([x, y], [[a, b], [c, d]]) => { const u = c - a, v = d - b, t = min(1, max(0, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1))); return [a + u * t - x, b + v * t - y] };
-function overlap(a, b, mode) {
+const dir = (o, x, y) => [o, x / Math.hypot(x, y), y / Math.hypot(x, y)];
+function overlap(a, b, shape) {
 const A = capOf(a.P), B = capOf(b.P), dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01;
-if (1 === mode) return [A.c + B.c - d, dx / d, dy / d];
-if (d > A.h + A.r + B.h + B.r) return [0, 0, 0];
-const p = ends(a), q = ends(b), [m, x, y] = [...p.map(e => [e, q, 1]), ...q.map(e => [e, p, -1])].map(([e, s, k]) => { const [x, y] = near(e, s); return [Math.hypot(x, y), x * k, y * k] }).sort((x, y) => x[0] - y[0])[0], o = A.r + B.r - m;
+const c = A.c + B.c - d;
+if (!shape) return [c, dx / d, dy / d];
+if (c < 0 && d > A.h + A.r + B.h + B.r) return [0, 0, 0];
+const p = ends(a), q = ends(b), [m, x, y] = [...p.map(e => [e, q, 1]), ...q.map(e => [e, p, -1])].map(([e, s, k]) => { const [x, y] = near(e, s); return [Math.hypot(x, y), x * k, y * k] }).sort((x, y) => x[0] - y[0])[0], o = c * (1 - shape) + (A.r + B.r - m) * shape;
 // crossed bodies: apart along the line between the centres
-return x * dx + y * dy > 0 && m > .5 ? [o, x / m, y / m] : [o, dx / d, dy / d]
+return x * dx + y * dy > 0 && m > .5 ? dir(o, dx / d * (1 - shape) + x / m * shape, dy / d * (1 - shape) + y / m * shape) : [o, dx / d, dy / d]
 }
-function collide(L, dt, mode) {
-for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], [o, x, y] = overlap(a, b, mode), h = min(o / 2, 60 * dt); o > 0 && (a.x -= x * h, a.y -= y * h, b.x += x * h, b.y += y * h) }
+function collide(L, dt, shape) {
+for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], [o, x, y] = overlap(a, b, shape), h = min(o / 2, 60 * dt); o > 0 && (a.x -= x * h, a.y -= y * h, b.x += x * h, b.y += y * h) }
 }
 function recoil(b, dt) {
 const k = b.kn;
@@ -150,25 +153,26 @@ load();
 frame = (w, dt, t) => { const q = w / 3, h = 115; R.picture(plain(), w / 2, H / 2, w, H); L.forEach((P, i) => { const x = (i % 3 + .5) * q, y = ((i / 3 | 0) + .44) * h; R.bug(P, { x, y, a: 0, s: PX * 2.35, t: 0, gait: null }), text(i < 9 ? (P.ratio ||= ratio(P.A, P.clean)).toFixed(1) + " : 1" : ["STR", "AGI", "PER"][(i / 3 | 0) - 3] + " " + V[i % 3], x, y + 60, 12, "#fff") }); draw(w, w / 2, H / 2, 1, H) }
 },
 Objects() {
-let v = 0, tier = 1, pics = {};
-const N = Object.keys(OBJ_ART), Q = 3, h = 128; H = Math.ceil(N.length / Q) * h;
-const E = { solid: ["SOLID", "#ff9c7a"], hide: ["SLOW 60 % + HIDES", "#a8e07a"], slow: ["SLOW 45 %", "#8fd0ff"] };
-$("panel").replaceChildren(el("p", { textContent: "SOLID = bugs walk around it. SLOW = bugs walk over it at that share of their speed. HIDES = a bug in it is seen at 45 % of the sight range." }), row(...[1, 2, 3].map(i => btn("Variant " + i, () => { v = i - 1 }))), row(...["Table", "Meadow", "Forest", "Attic", "River", "Quarry"].map((n, i) => btn(n, () => tier = i))));
-frame = w => { const q = w / Q; for (let y = 0; y < H; y += w) R.picture(base("a" + tier, tier), w / 2, y + w / 2, w, w); let made = 0; N.forEach((k, i) => { const x = (i % Q + .5) * q, y = ((i / Q | 0) + .4) * h, n = v % OBJ_VARIANTS(k), id = k + n; if (!pics[id] && made < 1) made++, pics[id] = R.tex(objPicture(k, n)); const p = pics[id]; p && R.picture(p, x, y, 124, 124), text(k, x, y + 55, 12, "#fff"), text(...((e) => [e[0], x, y + 69, 10, e[1]])(E[OBJ_ART[k][0]])) }); draw(w, w / 2, H / 2, 1, H) }
+H = 0;
+const E = { solid: ["SOLID", "#ff9c7a"], hide: ["SLOW 60 % + HIDES", "#a8e07a"], slow: ["SLOW 45 %", "#8fd0ff"] }, list = el("div", { id: "objs" });
+let v = 0, tier = 1, run = 0;
+// one row per kind: now | softer; one picture per frame
+const show = async () => { const me = ++run, o = job, c = ground["o" + tier] ||= beetleArt.bakeArena({ W: world, H: world, px: 1.5, tier, seed: 4 }).toDataURL("image/jpeg", .85); list.style.backgroundImage = `url(${c})`, list.replaceChildren(); for (const k of Object.keys(OBJ_ART)) { const [t, col] = E[OBJ_ART[k][0]], q = el("div", {}, el("b", { textContent: k }), el("small", { textContent: t, style: "color:" + col })); list.append(q); for (const m of [1, 2]) { await new Promise(requestAnimationFrame); if (me !== run || o !== job) return; q.append(objPicture(k, v % OBJ_VARIANTS(k), 352, m)) } } };
+$("panel").replaceChildren(el("p", { textContent: "Left = A (now), right = B (softer). SOLID = bugs walk around it. SLOW = bugs walk over it at that share of their speed. HIDES = a bug in it is seen at 45 % of the sight range." }), row(...[1, 2, 3].map(i => btn("Variant " + i, () => { v = i - 1, show() }))), row(...["Table", "Meadow", "Forest", "Attic", "River", "Quarry"].map((n, i) => btn(n, () => { tier = i, show() }))), list), show()
 },
 Speed() {
 H = 440;
-let L = [], z = 1, ft = [], hitMode = 0, info = el("div", { id: "big", textContent: "Tap RUN TEST" }), more = el("p"), ready = false, first = 0;
+let L = [], z = 1, ft = [], shape = .5, info = el("div", { id: "big", textContent: "Tap RUN TEST" }), more = el("p"), ready = false, first = 0;
 const start = async n => { ready = false, L.forEach(b => R.free(b.P)), L = [], prep.step = 0; const t0 = performance.now(), S = Array.from({ length: 2 * n }, () => ({ sp: KEYS.filter(k => k !== "rare")[random() * 26 | 0] + "." + (random() * 6 | 0), st: Object.fromEntries(STAT.map(k => [k, 1 + random() * 20 | 0])) })); $("load").hidden = false; const show = i => { const f = round(i / S.length * 100); $("lt").textContent = `LOADING ${f} %`, $("lb").style.width = f + "%", $("lc").textContent = `Beetles ${i} / ${S.length}` }; show(0);
 if (!await prep(S, (P, i) => { L.push({ P, side: i % 2, x: 40 + random() * 340, y: 40 + random() * 340, a: random() * T, to: 0, agi: S[i].st.agi, hp: random() }), show(i + 1) }, 50)) return; $("load").hidden = true, ready = true, ft = [], more.textContent = `Loading ${((performance.now() - t0) / 1e3).toFixed(1)} s · longest step ${round(prep.step)} ms` };
 const zs = slider("Zoom", 1, 4, 1, v => { z = v, ft = [] }), zoomTo = v => { zs.children[1].value = v, zs.children[1].oninput() }, wait = ms => new Promise(f => setTimeout(f, ms)), fps = () => round(1e3 * ft.length / ft.reduce((a, b) => a + b, 0));
 // the whole test: loads 20 v 20, measures 8 s at zoom 1 and 8 s at zoom 4
 const test = async () => { zoomTo(1), await start(20); if (!ready || "Speed" !== tab) return; const load = more.textContent, o = []; for (const v of [1, 4]) { zoomTo(v), more.textContent = `Measuring zoom ${v}… wait 8 s`, await wait(1e3), ft = [], await wait(7e3); if ("Speed" !== tab) return; o.push(`zoom ${v}: ${fps()} FPS`) } zoomTo(1), more.textContent = `RESULT 20 v 20 · ${o.join(" · ")} · ${load}` };
-const box = (t, f) => { const i = el("input", { type: "checkbox", onchange: () => f() }); return [i, el("label", { className: "c" }, i, el("span", { textContent: t }))] }, setMode = () => { hitMode = c1.checked ? c2.checked ? 2 : 1 : 0, l2.hidden = !c1.checked }, [c1, l1] = box("Collisions (as in the game now)", setMode), [c2, l2] = box("By real body shape (proposal)", setMode), checks = el("div", {}, l1, l2);
+const box = (t, f) => { const i = el("input", { type: "checkbox", onchange: () => f() }); return [i, el("label", { className: "c" }, i, el("span", { textContent: t }))] }, setMode = () => { l2.hidden = !c1.checked }, [c1, l1] = box("Collisions", setMode), l2 = slider("Body shape %", 0, 100, 50, v => { shape = v / 100 }), checks = el("div", {}, l1, l2);
 setMode(), $("panel").replaceChildren(info, more, row(btn("RUN TEST (about 25 s)", test)), checks, row(btn("10 v 10", () => start(10)), btn("20 v 20", () => start(20))), zs);
 frame = (w, dt, t, ms) => {
 const zz = z * w / world, sx = x => (x - 210) * zz + w / 2, sy = y => (y - 210) * zz + H / 2;
-R.picture(base("a1", 1), 210, 210, world, world), hitMode && collide(L, dt, hitMode);
+R.picture(base("a1", 1), 210, 210, world, world), c1.checked && collide(L, dt, shape);
 L.forEach(b => { roam(b, b.P.A, 14 + .8 * b.agi, true, dt), R.bug(b.P, { x: b.x, y: b.y, a: b.a, s: PX, t, gait: b.g, amp: b.amp, walk: b.k, crack: beetleArt.crackLevel(b.hp) }), random() < dt * .7 && pop(b, "-" + (3 + random() * 20 | 0), b.side ? RED : BLUE) });
 draw(w, 210, 210, zz), L.forEach(b => bar(sx(b.x), sy(b.y) - 17 * zz - 6, b.hp, b.side ? RED : BLUE)), marks(dt, sx, sy, zz);
 ready && (ft.push(ms), ft.length > 600 && ft.shift(), ft.length % 15 || (info.textContent = `${fps()} FPS`))
@@ -178,7 +182,7 @@ ready && (ft.push(ms), ft.length > 600 && ft.shift(), ft.length % 15 || (info.te
 // length : width counted from the painted pixels of the body
 function ratio(A, c) { const w = c.width, D = c.getContext("2d").getImageData(0, 0, w, c.height).data, row = y => (A.M.Y(y) - A.box[1]) * A.bq, y0 = row(A.m.ey - 14), y1 = row(A.m.ey + 28); let bot = 0, wide = 0; for (let y = 0; y < c.height; y++) { let a = w, b = -1; for (let x = 0; x < w; x++) D[(y * w + x) * 4 + 3] > 128 && (a = min(a, x), b = x); b < 0 || (bot = y + 1, y >= y1 && (wide = max(wide, b - a + 1))) } return (bot - y0) / wide }
 const measure = (k, s) => { const A = beetleArt.make({ sp: k + ".0", st: s }, true); return ratio(A, beetleArt.paintBody(beetleArt.cv(1000, 680).getContext("2d"), A, true, 0)) };
-const open = t => { tab = t, job++, frame = null, pops = [], dust = [], prep.step = 0, $("load").hidden = true, R && R.clear(), ["All 27", "Objects", "Ratios"].includes(t) ? $("stage").before($("panel")) : $("panel").before($("stage")), $("stage").className = "Bug" === t || "Speed" === t ? "top" : "", $("panel").className = "All 27" === t ? "top" : "", $("tabs").replaceChildren(...Object.keys(TABS).map(k => btn(k, () => open(k), k === t))), scrollTo(0, 0), R ? TABS[t]() : $("panel").textContent = "This browser has no WebGL2." };
+const open = t => { tab = t, job++, frame = null, pops = [], dust = [], prep.step = 0, $("load").hidden = true, R && R.clear(), ["All 27", "Ratios"].includes(t) ? $("stage").before($("panel")) : $("panel").before($("stage")), $("stage").className = "Bug" === t || "Speed" === t ? "top" : "", $("panel").className = "All 27" === t ? "top" : "", $("tabs").replaceChildren(...Object.keys(TABS).map(k => btn(k, () => open(k), k === t))), scrollTo(0, 0), R ? TABS[t]() : $("panel").textContent = "This browser has no WebGL2." };
 const loop = t => { requestAnimationFrame(loop); const ms = t - last, w = size(); last = t; frame && (cls(w), frame(w, min(.05, ms / 1e3), t / 1e3, ms)) };
 open("Bug"), requestAnimationFrame(loop);
 </script></body></html>
