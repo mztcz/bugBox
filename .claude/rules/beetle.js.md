@@ -8,4 +8,4 @@ paths:
 Species look (graphics theme 4): 26 common species for all bugs, the horned `BOSS_KIND` only for bosses; `kindById` gives an old save its species and colour once by bug id; `inheritKind`: same species always passes, else 45 % A / 45 % B / 10 % other, colour from the parent the species came from; leg state follows the real movement (`kindLegs`), bite lean-back and snap (`kindBite`), jerk after a hit (`kindRecoil`, `HIT_MS`), death roll onto the back (`kindDead`, also Fake Death), canvas drawing for cards, peaceful box and phones without WebGL (`drawKind`)
 
 ## Symbols
-`KIND_KEYS`, `BOSS_KIND`, `KIND_COMMON`, `randomKind`, `kindById`, `inheritKind`, `kindK`, `kindLook`, `lookKey`, `kindLegs`, `kindBite`, `kindJaw`, `HIT_MS`, `hitFlash`, `kindRecoil`, `kindDead`, `kindPose`, `kindMake`, `kindPic`, `kindParts`, `drawKind`, `kindBox`
+`KIND_PX`, `KIND_KEYS`, `BOSS_KIND`, `KIND_COMMON`, `randomKind`, `kindById`, `inheritKind`, `kindK`, `kindLook`, `lookKey`, `kindLegs`, `kindBite`, `kindJaw`, `HIT_MS`, `hitFlash`, `kindRecoil`, `kindDead`, `kindPose`, `kindMake`, `kindPic`, `kindParts`, `drawKind`, `kindBox`
