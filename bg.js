@@ -229,16 +229,29 @@ function bgPick() {
 const z = BG_ENV[bgE = ri(BG_ENV.length)][2];
 bgC = z < 0 || z > 0 && ri(2), bgS = ri(1e9), bgWait = 1, requestAnimationFrame(() => setTimeout(() => bgWait = 0))
 }
+// floor of the peaceful box: a light clear plastic case with thick walls, reflections, fine scratches and a pressed BUGBOX
+function bgPlexi(g, W, H) {
+const R = seedRng(7), lin = (x, y, ...c) => { const l = g.createLinearGradient(0, 0, x, y); return c.forEach((k, i) => l.addColorStop(i / (c.length - 1), k)), l }, wall = 7;
+g.fillStyle = lin(W, H, "#dfe7e8", "#c6d0d3", "#d6dfe0", "#b9c5c9"), g.fillRect(0, 0, W, H);
+g.save(), g.translate(W / 2, H / 2), g.rotate(-.5);
+for (const [y, h, a] of [[-.42, .1, .2], [-.29, .025, .26], [.16, .17, .15], [.37, .03, .22]]) g.fillStyle = `rgba(255,255,255,${a})`, g.fillRect(-W - H, y * H, 2 * (W + H), h * H);
+g.restore(), g.lineWidth = .4;
+for (let i = W * H / 2200; i-- > 0;) { const x = R() * W, y = R() * H, a = R() * TAU, l = 4 + 14 * R(); g.strokeStyle = R() < .5 ? "rgba(255,255,255,.5)" : "rgba(70,95,105,.16)", g.beginPath(), g.moveTo(x, y), g.lineTo(x + l * cos(a), y + l * sin(a)), g.stroke() }
+g.font = `700 ${min(.14 * W, 52)}px system-ui,sans-serif`, g.textAlign = "center", g.textBaseline = "middle";
+for (const [d, c] of [[.8, "rgba(255,255,255,.6)"], [-.6, "rgba(60,85,95,.2)"], [0, "#cad4d6"]]) g.fillStyle = c, g.fillText("BUGBOX", W / 2 + d, H / 2 + d);
+g.lineWidth = wall, g.strokeStyle = "rgba(150,178,188,.6)", g.strokeRect(wall / 2, wall / 2, W - wall, H - wall);
+g.lineWidth = 1, g.strokeStyle = "rgba(255,255,255,.85)", g.strokeRect(wall, wall, W - 2 * wall, H - 2 * wall), g.strokeStyle = "rgba(50,75,85,.3)", g.strokeRect(wall + 1, wall + 1, W - 2 * wall - 2, H - 2 * wall - 2)
+}
 // background of the full box in bgCv, cached per pick and box size; right after a pick the plain backdrop shows for one frame (the render runs while the fight box is still empty)
 function bgBake() {
-const W = boxLW + 2 * boxCut[0], H = boxLH + 2 * boxCut[1], ar = 4 === bugTheme, key = [ar ? "T" + enemyTier : bgE, bgC, bgS, round(W), round(H), boxB].join();
+const W = boxLW + 2 * boxCut[0], H = boxLH + 2 * boxCut[1], ar = 4 === bugTheme, key = [...combatState ? [ar ? "T" + enemyTier : bgE, bgC, bgS] : ["plexi"], round(W), round(H), boxB].join();
 if (key !== bgKey) {
-if (bgWait) return 0;
+if (combatState && bgWait) return 0;
 bgKey = key;
 const dpr = pxRatio() * boxB, g = bgCv.getContext("2d");
 bgCv.width = max(1, round(W * dpr)), bgCv.height = max(1, round(H * dpr)), g.setTransform(dpr, 0, 0, dpr, 0, 0);
 // Species graphics: the arena of the tier (T0 table, T1 meadow, T2 forest floor, T3 attic, T4 river bank, T5 quarry), 1 game px = ARENA_K of its units; older graphics: a random environment
-ar ? g.drawImage(beetleArt.bakeArena({ W: W * ARENA_K, H: H * ARENA_K, px: dpr / ARENA_K, tier: enemyTier, seed: bgS }), 0, 0, W, H) : bgDraw(g, bgE, bgC, bgS, W, H);
+combatState ? ar ? g.drawImage(beetleArt.bakeArena({ W: W * ARENA_K, H: H * ARENA_K, px: dpr / ARENA_K, tier: enemyTier, seed: bgS }), 0, 0, W, H) : bgDraw(g, bgE, bgC, bgS, W, H) : bgPlexi(g, W, H);
 g.strokeStyle = "rgba(0,0,0,.45)", g.lineWidth = 2, g.strokeRect(1, 1, W - 2, H - 2)
 }
 return 1

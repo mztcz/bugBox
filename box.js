@@ -63,7 +63,8 @@ syncSciHud()
 const MAX_FOOD = 30;
 function canPlaceFood() { return combatState ? foodLeft > 0 : ecsQuery("food").length < MAX_FOOD }
 // damage number of the hit bug b at p (moves with it): team = its team, no damage = dodged; small steps aside so numbers of quick hits do not cover each other
-function spawnDmgPop(p, b, team, amount, crit) { ecsSpawn({ pop: { p, h: .6 * bugLen(b), dx: nextEid * 5 % 15 - 7, team, crit, txt: amount ? "-" + (amount < .5 ? amount.toFixed(1) : round(amount)) + (crit ? "!" : "") : "0", t: 1 } }) }
+const spawnPop = (p, b, team, txt, crit, h = .6 * bugLen(b), dx = nextEid * 5 % 15 - 7) => ecsSpawn({ pop: { p, h, dx, team, crit, txt, t: 1 } }),
+spawnDmgPop = (p, b, team, amount, crit) => spawnPop(p, b, team, amount ? "-" + (amount < .5 ? amount.toFixed(1) : round(amount)) + (crit ? "!" : "") : "0", crit);
 // n dust grains of radius r fly from p at v px/s (Species graphics); hue = ground mark of a dead bug (older graphics); t > 1 = later
 const spawnDust = (p, n, v, r, col = "#a08a62", t = 1, hue) => ecsSpawn({ mark: { n, v, r, col, hue, t }, pos: { x: p.x, y: p.y, dir: 0 } });
 function openBox() {

@@ -175,6 +175,8 @@ if (ocb.fleeAb && "fleeing" === C.walk.get(oe).act) return void fled.push([oe, d
 seen = 1, oe === cb.lockE && (lockOk = 1), consider(oe, d2);
 });
 seen || fled.forEach(([oe, d2]) => (oe === cb.lockE && (lockOk = 1), consider(oe, d2)));
+// "!" over a bug that sees an enemy after it saw none, at most once per 5 s
+if (seen || fled.length) fightMs - (cb.sawMs ?? -1e3) > 200 && !(fightMs < cb.spotMs) && (cb.spotMs = fightMs + 5e3, spawnPop(p, b, tm.team, "!", 1, bugRadius(b) + 15, 0)), cb.sawMs = fightMs;
 skip && target !== cb.curTarget && abilShow(cb, "wary");
 if ("opportunist" === bh && !bossAI) {
 const hpOf = o => C.combat.get(o).curHp / C.combat.get(o).maxHp, weak = ents.filter(o => foe(o) && hpOf(o) < .6 && seesBug(b, p, o)).sort((x, y) => hpOf(x) - hpOf(y))[0];

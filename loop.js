@@ -11,7 +11,7 @@ glCv.style.display = G ? "" : "none";
 // whole canvas (a following zoom view may show beyond the box edge)
 boxCx.save(), boxCx.setTransform(1, 0, 0, 1, 0, 0), boxCx.clearRect(0, 0, boxCv.width, boxCv.height), boxCx.restore();
 if (G) return G.picture(glArena(), boxLW / 2, boxLH / 2, boxLW + 2 * boxCut[0], boxLH + 2 * boxCut[1]);
-if (bgOn && combatState && 3 !== bugTheme && drawBg()) return;
+if (bgOn && 3 !== bugTheme && drawBg()) return;
 boxCx.fillStyle = "#0a0809", boxCx.fillRect(0, 0, boxLW, boxLH), boxCx.fillStyle = "#120f0a";
 for (let i = 0; i < boxLW; i += 8)
 for (let j = 0; j < boxLH; j += 8)(i + j) % 16 == 0 && boxCx.fillRect(i, j, 2, 2);

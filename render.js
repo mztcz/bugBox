@@ -1,7 +1,7 @@
 const TEAM_HUE = [210, 30], TEAM_COL = ["#4c9bff", "#f2543c"]; // [player, enemy]: bug tint, HP bars and damage numbers
 const VIS_COL = "rgba(180,255,120,.35)";
 const nearVisR = b => max(morphR(b) + 2, hasAbil(b, "v360") ? visRangeOf(b) * .25 : 0);
-const drawLabel = (txt, x, y, col, px = 7) => (boxCx.fillStyle = col, boxCx.font = px + "px Courier New", boxCx.textAlign = "center", boxCx.fillText(txt, x, y));
+const drawLabel = (txt, x, y, col, px = 7) => (boxCx.fillStyle = col, boxCx.font = px + "px Courier New", boxCx.textAlign = "center", boxCx.lineJoin = "round", boxCx.lineWidth = px / 4, boxCx.strokeStyle = "rgba(12,6,2,.92)", boxCx.strokeText(txt, x, y), boxCx.fillText(txt, x, y));
 const drawRing = (p, r, col) => (boxCx.save(), boxCx.strokeStyle = col, boxCx.globalAlpha = .4, boxCx.lineWidth = 1, boxCx.beginPath(), boxCx.arc(p.x, p.y, r, 0, 7), boxCx.stroke(), boxCx.restore());
 function drawVisOverlay() {
 if (!sci("vis") && !sci("vis1") && !sci("vis2")) return;
