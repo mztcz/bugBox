@@ -993,7 +993,7 @@ part(g,mir([[0,-66],[6,-65],[10,-54],[24,-38],[17,-22],[8,-6],[0,-3]]),C,{shine:
 ln(g,[[0,-64],[0,-4]],C.K,1.3,.8)}})
 part(g,mir([[0,-114],[7,-112],[9,-100],[6,-84],[5,-66],[0,-63]]),K,{shine:.8})
 eye(g,K,8,-100,3.4)
-jaws(0,K,2.5,-112,.45)}
+jaws(0,K,2.5,-112,.8)}
 B.tiger=g=>{const R=BB.rng(33),C=pal(142,72,32,52,75,82),K=pal(120,44,24,20,70,50)
 legs(0,{...K,D:hsl(18,55,30),M:hsl(22,62,42)},[[13,-28,54,-58,68,-98],[19,-4,72,-20,98,22],[19,16,68,40,94,96]],4.8)
 feeler(0,K,[[10,-74],[26,-88],[38,-98],[50,-106],[61,-116]],1.5,1.1)
@@ -1012,7 +1012,7 @@ legs(0,K,[[12,-2,42,-22,52,-54],[24,20,58,14,74,40],[22,44,50,62,58,96]],6.5,{th
 feeler(0,K,[[6,-88],[16,-93],[25,-99],[32,-103]],1.4,2.6)
 part(g,mir([[0,-100],[6,-99],[9,-90],[7,-80],[5,-74],[0,-72]]),K,{shine:.8})
 eye(g,K,8,-87,3)
-jaws(0,K,1.5,-98,.25)
+jaws(0,K,2,-98,.5)
 part(g,mir([[0,-75],[4,-74],[4,-66],[5.5,-57],[10,-47],[0,-44]]),K,{shine:.9,deco:(g,w)=>{for(let y=-72;y<-50;y+=5)ln(g,[[-9,y],[0,y+1.5],[9,y]],K.L,.7,.35)}})
 part(g,mir([[0,6],[22,3],[34,14],[36,40],[30,62],[14,74],[0,75]]),C,{shine:.95,deco:(g,w)=>rows(g,C,w,5,74,6,.9),top:g=>seam(g,C,4,76)})
 part(g,mir([[0,-51],[8,-50],[13,-32],[19,-8],[18,6],[0,10]]),K,{shine:.95,deco:(g,w)=>pits(g,K,R,90,w,-50,8,.6,.5)})}
@@ -1155,7 +1155,7 @@ hair(g,R,w,-50,-17,160,2.2,C.L,.4)}})}
 B.brent=g=>{const R=BB.rng(73),C=pal(16,58,27,38,84,52),K=pal(12,50,18,38)
 legs(0,K,[[7,-46,32,-60,40,-82],[8,4,34,0,46,18],[8,20,32,38,38,60]],5.6,{type:"weevil"})
 feeler(0,K,[[3,-104],[12,-109],[20,-115],[27,-121],[33,-128]],2,2,{knob:1})
-jaws(0,K,1.5,-131,.28)
+jaws(0,K,2,-131,.75)
 part(g,mir([[0,-133],[4.5,-131],[4,-120],[3.2,-106],[3.4,-92],[0,-86]]),K,{shine:.9})
 part(g,mir([[0,-94],[5,-93],[7.5,-86],[6,-76],[0,-73]]),K,{shine:.8})
 eye(g,K,6,-86,2.4)
@@ -1544,6 +1544,7 @@ const X=y=>Wh+(W-Wh)*sm(T(y)),Y=y=>{if(y>=b)return y*L
 const t=T(y),r=b*L-(b-a)*(Lh*(1-t)+(L-Lh)*(.5-I(t)))
 return y<a?r+(y-a)*Lh:r}
 return{X:X,Y:Y,p:q=>[q[0]*X(q[1]),Y(q[1])]}}const degree=(b,k)=>(b.st[k]-1)/19
+const antR=m=>Math.max(...m.ant.flatMap(e=>e.P||e.A||("g"===e.t?[[57,-99]]:[])).map(q=>Math.hypot(q[0]-m.antP[0],q[1]-m.antP[1])))
 const spanOf=(m,con)=>{const M=mapper(m,{con:con,arm:1})
 return M.Y(m.bot)-M.Y(m.ey-14)},conLen=c=>15.5+13.5*(c-1)/19
 function values(b,m){
@@ -1551,8 +1552,9 @@ const[ratio,arm,agi,per,str,depth,open]=SHAPES[SPECIES[b.sp].fam].morph,q=Math.s
 let lo=.1,hi=4
 for(let i=0;i<30;i++){const c=(lo+hi)/2
 spanOf(m,c)<len?lo=c:hi=c}const P=base/(2*m.half*mix(arm,.5)/q),R=3*(1/3)**degree(b,"arm")*(P/2.2481)**.3
-return{con:lo,arm:len/R/(2*m.half),agi:mix(agi,g)*(1+.45*g),per:mix(per,degree(b,"per")),str:mix(str,a),depth:mix(depth,a),open:open*Math.PI/180,base:base,P:P,R:R}}const CELL={w:1e3,h:680,
-body:[0,0,360,380],belly:[364,0,360,380],jaw:[728,0,268,290],ant:[0,384,300,292],thigh:i=>[304,384+99*i,230,95],shin:i=>[538,384+99*i,300,95],leg:[842,384,156,292]}
+return{con:lo,arm:len/R/(2*m.half),agi:mix(agi,g)*(1+.45*g),per:(18+72*degree(b,"per"))*base/130/antR(m),str:Math.max(mix(str,a),(10+27*a)*base/130/m.jaw.r),depth:mix(depth,a),open:open*Math.PI/180,
+base:base,P:P,R:R}}const CELL={w:1e3,h:680,body:[0,0,360,380],belly:[364,0,360,380],jaw:[728,0,268,290],ant:[0,384,300,292],thigh:i=>[304,384+99*i,230,95],shin:i=>[538,384+99*i,300,95],
+leg:[842,384,156,292]}
 function warp(g,A,src,s){const{m:m,M:M}=A,cuts=[-OY]
 for(let y=Math.max(-OY,m.ey);y<=m.ey+28;y++)cuts.push(y)
 cuts.push(140)
@@ -1673,19 +1675,28 @@ at=[x,y]}}return at}
 A.legs.forEach((l,i)=>{const q=l.shin.q,tip=scan(CELL.shin(i),x=>x)[0]/q
 l.shin.tip=Math.max(tip,l.shin.pre+l.shin.len)})
 if(A.leg){const l=A.leg,q=l.q,R=l.R,hx=(l.G.p[0]-R[0])*q,hy=(l.G.p[1]-R[1])*q,[tx,ty]=scan(CELL.leg,(x,y)=>Math.hypot(x-hx,y-hy)),dx=tx-hx,dy=ty-hy,d=dx*dx+dy*dy||1
+l.tip=[dx/q,dy/q]
 l.fall=[(hx*dx+hy*dy)/d,-(R[2]-R[0])*q*dx/d,-(R[3]-R[1])*q*dy/d]}}const AIR=[1,0,0]
 function pose(A,p,quad){const{N:N,v:v}=A,pull=p.pull||0,F=A.U,U=q=>{const z=F(q)
 z[1]+=pull
 return z},c=p.curl??(p.back?.75:0),wide=[A.box[2]*N,A.box[3]*N],o=U([A.box[0],A.box[1]]),t=p.t||0
 const body=(r,kind)=>quad([r[0],r[1],A.box[2]*A.bq,A.box[3]*A.bq],o[0],o[1],wide[0],0,0,wide[1],kind)
-const turn=(i,s)=>p.gait[s>0?0:1]+(i%2?Math.PI:0)+(s>0?0:Math.PI),phase=(i,s)=>null==p.gait?0:Math.sin(turn(i,s))*A.step*(p.amp?p.amp[s>0?0:1]:1)
+const turn=(i,s)=>{const t=(p.gait+i%2/2+(s>0?0:.5))%1
+return(t+1)%1},phase=(i,s)=>{if(null==p.gait||!p.walk)return 0
+const t=turn(i,s),u=(t-.6)/.4
+return(t<.6?2*t/.6-1:1-2*u*u*(3-2*u))*A.step*p.walk*(p.amp?p.amp[s>0?0:1]:1)}
 const air=(i,s)=>{if(p.back)return 1
 let h=0
-if(null!=p.gait&&p.walk){h=clamp(2.5*-Math.cos(turn(i,s)),0,1)
-h=h*h*(3-2*h)*p.walk}return Math.max(h,Math.min(1,8*(p.lift||0)))}
+if(null!=p.gait&&p.walk)h=Math.sin(Math.PI*Math.max(0,turn(i,s)-.6)/.4)*p.walk
+return Math.max(h,Math.min(1,8*(p.lift||0)))}
 const legs=()=>{for(const s of[1,-1]){A.legs.forEach((l,i)=>{const h=U(l.P),q=U([l.P[2],l.P[3]]),f=F([l.P[4],l.P[5]]),sw=phase(l.i,s),low=1-air(l.i,s)
 let kx=q[0],ky=q[1]+.55*sw,fx=f[0],fy=f[1]+sw
-if(c){kx=h[0]+(kx-h[0])*(1-.45*c)
+if(pull||sw){
+const g=F([l.P[2],l.P[3]]),e=l.shin,L=Math.hypot(f[0]-g[0],f[1]-g[1]),T=L*(e.tip-e.pre)/e.len,X=g[0]+(f[0]-g[0])*T/L,Y=g[1]+(f[1]-g[1])*T/L+sw,d=Math.hypot(X-kx,Y-ky),dx=(X-kx)/d,dy=(Y-ky)/d
+kx=X-dx*T
+ky=Y-dy*T
+fx=kx+dx*L
+fy=ky+dy*L}if(c){kx=h[0]+(kx-h[0])*(1-.45*c)
 ky=h[1]+(ky-h[1])*(1-.3*c)
 fx=h[0]+(fx-h[0])*(1-.85*c)
 fy=h[1]+(fy-h[1])*(1-.5*c)+6*c}const strip=(r,e,x,y,x2,y2,far)=>{const L=Math.hypot(x2-x,y2-y)||1,dx=(x2-x)/L,dy=(y2-y)/L,z=L/e.len,a=e.pre*z,H=e.half*N,W=e.w*z
@@ -1694,7 +1705,7 @@ const e=l.shin,u=low/(e.tip-e.pre)
 strip(CELL.shin(i),e,kx,ky,fx,fy,[1+e.pre*u,-e.w*u,0])
 strip(CELL.thigh(i),l.thigh,h[0],h[1],kx,ky,AIR)})
 if(A.leg){
-const l=A.leg,a=U([l.x,l.y]),R=l.R,z=N*v.agi*(1-.35*c),q=phase(l.i,s)/90/Math.max(.5,v.agi)-.5*c*Math.sign(R[1]+R[3])*-1,C=Math.cos(q),X=Math.sin(q),low=1-air(l.i,s),dx=(R[0]-l.G.p[0])*z,dy=(R[1]-l.G.p[1])*z,w=(R[2]-R[0])*z,h=(R[3]-R[1])*z
+const l=A.leg,a=U([l.x,l.y]),R=l.R,g=F([l.x,l.y]),rx=l.tip[0]*N*v.agi,ry=l.tip[1]*N*v.agi,fx=g[0]+rx-a[0],fy=g[1]+ry+phase(l.i,s)-a[1],z=N*v.agi*(1+Math.hypot(fx,fy)/Math.hypot(rx,ry))/2*(1-.35*c),q=Math.atan2(fy,fx)-Math.atan2(ry,rx)-.5*c*Math.sign(R[1]+R[3])*-1,C=Math.cos(q),X=Math.sin(q),low=1-air(l.i,s),dx=(R[0]-l.G.p[0])*z,dy=(R[1]-l.G.p[1])*z,w=(R[2]-R[0])*z,h=(R[3]-R[1])*z
 quad([CELL.leg[0],CELL.leg[1],(R[2]-R[0])*l.q,(R[3]-R[1])*l.q],s*(a[0]+dx*C-dy*X),a[1]+dx*X+dy*C,s*w*C,w*X,s*-h*X,h*C,"",[1+l.fall[0]*low,l.fall[1]*low,l.fall[2]*low])}}}
 if(p.back){body(CELL.belly,"belly")
 legs()
@@ -1721,7 +1732,7 @@ A.legs=all.filter(l=>!l.G)
 const G=all.find(l=>l.G)
 if(G){const R={15:[16,20,86,116],43:[18,-72,62,-16],45:[20,18,86,120]}[m.id]
 A.leg={...G,R:R}}const l=A.legs[Math.min(1,A.legs.length-1)].P
-A.step=.2*Math.hypot(l[4]-l[0],l[5]-l[1])*N
+A.step=8+.17*Math.hypot(l[4]-l[0],l[5]-l[1])*N
 const B=M.p(m.antP),at=p=>[B[0]+(p[0]-m.antP[0])*v.per,B[1]+(p[1]-m.antP[1])*v.per]
 let ax0=1e9,ax1=0,ay0=1e9,ay1=-1e9
 const add=([x,y],r)=>{ax0=Math.min(ax0,x-r)
@@ -1771,8 +1782,8 @@ add(U([q[0]+q[2],q[1]]),-3*N)
 add(U([q[0]+q[2],q[1]+q[3]]),-3*N)
 const J=A.jaw,a=J.a+.4*J.open+Math.atan2(A.m.jaw.tx,-A.m.jaw.ty),r=A.m.jaw.r*J.k
 add(U([J.x+Math.sin(a)*r,J.y-Math.cos(a)*r]),3)
-return{w:w,t:t,b:b}},CELL:CELL,LEN:130,warp:warp,bodySpace:bodySpace})})()
-const{make:make,draw:draw,paint:paint,paintBody:paintBody,pose:pose,extent:extent,CELL:CELL,LEN:LEN,crackLevel:crackLevel,cracks:cracks,bakeArena:bakeArena,tile:tile,cv:cv,bodySpace:bodySpace,warp:warp}=BB.art
-return{make:make,draw:draw,paint:paint,paintBody:paintBody,pose:pose,extent:extent,CELL:CELL,LEN:LEN,crackLevel:crackLevel,cracks:cracks,bakeArena:bakeArena,tile:tile,cv:cv,bodySpace:bodySpace,
-warp:warp,rng:BB.rng,SHAPES:SHAPES}})()
+return{w:w,t:t,b:b}},CELL:CELL,LEN:130,STAND:.6,warp:warp,bodySpace:bodySpace})})()
+const{make:make,draw:draw,paint:paint,paintBody:paintBody,pose:pose,extent:extent,CELL:CELL,LEN:LEN,STAND:STAND,crackLevel:crackLevel,cracks:cracks,bakeArena:bakeArena,tile:tile,cv:cv,bodySpace:bodySpace,warp:warp}=BB.art
+return{make:make,draw:draw,paint:paint,paintBody:paintBody,pose:pose,extent:extent,CELL:CELL,LEN:LEN,STAND:STAND,crackLevel:crackLevel,cracks:cracks,bakeArena:bakeArena,tile:tile,cv:cv,
+bodySpace:bodySpace,warp:warp,rng:BB.rng,SHAPES:SHAPES}})()
 

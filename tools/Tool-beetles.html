@@ -10,6 +10,7 @@ nav button{flex:1;padding:0 2px}
 button[aria-pressed=true]{background:#e0ae52;border-color:#e0ae52;color:#1c1306}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff}
 #stage{position:relative;overflow:hidden}
+#stage.top,#panel.top{position:sticky;top:60px;z-index:4;background:#15120d}
 #stage canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 section{padding:8px 10px 16px}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.row>*{flex:1 1 auto}
@@ -47,12 +48,30 @@ const text = (s, x, y, px, c, a = 1) => { g.globalAlpha = a, g.font = `700 ${px}
 const bar = (x, y, f, c) => { g.fillStyle = "#0c0803", g.fillRect(x - 21, y - 1, 42, 7), g.fillStyle = c, g.fillRect(x - 20, y, 40 * f, 5) };
 // damage numbers: start above the hit bug, rise straight up 20 px in 0.9 s, fade in the last 0.4 s; the size on the display never depends on zoom
 let pops = [], dust = [];
-const pop = (x, y, s, c, big) => pops.push({ x, y, dx: random() * 14 - 7, s, c, big, t: 0 });
+// b = the hit bug: the number moves sideways with it
+const pop = (b, y, s, c, big) => pops.push({ b, y, dx: random() * 14 - 7, s, c, big, t: 0 });
 const puff = (x, y, n, c, v, r) => { for (; n--;) { const a = random() * T, q = v * (.3 + random()); dust.push({ x, y, vx: cos(a) * q, vy: sin(a) * q, r: r * (.5 + random()), c, t: 0, T: .35 + random() * .4 }) } };
 function marks(dt, sx, sy, z) {
 dust = dust.filter(d => (d.t += dt) < d.T), dust.forEach(d => { d.x += d.vx * dt, d.y += d.vy * dt, d.vx *= .94, d.vy *= .94, g.globalAlpha = .55 * (1 - d.t / d.T), g.fillStyle = d.c, g.beginPath(), g.arc(sx(d.x), sy(d.y), d.r * z * (1 + d.t), 0, T), g.fill() }), g.globalAlpha = 1;
-pops = pops.filter(p => (p.t += dt) < .9), pops.forEach(p => text(p.s, sx(p.x) + p.dx, sy(p.y) - 20 * p.t / .9, p.big ? 19 : 14, p.c, min(1, (.9 - p.t) / .4)))
+pops = pops.filter(p => (p.t += dt) < .9), pops.forEach(p => text(p.s, sx(p.b.x) + p.dx, sy(p.y) - 20 * p.t / .9, p.big ? 19 : 14, p.c, min(1, (.9 - p.t) / .4)))
 }
+// walk like in the game (20 px/s at AGI 1, 200 at AGI 20): a new direction every 1–3 s, the turn starts and ends smoothly
+const ease = u => u * u * (3 - 2 * u), wrap = a => Math.atan2(sin(a), cos(a));
+function roam(b, A, agi, on, dt) {
+const v0 = 20 + 180 * (agi - 1) / 19, m = 45 + v0 * .25;
+b.k = min(1, max(0, (b.k || 0) + (on ? dt : -dt) * 4)), (b.n = (b.n || 0) - dt) < 0 && (b.n = 1 + 2 * random(), b.to = b.a + (random() - .5) * 2.4);
+(b.x < m || b.x > world - m || b.y < m || b.y > world - m) && (b.to = Math.atan2(world / 2 - b.x, b.y - world / 2), b.n = .5);
+const most = 1.2 + v0 / 40, d = max(-most, min(most, wrap(b.to - b.a) * 3)) * b.k;
+b.w = (b.w || 0) + (d - (b.w || 0)) * min(1, dt * 6), b.a += b.w * dt;
+const v = v0 * b.k, side = b.w * A.step * 2.2 * PX, r = v - side, l = v + side, q = max(Math.abs(r), Math.abs(l));
+b.x += sin(b.a) * v * dt, b.y -= cos(b.a) * v * dt; b.x = max(12, min(world - 12, b.x)), b.y = max(12, min(world - 12, b.y));
+// cycles per second follow the distance on the ground, but never pass 4
+const f = q * beetleArt.STAND / (2 * A.step * PX);
+b.g = (b.g || 0) + 4 * (1 - Math.exp(-f / 4)) * dt, b.amp = q > .01 ? [r / q, l / q] : [1, 1]
+}
+// bite: the feet stand, the body leans back and the jaws open (0.45 s), then it snaps forward, bites and returns. [shift back in picture units, jaws −0.4 shut … 1 open]
+const BITE = .95, HIT = .53;
+const biteAt = b => b <= 0 || b >= BITE ? [0, 0] : b < .45 ? [12 * ease(b / .45), ease(b / .45)] : b < HIT ? [12 - 30 * ((b - .45) / .08) ** 2, 1 - 1.4 * max(0, (b - .48) / .05)] : b < .62 ? [-18, -.4] : [-18 * (1 - ease((b - .62) / (BITE - .62))), -.4 * (1 - ease((b - .62) / (BITE - .62)))];
 const draw = (w, x, y, z, W = world) => R.draw({ w, h: H, dpr, x, y, z, W, H: W });
 const cls = w => (g.setTransform(dpr, 0, 0, dpr, 0, 0), g.clearRect(0, 0, w, H));
 const sliders = f => STAT.map(k => slider(LABEL[k], 1, 20, st[k], v => { st[k] = v, later(f, 60) }));
@@ -60,38 +79,40 @@ const sliders = f => STAT.map(k => slider(LABEL[k], 1, 20, st[k], v => { st[k] =
 // --- tabs
 const TABS = {
 Bug() {
-H = 340;
-let P = null, foe = null, mine = true, walk = false, hp = 1, crackHp = 1, ang = 0, gait = 0, dead = 0, hit = 0, bite = 0, zoom = 5, tier = 1;
-const me = { x: 210, y: 130 }, at = { a: 0, t: 9, f: null };
-const load = () => prep([{ sp: kind + "." + col, st: { ...st } }], q => { P && R.free(P), P = q, foe || (() => { const it = R.prepare({ sp: "jaw.1", st: { con: 8, str: 12, arm: 8, agi: 10, per: 8 } }); for (let v; !(v = it.next()).done || (foe = v.value, false);); })() });
-const team = () => mine ? BLUE : RED, strike = (a, crit, miss) => { if (dead) return; Object.assign(at, { a, t: 0, f: () => { const x = me.x, y = me.y - 13; if (miss) return pop(x, y, "0", team()); const d = crit ? 15 : 10; hp = max(.02, hp - d / 100), hit = 1, puff(me.x - cos(a) * 4, me.y - sin(a) * 4, crit ? 12 : 6, "#c9b95a", 18, .5), pop(x, y, "-" + d + (crit ? "!" : ""), team(), crit), slide.lastChild.textContent = round(hp * 100), slide.children[1].value = hp * 100 } }) };
-const cols = row(), pick = el("select", { onchange: e => { kind = e.target.value, paintCols(), load() } }, ...KEYS.map(k => el("option", { value: k, textContent: beetleArt.SHAPES[k].name + ("rare" === k ? " (bosses only)" : ""), selected: k === kind }))), paintCols = () => cols.replaceChildren(...[0, 1, 2, 3, 4, 5].map(i => btn("Colour " + (i + 1), () => { col = i, paintCols(), load() }, i === col)));
+H = 300;
+let P = null, foe = null, mine = true, walk = false, hp = 1, dead = 0, hit = 0, bite = 0, zoom = 5, tier = 1;
+const me = { x: 210, y: 210, a: T / 4, to: T / 4 }, at = { a: 0, t: 9, f: null };
+const load = () => prep([{ sp: "jaw.1", st: { con: 8, str: 12, arm: 8, agi: 10, per: 8 } }].filter(() => !foe).concat({ sp: kind + "." + col, st: { ...st } }), q => { foe ? (P && R.free(P), P = q) : foe = q });
+const team = () => mine ? BLUE : RED, strike = (a, crit, miss) => dead || Object.assign(at, { a, t: 0, f() { const y = me.y - 13; if (miss) return pop(me, y, "0", team()); const d = crit ? 15 : 10; hp = max(.02, hp - d / 100), hit = 1, puff(me.x + cos(a) * 5, me.y + sin(a) * 5, crit ? 12 : 6, "#c9b95a", 18, .5), pop(me, y, "-" + d + (crit ? "!" : ""), team(), crit), slide.lastChild.textContent = round(hp * 100), slide.children[1].value = hp * 100 } });
+const cols = row(), pick = el("select", { onchange: e => { kind = e.target.value, load() } }, ...KEYS.map(k => el("option", { value: k, textContent: beetleArt.SHAPES[k].name + ("rare" === k ? " (bosses only)" : ""), selected: k === kind }))), paintCols = () => cols.replaceChildren(...[0, 1, 2, 3, 4, 5].map(i => btn("Colour " + (i + 1), () => { col = i, paintCols(), load() }, i === col)));
 pick.setAttribute("aria-label", "Species"), paintCols();
 const go = d => { kind = KEYS[(KEYS.indexOf(kind) + d + KEYS.length) % KEYS.length], pick.value = kind, load() }, slide = slider("HP %", 1, 100, 100, v => { hp = v / 100 });
 const wb = btn("Walk", () => { walk = !walk, wb.setAttribute("aria-pressed", walk) }, false), db = btn("Die", () => { dead = dead ? 0 : 1e-3, db.textContent = dead ? "Revive" : "Die" }), tb = btn("Team: blue (mine)", () => { mine = !mine, tb.textContent = mine ? "Team: blue (mine)" : "Team: red (enemy)" });
-$("panel").replaceChildren(row(btn("◀", () => go(-1)), pick, btn("▶", () => go(1))), cols, ...sliders(load), row(wb, btn("Bite", () => bite = 1e-3), db, tb), el("p", { textContent: "Hit this bug from:" }), row(btn("Left", () => strike(Math.PI)), btn("Right", () => strike(0)), btn("Top", () => strike(-T / 4)), btn("Bottom", () => strike(T / 4))), row(btn("Critical hit", () => strike(0, 1)), btn("Dodge", () => strike(Math.PI, 0, 1))), slide, slider("Zoom", 1, 8, zoom, v => zoom = v), row(...["Table", "Meadow", "Forest", "Attic", "River", "Quarry"].map((n, i) => btn(n, () => tier = i))));
+$("panel").replaceChildren(row(btn("◀", () => go(-1)), pick, btn("▶", () => go(1))), row(wb, btn("Bite", () => bite = 1e-3), db, tb), ...sliders(load), el("p", { textContent: "Hit this bug from:" }), row(btn("Left", () => strike(Math.PI)), btn("Right", () => strike(0)), btn("Top", () => strike(-T / 4)), btn("Bottom", () => strike(T / 4))), row(btn("Critical hit", () => strike(0, 1)), btn("Dodge", () => strike(Math.PI, 0, 1))), slide, slider("Zoom", 1, 8, zoom, v => zoom = v), cols, row(...["Table", "Meadow", "Forest", "Attic", "River", "Quarry"].map((n, i) => btn(n, () => tier = i))));
 load();
 frame = (w, dt, t) => {
 if (!P) return;
-const s = PX, turn = dt * 14 / 90;
-walk && !dead && (ang += turn, me.x = 210 + sin(ang) * 80, me.y = 210 - cos(ang) * 80, gait += dt * 14 * 1.57 / (P.A.step * s));
-const head = ang + T / 4, fw = [sin(head), -cos(head)], cx = min(max(me.x, w / 2 / zoom), world - w / 2 / zoom), cy = min(max(me.y, H / 2 / zoom), world - H / 2 / zoom), sx = x => (x - cx) * zoom + w / 2, sy = y => (y - cy) * zoom + H / 2;
+const s = PX, { A } = P;
+dead || roam(me, A, st.agi, walk, dt);
+const cx = min(max(me.x, w / 2 / zoom), world - w / 2 / zoom), cy = min(max(me.y, H / 2 / zoom), world - H / 2 / zoom), sx = x => (x - cx) * zoom + w / 2, sy = y => (y - cy) * zoom + H / 2;
 R.picture(base("a" + tier, tier), world / 2, world / 2, world, world);
-dead && (dead < .3 && dead + dt >= .3 && puff(me.x, me.y, 18, "#a08a62", 22, 1.1), dead += dt), bite && (bite += dt) > .5 && (bite = 0), hit = max(0, hit - dt * 4);
-// wind-up 0.25 s, lunge
-const jaw = b => b < .25 ? b / .25 : max(0, 1 - (b - .25) / .06), push = b => b < .25 ? -b * 6 : 5 * max(0, 1 - (b - .25) / .25), u = min(1, dead / .4), c = dead ? 0 : beetleArt.crackLevel(hp);
-if (at.t < 1.2 && foe) { const o = at.t, d = 24 + 14 * max(0, 1 - o / .3) - (o > .3 ? push(min(.5, o - .3)) : 0), a = at.a; at.t += dt, o < .56 && at.t >= .56 && at.f(); R.bug(foe, { x: me.x + cos(a) * d, y: me.y + sin(a) * d, a: a - T / 4, s, t, walk: 0, gait: null, jaw: o > .3 ? jaw(o - .3) : 0, al: min(1, o * 5, (1.2 - o) * 5) }) }
-R.bug(P, { x: me.x, y: me.y, a: head, s, t: dead ? 0 : t, up: bite ? push(bite) / s : 0, jaw: bite ? jaw(bite) : 0, gait: walk || gait ? [gait, gait] : null, walk: walk && !dead ? 1 : 0, crack: dead ? 3 : c, hit: hit * .6, back: u > .5, curl: dead ? .75 * u : 0, fx: dead ? max(.12, Math.abs(cos(u * Math.PI))) : 1, lift: dead ? sin(u * Math.PI) * .25 : 0 });
-draw(w, cx, cy, zoom), dead || bar(sx(me.x), sy(me.y) - 19 * zoom - 8, hp, team()), marks(dt, sx, sy, zoom)
+dead && (dead < .3 && dead + dt >= .3 && puff(me.x, me.y, 18, "#a08a62", 22, 1.1), dead += dt), bite && (bite += dt) > BITE && (bite = 0), hit = max(0, hit - dt * 4);
+const u = min(1, dead / .4), [pull, jaw] = biteAt(dead ? 0 : bite);
+if (at.t < 1.5 && foe) {
+const o = at.t, a = at.a, q = a - me.a, d = (Math.abs(sin(q)) * (A.M.Y(A.m.bot) - A.M.Y(A.m.ey - 14)) / 2 + Math.abs(cos(q)) * A.m.half * A.v.arm) * A.N * s + 15 + 12 * (1 - ease(min(1, o / .3))), [fp, fj] = biteAt(o - .35);
+at.t += dt, o < .35 + HIT && at.t >= .35 + HIT && at.f(), R.bug(foe, { x: me.x + cos(a) * d, y: me.y + sin(a) * d, a: a - T / 4, s, t, pull: fp, jaw: fj, gait: o * 3, walk: max(0, 1 - o / .3), al: min(1, o * 5, (1.5 - o) * 5) })
+}
+R.bug(P, { x: me.x, y: me.y, a: me.a, s, t: dead ? 0 : t, pull, jaw, gait: me.g, amp: me.amp, walk: dead ? 0 : me.k, crack: dead ? 3 : beetleArt.crackLevel(hp), hit: hit * .6, back: u > .5, curl: dead ? .75 * u : 0, fx: dead ? max(.12, Math.abs(cos(u * Math.PI))) : 1, lift: dead ? sin(u * Math.PI) * .25 : 0 });
+draw(w, cx, cy, zoom), dead || bar(sx(me.x), max(6, sy(me.y) - 19 * zoom - 8), hp, team()), marks(dt, sx, sy, zoom)
 }
 },
 "All 27"() {
 let L = [], cw = 3;
 H = 9 * 142;
 const list = () => KEYS.map((k, i) => ({ sp: k + "." + i % 6, st: { ...st } })), load = () => prep(list(), (q, i) => { L[i] && R.free(L[i]), L[i] = q });
-$("panel").replaceChildren(el("p", { textContent: "The sliders change all 27 species. Hornbaron is only for bosses." }), ...sliders(load));
+$("panel").replaceChildren(...sliders(load));
 load();
-frame = (w, dt, t) => { const q = w / cw; R.picture(plain(), w / 2, H / 2, w, H); KEYS.forEach((k, i) => { const x = (i % cw + .5) * q, y = ((i / cw | 0) + .46) * 142; L[i] && R.bug(L[i], { x, y, a: 0, s: PX * 3.1, t, gait: [t * 5, t * 5], walk: 1 }), text(beetleArt.SHAPES[k].name, x, y + 72, 12, "#fff") }); draw(w, w / 2, H / 2, 1, max(w, H)) }
+frame = (w, dt, t) => { const q = w / cw; R.picture(plain(), w / 2, H / 2, w, H); KEYS.forEach((k, i) => { const x = (i % cw + .5) * q, y = ((i / cw | 0) + .46) * 142; L[i] && R.bug(L[i], { x, y, a: 0, s: PX * 3.1, t, gait: t, walk: 1 }), text(beetleArt.SHAPES[k].name, x, y + 72, 12, "#fff") }); draw(w, w / 2, H / 2, 1, max(w, H)) }
 },
 Ratios() {
 H = 690;
@@ -112,15 +133,15 @@ $("panel").replaceChildren(el("p", { textContent: "SOLID = bugs walk around it. 
 frame = w => { const q = w / Q; for (let y = 0; y < H; y += w) R.picture(base("a" + tier, tier), w / 2, y + w / 2, w, w); let made = 0; N.forEach((k, i) => { const x = (i % Q + .5) * q, y = ((i / Q | 0) + .4) * h, n = v % OBJ_VARIANTS(k), id = k + n; if (!pics[id] && made < 1) made++, pics[id] = R.tex(objPicture(k, n)); const p = pics[id]; p && R.picture(p, x, y, 124, 124), text(k, x, y + 55, 12, "#fff"), text(...((e) => [e[0], x, y + 69, 10, e[1]])(E[OBJ_ART[k][0]])) }); draw(w, w / 2, H / 2, 1, H) }
 },
 Speed() {
-H = 560;
+H = 440;
 let L = [], z = 1, ft = [], info = el("div", { id: "big", textContent: "Tap 20 v 20" }), more = el("p"), ready = false, first = 0;
 const start = async n => { ready = false, L.forEach(b => R.free(b.P)), L = [], prep.step = 0; const t0 = performance.now(), S = Array.from({ length: 2 * n }, () => ({ sp: KEYS.filter(k => k !== "rare")[random() * 26 | 0] + "." + (random() * 6 | 0), st: Object.fromEntries(STAT.map(k => [k, 1 + random() * 20 | 0])) })); $("load").hidden = false; const show = i => { const f = round(i / S.length * 100); $("lt").textContent = `LOADING ${f} %`, $("lb").style.width = f + "%", $("lc").textContent = `Beetles ${i} / ${S.length}` }; show(0);
-if (!await prep(S, (P, i) => { L.push({ P, side: i % 2, x: 40 + random() * 340, y: 40 + random() * 340, a: random() * T, g: 0, v: 14 + random() * 16, hp: random() }), show(i + 1) })) return; $("load").hidden = true, ready = true, ft = [], more.textContent = `Loading ${((performance.now() - t0) / 1e3).toFixed(1)} s · longest step ${round(prep.step)} ms` };
+if (!await prep(S, (P, i) => { L.push({ P, side: i % 2, x: 40 + random() * 340, y: 40 + random() * 340, a: random() * T, to: 0, agi: S[i].st.agi, hp: random() }), show(i + 1) })) return; $("load").hidden = true, ready = true, ft = [], more.textContent = `Loading ${((performance.now() - t0) / 1e3).toFixed(1)} s · longest step ${round(prep.step)} ms` };
 $("panel").replaceChildren(info, more, row(btn("10 v 10", () => start(10)), btn("20 v 20", () => start(20))), slider("Zoom", 1, 4, 1, v => { z = v, ft = [] }));
 frame = (w, dt, t, ms) => {
 const zz = z * w / world, sx = x => (x - 210) * zz + w / 2, sy = y => (y - 210) * zz + H / 2;
 R.picture(base("a1", 1), 210, 210, world, world);
-L.forEach(b => { b.a += (random() - .5) * .12, b.x += sin(b.a) * b.v * dt, b.y -= cos(b.a) * b.v * dt, (b.x < 15 || b.x > 405 || b.y < 15 || b.y > 405) && (b.a = Math.atan2(210 - b.x, b.y - 210), b.x = min(404, max(16, b.x)), b.y = min(404, max(16, b.y))), b.g += b.v * dt * 1.57 / (b.P.A.step * PX), R.bug(b.P, { x: b.x, y: b.y, a: b.a, s: PX, t, gait: [b.g, b.g], walk: 1, crack: beetleArt.crackLevel(b.hp) }), random() < dt * .7 && pop(b.x, b.y - 13, "-" + (3 + random() * 20 | 0), b.side ? RED : BLUE) });
+L.forEach(b => { roam(b, b.P.A, b.agi, true, dt), R.bug(b.P, { x: b.x, y: b.y, a: b.a, s: PX, t, gait: b.g, amp: b.amp, walk: b.k, crack: beetleArt.crackLevel(b.hp) }), random() < dt * .7 && pop(b, b.y - 13, "-" + (3 + random() * 20 | 0), b.side ? RED : BLUE) });
 draw(w, 210, 210, zz), L.forEach(b => bar(sx(b.x), sy(b.y) - 17 * zz - 6, b.hp, b.side ? RED : BLUE)), marks(dt, sx, sy, zz);
 ready && (ft.push(ms), ft.length > 300 && ft.shift(), ft.length % 15 || (info.textContent = `${round(1e3 * ft.length / ft.reduce((a, b) => a + b))} FPS`))
 }
@@ -129,7 +150,7 @@ ready && (ft.push(ms), ft.length > 300 && ft.shift(), ft.length % 15 || (info.te
 // length : width counted from the painted pixels of the body
 function ratio(A, c) { const w = c.width, D = c.getContext("2d").getImageData(0, 0, w, c.height).data, row = y => (A.M.Y(y) - A.box[1]) * A.bq, y0 = row(A.m.ey - 14), y1 = row(A.m.ey + 28); let bot = 0, wide = 0; for (let y = 0; y < c.height; y++) { let a = w, b = -1; for (let x = 0; x < w; x++) D[(y * w + x) * 4 + 3] > 128 && (a = min(a, x), b = x); b < 0 || (bot = y + 1, y >= y1 && (wide = max(wide, b - a + 1))) } return (bot - y0) / wide }
 const measure = (k, s) => { const A = beetleArt.make({ sp: k + ".0", st: s }, true); return ratio(A, beetleArt.paintBody(beetleArt.cv(1000, 680).getContext("2d"), A, true, 0)) };
-const open = t => { tab = t, job++, frame = null, pops = [], dust = [], prep.step = 0, $("load").hidden = true, R && R.clear(), ["All 27", "Objects", "Ratios"].includes(t) ? $("stage").before($("panel")) : $("panel").before($("stage")), $("tabs").replaceChildren(...Object.keys(TABS).map(k => btn(k, () => open(k), k === t))), scrollTo(0, 0), R ? TABS[t]() : $("panel").textContent = "This browser has no WebGL2." };
+const open = t => { tab = t, job++, frame = null, pops = [], dust = [], prep.step = 0, $("load").hidden = true, R && R.clear(), ["All 27", "Objects", "Ratios"].includes(t) ? $("stage").before($("panel")) : $("panel").before($("stage")), $("stage").className = "Bug" === t || "Speed" === t ? "top" : "", $("panel").className = "All 27" === t ? "top" : "", $("tabs").replaceChildren(...Object.keys(TABS).map(k => btn(k, () => open(k), k === t))), scrollTo(0, 0), R ? TABS[t]() : $("panel").textContent = "This browser has no WebGL2." };
 const loop = t => { requestAnimationFrame(loop); const ms = t - last, w = size(); last = t; frame && (cls(w), frame(w, min(.05, ms / 1e3), t / 1e3, ms)) };
 open("Bug"), requestAnimationFrame(loop);
 </script></body></html>
