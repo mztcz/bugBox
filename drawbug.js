@@ -31,10 +31,16 @@ const end = performance.now() + 12;
 while (cardQ.length && performance.now() < end) cardQ.shift()();
 cardQ.length && requestAnimationFrame(cardStep)
 }
+// Species picture: every bug at 2x its natural size, centred by its extent, then moved back along its axis until the front end is 5 px from the top and right edge, but a raid / world boss (size 3) only until its eyes are in the centre; the rest is cut off
+function drawKindCard(ctx, b, w, h) {
+const cfg = crackCfg(b), [, cx, cy] = morphFit(cfg, w, h, PI / 4), f = morphBox(cfg)[1] * Math.SQRT2, x = w / 2 - 2 * cx, y = h / 2 - 2 * cy, d = max(0, min(max(x - f - w + 5, 5 - y - f), cfg.size > 2 ? x - kindEye(cfg) * Math.SQRT2 - w / 2 : 1 / 0));
+drawMorphBug(ctx, cfg, morphColor(b.hue), x - d, y + d, PI / 4, { shadow: !1, hue: b.hue, scale: 2 })
+}
 function bugCardH(b, w = 54, h = 54, now) {
-const c = document.createElement("canvas"), ctx = hidpi(c, w, h), draw = () => drawMorphCentered(ctx, b, w, h, PI / 4);
-// light rectangle under the dark species
-4 === bugTheme && (c.style.background = "#77736a");
-now || 4 !== bugTheme ? draw() : cardQ.push(draw) > 1 || requestAnimationFrame(cardStep);
+const c = document.createElement("canvas"), ctx = hidpi(c, w, h);
+if (4 !== bugTheme) return drawMorphCentered(ctx, b, w, h, PI / 4), c;
+const draw = () => drawKindCard(ctx, b, w, h);
+c.style.background = "linear-gradient(135deg,#d6cfbd,#b9b19d)", c.style.border = "1px solid #2a2a4a", c.style.boxSizing = "content-box";
+now ? draw() : cardQ.push(draw) > 1 || requestAnimationFrame(cardStep);
 return c
 }

@@ -1,5 +1,5 @@
 // boss modes: [size, HP ×, prize ×]
-const BOSS = { boss: [1.5, 3, 11.2], rb: [3, 10, 22.4], wb: [3, 50, 22.4] }, weekOf = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7).toDateString() };
+const BOSS = { boss: [1.5, 3, 11.2], rb: [3, 10, 9], wb: [3, 50, 22.4] }, weekOf = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7).toDateString() };
 // fightFx = pay [entry, prize] × FEE and item effects of the running fight (bet payout, mir = Mirror Shard, slip payout); decoys = decoy bugs of the player team → bites that hide them
 let bosses = {}, wbWeek = "", match = null, fightFx = {}, decoys = new Map;
 try { const s = JSON.parse(localStorage.getItem("bugbox_wb")); s?.v === SAVE_VER && (wbWeek = s.week, Object.entries(s.bugs).forEach(([k, b]) => bosses[k] = { ...b, id: bid++, role: roleOf(b), abilities: b.abilities.filter(a => ABILITIES[a]) })) } catch (e) {}
@@ -41,12 +41,15 @@ const k = [T, n, fightNum].join();
 rivals.k !== k && (rivals = { k, teams: RIVALS.map((_, i) => rivalTeam(T, n, i)) });
 !rivals.seen && armed[11] > 0 && (armed[11]--, rivals.seen = 1);
 const d = popup("CHOOSE YOUR RIVAL"), add = (cls, txt, fn, to = d) => { const b = document.createElement("button"); b.className = cls, b.innerHTML = txt, b.onclick = fn; return to.appendChild(b) };
+d.style.background = "#000";
 rivals.teams.forEach((foes, i) => {
 const name = RIVALS[i][0], col = RIVALS[i][6], box = document.createElement("div"), row = document.createElement("div");
-box.style = `width:100%;max-width:380px;border:1px solid ${col};padding:8px;box-sizing:border-box`, d.appendChild(box);
-rivals.seen ? cardRow(box, foes) : (row.style = "display:flex;justify-content:center;flex-wrap:wrap;gap:4px", foes.forEach(b => row.appendChild(bugCardH(b))), box.appendChild(row));
-const b = add("bt bt-rival", `<b style="color:${col}">${name}</b> · Entry $${entryFee(T, n, foes.pay[0])} · Win $${foePrize(feeSum(foes), foes.pay[1])}`, () => startFight(b, T, foes) || combatState && d.remove(), box);
-b.style = "width:100%;margin-top:6px"
+box.style = `width:100%;max-width:380px;border:1px solid ${col};padding:8px;box-sizing:border-box;cursor:pointer`, d.appendChild(box);
+rivals.seen ? cardRow(box, foes) : (row.style = "display:flex;justify-content:center;flex-wrap:wrap;gap:4px", foes.forEach(b => row.appendChild(4 === bugTheme ? bugCardH(b, 52, 52) : bugCardH(b))), box.appendChild(row));
+const b = add("bt bt-rival", `<b style="color:${col}">${name}</b> · Entry $${entryFee(T, n, foes.pay[0])} · Win $${foePrize(feeSum(foes), foes.pay[1])}`, null, box);
+b.style = "width:100%;margin-top:6px";
+// the whole rectangle is the tap area; a tap on the button bubbles up to it
+box.onclick = () => startFight(b, T, foes) || combatState && d.remove()
 });
 add("bt", "← Back", () => d.remove())
 }

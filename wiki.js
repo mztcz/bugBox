@@ -37,7 +37,7 @@ $("info-rules").innerHTML =
      <p><b class="c-hdr">RIVALS</b> (1v1 to 6v6)<br>
       Three enemy teams to choose from: ${RIVALS.map(([n, , , a, z, h]) => `<b>${n}</b> stat sum in the ${pc(a)}&ndash;${pc(z)} part of the tier, HP &times;${h} at T0`).join("; ")}. T0 enemies in MAYHEM, CHAOS and MC have HP like Even. The Magnifier shows their stats. The three stay until you fight.</p>
      <p><b class="c-hdr">MONEY</b><br>
-      Base fee by tier T0&ndash;T5: <b class="c-money">${FEE.map(f => "$" + f).join(", ")}</b>. Entry and prize per enemy = base fee of its tier &times; ${RIVALS.map(([n, f, w]) => `<b>${n}</b> ${f} / ${w}`).join(", ")}, MAYHEM, CHAOS, each MC step and Mirror Shard ${RIVALS[1][1]} / ${RIVALS[1][2]}, BOSS 2 / ${BOSS.boss[2]}, RB and WB 2 / ${BOSS.rb[2]}. Tutorial fights are free.<br>
+      Base fee by tier T0&ndash;T5: <b class="c-money">${FEE.map(f => "$" + f).join(", ")}</b>. Entry and prize per enemy = base fee of its tier &times; ${RIVALS.map(([n, f, w]) => `<b>${n}</b> ${f} / ${w}`).join(", ")}, MAYHEM, CHAOS, each MC step and Mirror Shard ${RIVALS[1][1]} / ${RIVALS[1][2]}, BOSS 2 / ${BOSS.boss[2]}, RB 2 / ${BOSS.rb[2]}, WB 2 / ${BOSS.wb[2]}. Tutorial fights are free.<br>
       <b>Shop</b>: bugs from the lower part of each tier. A price is the base fee &times; 1.7 for the lowest stat sum of a tier, up to 3.2 for the highest; a new offer after every finished fight. <b>Sell</b> (Shop) pays a quarter of that price.<br>
       <b>Food</b> in the box, paid when a bug eats, by its tier: ${FEE.map(f => "$" + round(f / 10)).join(", ")}. Larvae eat for free.<br>
       <b>Places</b>: every bug, egg, larva and pupa takes 1 of your <b>${boxCap}</b> places. A full box stops mating, breeding and buying. Box Expansion (Shop, Items) adds 1, up to 100; each costs 32 % more. The box itself grows at 50, 75 and 100 places.<br>
@@ -48,7 +48,7 @@ $("info-rules").innerHTML =
      <p><b class="c-hdr">GROUND</b><br>
       Leaves, moss, fern, clover, petals, paper, pine needles, feathers and down can be walked over: speed &times;<b>${COVER[0]}</b>, and a bug standing in them is seen only from <b>${pc(COVER[1])}</b> of the usual distance (never less than just outside biting reach). Puddles, sand, cobwebs and rubber bands slow to &times;<b>${PUDDLE[0]}</b> and do not hide. All other obstacles are solid.</p>
      <p><b class="c-hdr">SHRINKING BOX</b><br>
-      After <b>${SHRINK[0] / 1e3} s</b> of a fight the box shrinks in ${SHRINK[1]} steps, one every ${SHRINK[2] / 1e3} s, to 1/5 of its longer side (raid and world boss: 2/5).</p>
+      After <b>${SHRINK[0] / 1e3} s</b> of a fight a piston comes in from the bottom (wide box: from the right) and pushes bugs and obstacles. It takes 1/5 of the box in each of ${SHRINK[1]} steps, one every ${SHRINK[2] / 1e3} s; 1/5 stays free.</p>
      <p><b class="c-hdr">SCIENCE MODE</b> (Settings)<br>
       Adds a toggle row over the box: <b>VIS ABI NAME HP DMG COL</b> \u2014 vision cones, cooldown readouts, names, HP bars, damage numbers and team colours.</p>`
 }

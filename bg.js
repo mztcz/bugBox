@@ -244,7 +244,7 @@ g.lineWidth = 1, g.strokeStyle = "rgba(255,255,255,.85)", g.strokeRect(wall, wal
 }
 // background of the full box in bgCv, cached per pick and box size; right after a pick the plain backdrop shows for one frame (the render runs while the fight box is still empty)
 function bgBake() {
-const W = boxLW + 2 * boxCut[0], H = boxLH + 2 * boxCut[1], ar = 4 === bugTheme, key = [...combatState ? [ar ? "T" + enemyTier : bgE, bgC, bgS] : ["plexi"], round(W), round(H), boxB].join();
+const W = boxW(), H = boxH(), ar = 4 === bugTheme, key = [...combatState ? [ar ? "T" + enemyTier : bgE, bgC, bgS] : ["plexi"], round(W), round(H), boxB].join();
 if (key !== bgKey) {
 if (combatState && bgWait) return 0;
 bgKey = key;
@@ -257,9 +257,6 @@ g.strokeStyle = "rgba(0,0,0,.45)", g.lineWidth = 2, g.strokeRect(1, 1, W - 2, H 
 return 1
 }
 function drawBg() {
-if (!bgBake()) return 0;
-// a shrunken fight box shows its middle
-const [cx, cy] = boxCut, sx = bgCv.width / (boxLW + 2 * cx), sy = bgCv.height / (boxLH + 2 * cy);
-return boxCx.drawImage(bgCv, cx * sx, cy * sy, boxLW * sx, boxLH * sy, 0, 0, boxLW, boxLH), 1
+return bgBake() && (boxCx.drawImage(bgCv, 0, 0, boxW(), boxH()), 1)
 }
 bgPick();

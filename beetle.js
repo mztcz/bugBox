@@ -85,3 +85,5 @@ only || kindParts(ctx, P, tint ? kindTint(P, tint, .75) : P.img, pose), ctx.rest
 }
 // extent [x0, y0, x1, y1] of the drawn bug, head up, body centre at 0, 0
 const kindBox = cfg => { const { w, t, b } = kindMake(cfg).x, k = kindK(cfg); return [-w * k, (t - KIND_UP) * k, w * k, (b - KIND_UP) * k] };
+// y of the eyes in the same frame
+const kindEye = cfg => { const { A } = kindMake(cfg); return (A.U([0, A.M.Y(A.m.ey)])[1] - KIND_UP) * kindK(cfg) };

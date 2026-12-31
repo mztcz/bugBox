@@ -59,6 +59,22 @@ G ? G.picture(glDot("dust" + m.col, g => (g.fillStyle = m.col, dot(g, 0, 0, .95)
 }
 boxCx.globalAlpha = 1
 }
+// piston of the shrinking fight box: dark steel, on top a rim with a brass strip, below it a brass screw that turns while the piston moves; lengths in arena units (ARENA_K); drawn as coming from the bottom, turned for a wide box
+function drawPiston() {
+const [cx, cy] = boxCut;
+if (!cx && !cy) return;
+const c = boxCx, W = (cx ? boxLH : boxLW) * ARENA_K, H = (cx || cy) * ARENA_K, h = 54, m = W / 2, r = 74,
+fill = (x, y, w, l, up, ...cs) => { const g = c.createLinearGradient(x, y, up ? x : x + w, up ? y + l : y); cs.forEach(([o, q]) => g.addColorStop(o, q)), c.fillStyle = g, c.fillRect(x, y, w, l) };
+c.save(), c.translate(cx && boxLW, boxLH), cx && c.rotate(-HALF_PI), c.scale(1 / ARENA_K, 1 / ARENA_K);
+fill(0, -26, W, 26, 1, [0, "transparent"], [1, "rgba(0,0,0,.5)"]);
+c.beginPath(), c.rect(0, 0, W, H), c.clip();
+fill(0, 0, W, H, 0, [0, "#1c1c1e"], [.12, "#5b5b5e"], [.3, "#2e2e31"], [.7, "#3d3d41"], [.9, "#6a6a6e"], [1, "#161618"]);
+fill(m - r, h, 2 * r, H, 0, [0, "#3a2c17"], [.3, "#e9cf9b"], [.5, "#b58a4c"], [1, "#33240f"]);
+c.strokeStyle = "rgba(30,18,6,.75)", c.lineWidth = 7, c.beginPath();
+for (let y = h - 30 + 2.4 * H % 30; y < H + 30; y += 30) c.moveTo(m - r, y), c.quadraticCurveTo(m, y + 22, m + r, y + 8);
+c.stroke(), fill(0, 0, W, h, 1, [0, "#54504c"], [.18, "#23201e"], [.6, "#3a3633"], [1, "#0c0b0a"]);
+c.fillStyle = "rgba(255,255,255,.16)", c.fillRect(0, 3, W, 3), c.fillStyle = "#c9a15c", c.fillRect(0, h - 9, W, 7), c.restore()
+}
 function sysRender(inCombat) {
 const G = fightGL(); // WebGL fight picture under the box canvas: everything on the ground and the bugs go there
 const fe = inspected && (ecsQuery("bug", "pos").find(en => C.bug.get(en) === inspected || C.bug.get(en).id === inspected.id) ?? ecsQuery("young").find(en => C.young.get(en).bug === inspected));
@@ -159,11 +175,11 @@ boxCx.stroke(), boxCx.restore();
 }
 boxCx.globalAlpha = 1;
 });
-sysRenderObstacles(!0, G), boxCx.restore(), post.forEach(fn => fn()), G && glShow();
+sysRenderObstacles(!0, G), boxCx.restore(), drawPiston(), post.forEach(fn => fn()), G && glShow();
 if (fow) {
 const fp = C.pos.get(fe), fb = C.bug.get(fe) || inspected,
 fr = visRangeOf(fb), fh = fovHalfOf(fb), fhr = nearVisR(fb);
-boxCx.save(), boxCx.beginPath(), boxCx.rect(-9, -9, boxLW + 18, boxLH + 18);
+boxCx.save(), boxCx.beginPath(), boxCx.rect(-9, -9, boxW() + 18, boxH() + 18);
 boxCx.moveTo(fp.x + fhr * cos(fp.dir + fh), fp.y + fhr * sin(fp.dir + fh));
 boxCx.arc(fp.x, fp.y, fhr, fp.dir + fh, fp.dir - fh + TAU), boxCx.arc(fp.x, fp.y, fr, fp.dir - fh, fp.dir + fh), boxCx.closePath();
 boxCx.fillStyle = boxCx.shadowColor = "#000", boxCx.shadowBlur = fr / 4, boxCx.fill("evenodd"), boxCx.restore();
