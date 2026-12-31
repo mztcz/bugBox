@@ -1704,7 +1704,14 @@ quad([r[0],r[1],r[2],r[3]],s*(x-dx*a+dy*H),y-dy*a-dx*H,s*dx*W,dy*W,s*-dy*2*H,2*d
 const e=l.shin,u=low/(e.tip-e.pre)
 strip(CELL.shin(i),e,kx,ky,fx,fy,[1+e.pre*u,-e.w*u,0])
 strip(CELL.thigh(i),l.thigh,h[0],h[1],kx,ky,AIR)})
-if(A.leg){
+if(A.leg&&A.leg.k){
+const l=A.leg,P=l.G.p,K=l.k,R=l.R,z=N*v.agi,a=U([l.x,l.y]),g=F([l.x,l.y]),low=1-air(l.i,s),kx=K[0]-P[0],ky=K[1]-P[1],tx=l.tip[0]-kx,ty=l.tip[1]-ky,L1=Math.hypot(kx,ky),L2=Math.hypot(tx,ty)
+const X=(g[0]+s*holdX-a[0])/z+l.tip[0]*(1-.45*c),Y=(g[1]+phase(l.i,s)+holdY-a[1])/z+l.tip[1]*(1-.45*c),d=clamp(Math.hypot(X,Y),Math.abs(L1-L2)+1,L1+L2-1),e=Math.atan2(Y,X),b=Math.acos((L1*L1+d*d-L2*L2)/(2*L1*d)),q=e-b,x=Math.cos(q)*L1,y=Math.sin(q)*L1,r=Math.atan2(Math.sin(e)*d-y,Math.cos(e)*d-x)
+const piece=(x0,y0,x1,y1,o,X,Y,w,far)=>{const C=Math.cos(w)*z,I=Math.sin(w)*z,dx=x0-o[0],dy=y0-o[1],W=x1-x0,H=y1-y0
+quad([CELL.leg[0]+(x0-R[0])*l.q,CELL.leg[1]+(y0-R[1])*l.q,W*l.q,H*l.q],s*(a[0]+X*z+dx*C-dy*I),a[1]+Y*z+dx*I+dy*C,s*W*C,W*I,s*-H*I,H*C,"",far)}
+const y0=K[1]-.5,D=-low/(L2*L2)
+piece(46,y0,R[2],R[3],K,x,y,r-Math.atan2(ty,tx),[1+D*((46-K[0])*tx+(y0-K[1])*ty),D*(R[2]-46)*tx,D*(R[3]-y0)*ty])
+piece(R[0],R[1],R[2],K[1]+1.5,P,0,0,q-Math.atan2(ky,kx),AIR)}else if(A.leg){
 const l=A.leg,a=U([l.x,l.y]),R=l.R,g=F([l.x,l.y]),rx=l.tip[0]*N*v.agi,ry=l.tip[1]*N*v.agi,fx=g[0]+rx+s*holdX-a[0],fy=g[1]+ry+phase(l.i,s)+holdY-a[1],z=N*v.agi*(1+Math.hypot(fx,fy)/Math.hypot(rx,ry))/2*(1-.35*c),q=Math.atan2(fy,fx)-Math.atan2(ry,rx)-.5*c*Math.sign(R[1]+R[3])*-1,C=Math.cos(q),X=Math.sin(q),low=1-air(l.i,s),dx=(R[0]-l.G.p[0])*z,dy=(R[1]-l.G.p[1])*z,w=(R[2]-R[0])*z,h=(R[3]-R[1])*z
 quad([CELL.leg[0],CELL.leg[1],(R[2]-R[0])*l.q,(R[3]-R[1])*l.q],s*(a[0]+dx*C-dy*X),a[1]+dx*X+dy*C,s*w*C,w*X,s*-h*X,h*C,"",[1+l.fall[0]*low,l.fall[1]*low,l.fall[2]*low])}}}
 if(p.back){body(CELL.belly,"belly")
@@ -1731,7 +1738,7 @@ all.forEach((l,i)=>l.i=i)
 A.legs=all.filter(l=>!l.G)
 const G=all.find(l=>l.G)
 if(G){const R={15:[16,20,86,116],43:[18,-72,62,-16],45:[20,18,86,120]}[m.id]
-A.leg={...G,R:R}}const l=A.legs[Math.min(1,A.legs.length-1)].P
+A.leg={...G,R:R,k:{15:[77,55],45:[75,55]}[m.id]}}const l=A.legs[Math.min(1,A.legs.length-1)].P
 A.step=8+.17*Math.hypot(l[4]-l[0],l[5]-l[1])*N
 const B=M.p(m.antP),at=p=>[B[0]+(p[0]-m.antP[0])*v.per,B[1]+(p[1]-m.antP[1])*v.per]
 let ax0=1e9,ax1=0,ay0=1e9,ay1=-1e9

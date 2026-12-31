@@ -65,19 +65,16 @@ b.k = min(1, max(0, (b.k || 0) + (on ? dt : -dt) * 4)), (b.n = (b.n || 0) - dt) 
 (b.x < m || b.x > world - m || b.y < m || b.y > world - m) && (b.to = Math.atan2(world / 2 - b.x, b.y - world / 2), b.n = .5);
 const most = 1.2 + v0 / 40, d = max(-most, min(most, wrap(b.to - b.a) * 3)) * b.k;
 b.w = (b.w || 0) + (d - (b.w || 0)) * min(1, dt * 6), b.a += b.w * dt;
-const v = b.want = v0 * b.k;
+const v = v0 * b.k;
 b.x = max(12, min(world - 12, b.x + sin(b.a) * v * dt)), b.y = max(12, min(world - 12, b.y - cos(b.a) * v * dt))
 }
 // legs follow the real way and turn of the body since the last frame (after collisions), so a blocked bug stands and a pushed one steps
-// shuffle: a bug that wants to walk but moves slower than 40 % of its speed treads slowly on the spot (1 cycle/s, 45 % of the step)
-function legs(b, A, dt, shuffle) {
+function legs(b, A, dt) {
 const [x, y, a] = b.old || [b.x, b.y, b.a], X = b.x - x, Y = b.y - y, on = min(1, dt * 10), h = dt || 1;
 b.old = [b.x, b.y, b.a], b.v = (b.v || 0) + ((X * sin(b.a) - Y * cos(b.a) < 0 ? -1 : 1) * Math.hypot(X, Y) / h - (b.v || 0)) * on, b.tw = (b.tw || 0) + (wrap(b.a - a) / h - (b.tw || 0)) * on;
 const side = b.tw * A.step * 2.2 * PX, r = b.v - side, l = b.v + side, q = max(Math.abs(r), Math.abs(l));
 // cycles per second follow the distance on the ground, but never pass 4; below 5 px/s the steps get shorter
-b.g = (b.g || 0) + 4 * (1 - Math.exp(-q * beetleArt.STAND / (2 * A.step * PX) / 4)) * dt, b.amp = q > .01 ? [r / q, l / q] : [1, 1], b.s = min(1, q / 5);
-const to = shuffle && b.want > 5 ? max(0, 1 - q / (.4 * b.want)) : 0, u = b.bl = (b.bl || 0) + (to - (b.bl || 0)) * min(1, dt * 4);
-b.g += u * dt, b.s += (.45 - b.s) * u, b.amp = b.amp.map(z => z + (1 - z) * u)
+b.g = (b.g || 0) + 4 * (1 - Math.exp(-q * beetleArt.STAND / (2 * A.step * PX) / 4)) * dt, b.amp = q > .01 ? [r / q, l / q] : [1, 1], b.s = min(1, q / 5)
 }
 // bite: the feet stand, the body leans back and the jaws open (0.45 s), then it snaps forward, bites and returns. [shift back in picture units, jaws −0.4 shut … 1 open]
 const BITE = .95, HIT = .53;
@@ -176,12 +173,12 @@ if (!await prep(S, (P, i) => { L.push({ P, side: i % 2, x: 40 + random() * 340, 
 const zs = slider("Zoom", 1, 4, 1, v => { z = v, ft = [] }), zoomTo = v => { zs.children[1].value = v, zs.children[1].oninput() }, wait = ms => new Promise(f => setTimeout(f, ms)), fps = () => round(1e3 * ft.length / ft.reduce((a, b) => a + b, 0));
 // the whole test: loads 20 v 20, measures 8 s at zoom 1 and 8 s at zoom 4
 const test = async () => { zoomTo(1), await start(20); if (!ready || "Speed" !== tab) return; const load = more.textContent, o = []; for (const v of [1, 4]) { zoomTo(v), more.textContent = `Measuring zoom ${v}… wait 8 s`, await wait(1e3), ft = [], await wait(7e3); if ("Speed" !== tab) return; o.push(`zoom ${v}: ${fps()} FPS`) } zoomTo(1), more.textContent = `RESULT 20 v 20 · ${o.join(" · ")} · ${load}` };
-const box = (t, f) => { const i = el("input", { type: "checkbox", onchange: () => f() }); return [i, el("label", { className: "c" }, i, el("span", { textContent: t }))] }, setMode = () => { l2.hidden = l3.hidden = !c1.checked }, [c1, l1] = box("Collisions", setMode), [c2, l3] = box("Blocked bugs tread on the spot", setMode), l2 = slider("Body shape %", 0, 100, 25, v => { shape = v / 100 }), checks = el("div", {}, l1, l3, l2);
+const box = (t, f) => { const i = el("input", { type: "checkbox", onchange: () => f() }); return [i, el("label", { className: "c" }, i, el("span", { textContent: t }))] }, setMode = () => { l2.hidden = !c1.checked }, [c1, l1] = box("Collisions", setMode), l2 = slider("Body shape %", 0, 100, 25, v => { shape = v / 100 }), checks = el("div", {}, l1, l2);
 setMode(), $("panel").replaceChildren(info, more, row(btn("RUN TEST (about 25 s)", test)), checks, row(btn("10 v 10", () => start(10)), btn("20 v 20", () => start(20))), zs);
 frame = (w, dt, t, ms) => {
 const zz = z * w / world, sx = x => (x - 210) * zz + w / 2, sy = y => (y - 210) * zz + H / 2;
 R.picture(base("a1", 1), 210, 210, world, world), L.forEach(b => roam(b, 14 + .8 * b.agi, true, dt)), c1.checked && collide(L, dt, shape);
-L.forEach(b => { legs(b, b.P.A, dt, c1.checked && c2.checked), R.bug(b.P, { x: b.x, y: b.y, a: b.a, s: PX, t, gait: b.g, amp: b.amp, walk: b.s, crack: beetleArt.crackLevel(b.hp) }), random() < dt * .7 && pop(b, "-" + (3 + random() * 20 | 0), b.side ? RED : BLUE) });
+L.forEach(b => { legs(b, b.P.A, dt), R.bug(b.P, { x: b.x, y: b.y, a: b.a, s: PX, t, gait: b.g, amp: b.amp, walk: b.s, crack: beetleArt.crackLevel(b.hp) }), random() < dt * .7 && pop(b, "-" + (3 + random() * 20 | 0), b.side ? RED : BLUE) });
 draw(w, 210, 210, zz), L.forEach(b => bar(sx(b.x), sy(b.y) - 17 * zz - 6, b.hp, b.side ? RED : BLUE)), marks(dt, sx, sy, zz);
 ready && (ft.push(ms), ft.length > 600 && ft.shift(), ft.length % 15 || (info.textContent = `${fps()} FPS`))
 }
