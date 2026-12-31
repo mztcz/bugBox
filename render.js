@@ -97,7 +97,7 @@ return;
 }
 const tm = C.team.get(e),
 cb = C.combat.get(e);
-const cfg = ensureMorph(b), r = morphR(b);
+const cfg = crackCfg(b, cb.dead ? 0 : cb.curHp / cb.maxHp), r = morphR(b);
 if (isGrey(cb)) {
 // legs fold under the body while the colour fades (0.4 s)
 const u = min(1, (performance.now() - cb.greyAt) / 400), k = floor(10 * u) / 10, m = { ...cfg, tuck: u };
@@ -122,7 +122,7 @@ k = dr ? 1 - clamp((u - .35) / .65, 0, 1) : cb.airT > 0 ? sin(PI * (1 - cb.airT 
 k && 3 !== bugTheme && morphShadow(boxCx, cfg, p.x + offX, p.y + offY, p.dir + HALF_PI, dr ? .2 + .8 * u : 1 - .7 * k);
 if (u < .35) return;
 boxCx.save(), boxCx.translate(p.x + offX, by), boxCx.scale(s, s);
-drawBugStyled(boxCx, tk ? { ...b, morph: { ...cfg, tuck: tk } } : b, 0, 0, p.dir, 1, b === inspected, k ? null : posPhase(t), sci("col") ? TEAM_HUE[tm.team] : null, !k, jaw);
+drawBugStyled(boxCx, { ...b, morph: tk ? { ...cfg, tuck: tk } : cfg }, 0, 0, p.dir, 1, b === inspected, k ? null : posPhase(t), sci("col") ? TEAM_HUE[tm.team] : null, !k, jaw);
 boxCx.restore();
 drawHit(b, t, p.x + offX, by, p.dir, jaw);
 post.push(() => {

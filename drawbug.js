@@ -1,8 +1,10 @@
+// the shell shows cracks by HP: f = share of HP left (Species graphics)
+const crackCfg = (b, f = b.curHp == null ? 1 : hpFrac(b)) => { const m = ensureMorph(b); return kindOn(m) && m.crack == null ? { ...m, crack: beetleArt.crackLevel(f) } : m };
 function drawBugStyled(ctx, b, x, y, dir, alpha = 1, highlighted = !1, phase = null, hueOv = null, shadow = !0, jaw = null) {
-const cfg = ensureMorph(b),
+const cfg = crackCfg(b),
 hue = hueOv == null ? b.hue : hueOv;
 drawMorphBug(ctx, cfg, morphColor(hue), x, y, dir + HALF_PI, {
-alpha: alpha, hue: hue, shadow, jaw,
+alpha: alpha, hue: hue, shadow, jaw, over: hueOv != null,
 walk: phase,
 glow: highlighted ? glowCol(hue) : null
 })
@@ -22,7 +24,19 @@ const cb = C.combat.get(e);
 cb && (isGrey(cb) ? cb.greyAt ||= performance.now() : cb.greyAt && (cb.riseAt = performance.now(), cb.greyAt = 0))
 })
 }
-function bugCardH(b, w = 54, h = 54) {
-const c = document.createElement("canvas");
-return drawMorphCentered(hidpi(c, w, h), b, w, h, PI / 4), c
+// card pictures not baked yet wait in cardQ and are drawn a few per frame, so a long list opens at once; now = draw at once
+let cardQ = [];
+function cardStep() {
+const end = performance.now() + 12;
+while (cardQ.length && performance.now() < end) cardQ.shift()();
+cardQ.length && requestAnimationFrame(cardStep)
+}
+function bugCardH(b, w = 54, h = 54, now) {
+const c = document.createElement("canvas"), ctx = hidpi(c, w, h), draw = () => {
+// light spot under the dark species
+if (4 === bugTheme) { const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, "rgba(214,200,170,.55)"), g.addColorStop(1, "rgba(214,200,170,0)"), ctx.fillStyle = g, ctx.fillRect(0, 0, w, h) }
+drawMorphCentered(ctx, b, w, h, PI / 4)
+};
+now || 4 !== bugTheme ? draw() : cardQ.push(draw) > 1 || requestAnimationFrame(cardStep);
+return c
 }

@@ -28,7 +28,7 @@ const div = document.createElement("div");
 div.className = "card", div.bug = o.b;
 o.style && (div.style = o.style);
 div.innerHTML = bugCardBody(o);
-const cv = bugCardH(o.b, o.imgW, o.imgH);
+const cv = bugCardH(o.b, o.imgW, o.imgH, o.dead);
 return div.querySelector("#" + o.imgId).appendChild(cv), cv.style.margin = "0", div
 }
 // owned bug card: Booker, held bug in the peaceful box, Lab (labCard)

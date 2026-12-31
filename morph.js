@@ -34,10 +34,10 @@ return { bodyLength: statLin(s, "con", 15.5, 29), bodyWidth: statLin(s, "arm", 2
 function randomMorph() {
 const m = {};
 for (const k in MORPH_RANGE) { const [lo, hi] = MORPH_RANGE[k]; m[k] = lo + ri(hi - lo + 1) }
-return m.headGear = rnd(GEAR_KEYS), m.mandType = rnd(MAND_KEYS), m.turnStyle = rnd(TURN_KEYS), m.legType = rnd(LEG_KEYS), m
+return m.headGear = rnd(GEAR_KEYS), m.mandType = rnd(MAND_KEYS), m.turnStyle = rnd(TURN_KEYS), m.legType = rnd(LEG_KEYS), randomKind(m)
 }
 // turnStyle (move.js TURN_STYLES): an old save without it gets a random one once; legType missing or unknown (old saves: raptor): Standard
-function ensureMorph(b) { const m = b.morph ||= randomMorph(); return m.turnStyle ||= rnd(TURN_KEYS), LEG[m.legType] || (m.legType = "standard"), m }
+function ensureMorph(b) { const m = b.morph ||= randomMorph(); return m.turnStyle ||= rnd(TURN_KEYS), KIND_LABEL[m.kind] || randomKind(m), LEG[m.legType] || (m.legType = "standard"), m }
 function syncMorph(b) { return Object.assign(ensureMorph(b), statMorph(b)) }
 function inheritThird(va, vb, pool, all) {
 const r = random();
@@ -187,10 +187,11 @@ const dual = (path, w1, w2) => { gs && (t.lineWidth = w1, t.strokeStyle = gs.bas
 xm = mandXm(hs), pn = drawPen(t, hy, hs, gk === "eyes" ? 1 : esK(gk, gf, hs, xm), nl, dual, sh && ((x, y, r) => t.fillStyle = bulgeGrad(t, x, y, r, sh.hue, sh.gear)));
 for (const s of [-1, 1]) gearSide(pn, gk, gf, hy, hs, xm, S, s)
 }
-function drawMorphBug(ctx, cfg, color, x, y, rot, { alpha = 1, scale = 1, walk = null, shadow = !0, glow = null, hue = null, flat = !1, jaw = null } = {}) {
+function drawMorphBug(ctx, cfg, color, x, y, rot, { alpha = 1, scale = 1, walk = null, shadow = !0, glow = null, hue = null, flat = !1, jaw = null, over = !1 } = {}) {
 jaw && (cfg = { ...cfg, jaw, pull: pullOf(jaw) });
 // walk = [[left, right] leg phases, [left, right] swing amplitudes] after a turn in place (posPhase): per-side legs as cfg.legW / cfg.legA
 walk?.length && (cfg = { ...cfg, legW: walk[0], legA: walk[1] }, walk = 0);
+if (kindOn(cfg)) return drawKind(ctx, cfg, x, y, rot, { alpha, scale, walk, shadow, glow, tint: over || flat || hue == null ? color : null });
 const nl = !flat && 3 === bugTheme, sh = hue != null && SHADE[bugTheme] ? { hue, ...SHADE[bugTheme] } : null;
 ctx.save(), ctx.globalAlpha = alpha, shadow && !nl && morphShadow(ctx, cfg, x, y, rot, scale, walk), ctx.translate(x, y), ctx.rotate(rot), ctx.scale(scale, scale);
 glow ? (ctx.shadowColor = glow, ctx.shadowBlur = 14) : nl && (ctx.shadowColor = color, ctx.shadowBlur = 15);
@@ -198,6 +199,7 @@ ctx.fillStyle = ctx.strokeStyle = color, renderMorphParts(ctx, cfg, walk, sh, nl
 }
 const shCv = Object.assign(document.createElement("canvas"), { width: 0, height: 0 }), shCx = shCv.getContext("2d");
 function morphShadow(ctx, cfg, x, y, rot, scale = 1, walk = null) {
+if (kindOn(cfg)) return drawKind(ctx, cfg, x, y, rot, { scale, walk, only: 1 });
 // light from the top left: offset = body height above ground (0.3 × legs + 0.25 × width) × 0.71 per axis, grows with scale
 const c = cos(rot), s = sin(rot), o = (.3 * cfg.legLen + .25 * cfg.bodyWidth) * Math.SQRT1_2, M = ctx.getTransform(), z = hypot(M.a, M.b), [, y0, x1, y1] = morphBox(cfg),
 R = (hypot(x1, max(-y0, y1)) + .12 * cfg.bodyLength + 2 * o + abs(cfg.pull || 0)) * scale, n = Math.ceil(2 * R * z);
@@ -206,7 +208,7 @@ shCx.setTransform(z, 0, 0, z, n / 2, n / 2), shCx.rotate(rot), shCx.scale(scale,
 renderMorphParts(shCx, cfg, walk, null, !1, [o * (c + s), o * (c - s)]);
 ctx.save(), ctx.globalAlpha *= .35, ctx.shadowBlur = 0, ctx.drawImage(shCv, 0, 0, n, n, x - R, y - R, n / z, n / z), ctx.restore()
 }
-let palette = 0, gait = 1, bugTheme = 0;
+let palette = 0, gait = 1, bugTheme = 4;
 function setBugTheme(v) { bugTheme = +v }
 function setPalette(v) { palette = +v }
 function setGait(v) { gait = +v }
@@ -343,6 +345,7 @@ const esK = (gk, f, hs, xm) => memo(`k|${gk}|${f.toFixed(3)}|${hs}|${xm.toFixed(
 // drawn extent [x0, y0, x1, y1] around the body centre (head up, mandibles open and closed, legs still), +1 px for line width
 const BOX_K = ["bodyLength", "bodyWidth", "headSize", "legLen", "headGearSize", "headGear", "mandType", "mand", "legType", "bodySegments", "segmentGradient"];
 function morphBox(m) {
+if (kindOn(m)) return kindBox(m);
 return memo("b" + BOX_K.map(k => m[k]).join(), () => {
 const b = [0, 0, 0, 0], ad = (x, y, r = 0) => { b[0] = min(b[0], x - r), b[1] = min(b[1], y - r), b[2] = max(b[2], x + r), b[3] = max(b[3], y + r) },
 rec = { beginPath() {}, closePath() {}, stroke() {}, fill() {}, moveTo: ad, lineTo: ad, bezierCurveTo: (a, c, d, e, x, y) => (ad(a, c), ad(d, e), ad(x, y)), arc: ad, ellipse: (x, y, rx, ry) => ad(x, y, max(rx, ry)) };
@@ -360,6 +363,6 @@ return [min(w / (b - a), h / (g - d)), (a + b) / 2, (d + g) / 2]
 }
 // bug centred in w × h, scaled down only when it would not fit; o.scale multiplies (designer zoom)
 function drawMorphCentered(ctx, b, w, h, rot = 0, { scale = 1, ...o } = {}) {
-const cfg = ensureMorph(b), [k, cx, cy] = morphFit(cfg, w, h, rot), s = min(1, k) * scale;
+const cfg = crackCfg(b), [k, cx, cy] = morphFit(cfg, w, h, rot), s = min(1, k) * scale;
 drawMorphBug(ctx, cfg, morphColor(b.hue), w / 2 - s * cx, h / 2 - s * cy, rot, { shadow: !1, hue: b.hue, ...o, scale: s })
 }

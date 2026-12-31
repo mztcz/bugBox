@@ -45,13 +45,21 @@ $("info-rules").innerHTML =
 }
 function renderMorphWiki() {
 const el = $("itab-morph");
-if (el.dataset.done) return;
-el.dataset.done = "1";
+if (el.dataset.done === "" + bugTheme) return;
+el.dataset.done = bugTheme;
 const baseCfg = { bodySegments: 2, segmentGradient: 3, bodyLength: 22, bodyWidth: 6, headSize: 4, legLen: 9, headGear: "eyes", headGearSize: 0, mandType: "sickle", mand: 10 };
 const row = (title, items) =>
 `<div class="mw-title">${title}</div><div class="mw-grid">` +
 items.map(([lbl], i) => `<div class="mw-item"><canvas class="mw-cv" data-r="${title}-${i}"></canvas><span>${lbl}</span></div>`).join("") + "</div>";
-const sections = [
+const sections = 4 === bugTheme ? [
+["Species", KIND_KEYS.map((k, i) => [KIND_LABEL[k], { kind: k, col: i % 6 }])],
+["Colours (each species has 6)", [0, 1, 2, 3, 4, 5].map(i => [`Colour ${i + 1}`, { kind: "n2", col: i }])],
+["Cracks (HP left)", [["100 %", 0], ["below 78 %", 1], ["below 50 %", 2], ["below 24 %", 3]].map(([l, i]) => [l, { kind: "n6", col: 1, crack: i }])],
+["Jaws (STR)", [1, 10, 20].map(v => [`STR ${v}`, { mand: v }])],
+["Width (ARM)", [1, 10, 20].map(v => [`ARM ${v}`, { kind: "n4", bodyWidth: 2 + 9 * (v - 1) / 19 }])],
+["Legs (AGI)", [1, 10, 20].map(v => [`AGI ${v}`, { kind: "n37", legLen: 5 + 9 * (v - 1) / 19 }])],
+["Antennae (PER)", [1, 10, 20].map(v => [`PER ${v}`, { kind: "n34", headGearSize: floor((v - 1) / 2) }])]
+] : [
 ["Head gear (PER 1 / 20)", GEAR_KEYS.flatMap(g => [0, 9].map(z => [`${GEAR_LABEL[g]} ${z + 1}`, { headGear: g, headGearSize: z }]))],
 ["Mandibles (STR 20)", MAND_KEYS.map(t => [MAND_LABEL[t], { mandType: t, mand: 20 }])],
 ["Legs (AGI 20)", LEG_KEYS.map(t => [LEG_LABEL[t], { legType: t, legLen: 14 }])],
@@ -60,9 +68,9 @@ const sections = [
 ["Segment gradient", [1, 2, 3, 4, 5].map(v => [`Grad ${v}`, { segmentGradient: v, bodySegments: 3, bodyLength: 24 }])],
 ["Legs (AGI)", [5, 9, 14].map(v => [`Len ${v}`, { legLen: v }])]
 ];
-el.innerHTML = '<p>Length follows CON, width ARM, head and head gear size PER, legs AGI, mandibles STR. Segments, gradient, gear type, mandible type, leg type and hue are independent; gear, mandible and leg types are inherited.</p>' + sections.map(([t, items]) => row(t, items)).join("");
+el.innerHTML = (4 === bugTheme ? '<p>27 species, each in 6 colours, look only. A child takes the species and the colour from a parent (1/3 each) or gets another. Length follows CON, width ARM, antennae PER, legs AGI, jaws STR. The shell cracks as the bug loses HP. The older drawings are in Settings, Bug graphics.</p>' : '<p>Length follows CON, width ARM, head and head gear size PER, legs AGI, mandibles STR. Segments, gradient, gear type, mandible type, leg type and hue are independent; gear, mandible and leg types are inherited.</p>') + sections.map(([t, items]) => row(t, items)).join("");
 sections.forEach(([t, items]) => items.forEach(([lbl, mod], i) => {
 const cv = el.querySelector(`[data-r="${t}-${i}"]`), ctx = hidpi(cv, 86, 86);
-drawMorphCentered(ctx, { hue: 140, morph: { ...baseCfg, ...mod } }, 86, 86)
+drawMorphCentered(ctx, { hue: 140, morph: { ...baseCfg, ...(4 === bugTheme && { kind: "n8", col: 0 }), ...mod } }, 86, 86)
 }))
 }

@@ -2,12 +2,12 @@ let dz = Object.assign({ hue: 120, con: 5, str: 5, arm: 5, agi: 5, per: 5, link:
 dzSide = 0, dzZoom = 1;
 dzSync();
 function dzSync() { dz.link && Object.assign(dz, statMorph(dz)) }
-const DZ_ROWS = [["hue", "Hue", 0, 340, 20], ["bodySegments", "Segments"], ["segmentGradient", "Gradient"],
+const DZ_ROWS = [["kind", "Species", 0, KIND_KEYS.length - 1], ["col", "Colour", 0, 5], ["hue", "Hue", 0, 340, 20], ["bodySegments", "Segments"], ["segmentGradient", "Gradient"],
 ["headGear", "Gear type", 0, GEAR_KEYS.length - 1], ["mandType", "Mandibles", 0, MAND_KEYS.length - 1], ["turnStyle", "Style", 0, TURN_KEYS.length - 1], ["legType", "Legs type", 0, LEG_KEYS.length - 1], ["bodyLength", "Length"], ["bodyWidth", "Width"],
 ["legLen", "Legs"], ["headSize", "Head"], ["headGearSize", "Gear size"]],
-DZ_RED = ["hue", "bodySegments", "segmentGradient", "headGear", "mandType", "turnStyle", "legType"],
+DZ_RED = ["kind", "col", "hue", "bodySegments", "segmentGradient", "headGear", "mandType", "turnStyle", "legType"],
 // list sliders: [keys, labels]
-DZ_LIST = { headGear: [GEAR_KEYS, GEAR_LABEL], mandType: [MAND_KEYS, MAND_LABEL], turnStyle: [TURN_KEYS, TURN_LABEL], legType: [LEG_KEYS, LEG_LABEL] },
+DZ_LIST = { kind: [KIND_KEYS, KIND_LABEL], headGear: [GEAR_KEYS, GEAR_LABEL], mandType: [MAND_KEYS, MAND_LABEL], turnStyle: [TURN_KEYS, TURN_LABEL], legType: [LEG_KEYS, LEG_LABEL] },
 dzLo = r => r[2] ?? MORPH_RANGE[r[0]][0],
 dzStep = r => r[4] ?? 1,
 dzHi = r => r[3] ?? MORPH_RANGE[r[0]][1],

@@ -15,7 +15,7 @@ wbWeek !== w && (Object.keys(bosses).forEach(x => "w" === x[0] && delete bosses[
 const S = min(bossSum(T), SK.length * STAT_LIM[T]);
 if (!bosses[k] || statSum(bosses[k]) !== S || bosses[k].hpMul !== m[1]) {
 const b = bosses[k] = makeBug({ ...genStats(T, S), hue: rf(0, 45), hpMul: m[1], abilities: shuf(ABIL_IDS.slice()).slice(0, min(4, T)) });
-["bodyLength", "bodyWidth", "headSize", "legLen"].forEach(x => b.morph[x] *= m[0])
+["bodyLength", "bodyWidth", "headSize", "legLen"].forEach(x => b.morph[x] *= b.morph.size = m[0])
 }
 return [bosses[k]]
 }
