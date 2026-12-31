@@ -101,7 +101,9 @@ mk > 0 && (boxCx.globalAlpha = mk, drawFood(tutMark, "#4cf", "#aef"), boxCx.glob
 ecsQuery("shell", "pos").forEach(drawShell), ecsQuery("young", "pos").forEach(drawYoung);
 const ents = inCombat ? ecsQuery("bug", "pos", "team", "combat").filter(e => fightMs >= C.combat.get(e).dropT - dropMs()) : ecsQuery("bug", "pos", "vel", "walk");
 const rk = e => { const t = C.walk.get(e); return (t.pair?.phase && t.pair.b === e ? 1 : 0) + (t.top ? 2 : 0) };
-const drawOrder = inCombat ? [...ents].sort((a, bb) => !isGrey(C.combat.get(a)) - !isGrey(C.combat.get(bb))) :
+// corpses at the bottom, a raid boss above all bugs
+const fk = e => isRaid(e) ? 2 : +!isGrey(C.combat.get(e));
+const drawOrder = inCombat ? [...ents].sort((a, bb) => fk(a) - fk(bb)) :
 [...ents].sort((a, bb) => rk(a) - rk(bb));
 const post = [];
 drawOrder.forEach(e => {

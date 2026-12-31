@@ -110,6 +110,7 @@ function hpHit(cb, dmg, kcb) {
 const d = min(dmg, max(0, cb.curHp));
 cb.st.received += d, kcb.st.dealt += d, cb.curHp -= dmg
 }
+const isRaid = e => "rb" === fightMode && 1 === C.team.get(e)?.team;
 function applyBite(cb, ab, p, te, tb, tp, mult, atkTeam, atkE) {
 const tcb = C.combat.get(te), fd = abs(norm(atan2(p.y - tp.y, p.x - tp.x) - tp.dir)),
 hb = fd >= PI / 3 && hasAbil(tb, "hardback"), flankMult = fd < PI / 3 || hb ? 1 : fd < TAU / 3 ? 1.5 : 2;
@@ -134,6 +135,12 @@ hpHit(tcb, dmg, cb), C.walk.get(te).hitT = HIT_MS;
 tcb.hitDx = cos(ha), tcb.hitDy = sin(ha), tcb.hitK = (crit ? 30 : 20) * min(1, (ab.morph.size || 1) / (tb.morph.size || 1)) ** 2;
 const sh = bugLen(tb) * .15 * rsign();
 tcb.imX -= tcb.hitDy * sh, tcb.imY += tcb.hitDx * sh;
+// a raid boss pushes the bitten bug to the edge of its bite reach (s px, at once: during a slide it would walk back)
+if (isRaid(atkE)) {
+let s = 0;
+for (let i = 0; i < 3; i++) s -= biteGap(ab, p, tb, { ...tp, x: tp.x + s * tcb.hitDx, y: tp.y + s * tcb.hitDy });
+s = max(0, s), tcb.imX += tcb.hitDx * s, tcb.imY += tcb.hitDy * s
+}
 spawnDmgPop(tp, tb, atkTeam ? 0 : 1, dmg, crit), spawnDust({ x: tp.x - tcb.hitDx * bugLen(tb) / 4, y: tp.y - tcb.hitDy * bugLen(tb) / 4 }, crit ? 12 : 6, 18, .5, "#c9b95a");
 hasAbil(tb, "cry") && (tcb.callT = ABILITIES.cry.dur, tcb.callR = callRadius(tb), tcb.callTeam = atkTeam ? 0 : 1, tcb.callCry = 1, tcb.callX = tp.x, tcb.callY = tp.y);
 dieCheck(tcb, tb, tp, cb);
