@@ -39,11 +39,12 @@ $("info-rules").innerHTML =
      <p><b class="c-hdr">RIVALS</b> (1v1 to 6v6)<br>
       Three enemy teams to choose from: ${RIVALS.map(([n, , , a, z]) => `<b>${n}</b> stat sum in the ${pc(a)}&ndash;${pc(z)} part of the tier`).join("; ")}. Their HP comes from CON like the HP of your bugs. The Magnifier shows their stats. The three stay until you fight.</p>
      <p><b class="c-hdr">MONEY</b><br>
-      Base fee by tier T0&ndash;T5: <b class="c-money">${FEE.map(f => "$" + f).join(", ")}</b>. Entry and prize per enemy = base fee of its tier &times; ${RIVALS.map(([n, f, w]) => `<b>${n}</b> ${f} / ${w}`).join(", ")}, MAYHEM, CHAOS, each MC step and Mirror Shard ${RIVALS[1][1]} / ${RIVALS[1][2]}, BOSS 2 / ${BOSS.boss[2]}, RB 2 / ${BOSS.rb[2]}, WB 2 / ${BOSS.wb[2]}. 1v1 in T0 and tutorial fights are free.<br>
+      Base fee by tier T0&ndash;T5: <b class="c-money">${FEE.map(f => "$" + f).join(", ")}</b>. Entry and prize per enemy = base fee of its tier &times; ${RIVALS.map(([n, f, w]) => `<b>${n}</b> ${f} / ${w}`).join(", ")}, MAYHEM, CHAOS, each MC step and Mirror Shard ${RIVALS[1][1]} / ${RIVALS[1][2]}, BOSS 2 / ${BOSS.boss[2]}, RB 2 / ${BOSS.rb[2]}, WB 2 / ${BOSS.wb[2]}. Tutorial fights are free.<br>
       <b>Shop</b>: bugs from the lower part of each tier. A price is the base fee &times; 1.7 for the lowest stat sum of a tier, up to 3.2 for the highest; a new offer after every finished fight. <b>Sell</b> (Shop) pays a quarter of that price.<br>
       <b>Food</b> in the box, paid when a bug eats, by its tier: ${FEE.map(f => "$" + round(f / 10)).join(", ")}. Larvae eat for free. In a fight each drop costs $${DROP_COST} instead.<br>
       <b>Places</b>: every bug, egg, larva and pupa takes 1 of your <b>${boxCap}</b> places. A full box stops mating, breeding and buying. Box Expansion (Shop, Items) adds 1, up to 100; each costs 32 % more. The box itself grows at 50, 75 and 100 places.<br>
-      <b>Team sizes</b>: in each tier 2v2 opens after 3 wins of 1v1, 3v3 after 3 wins of 2v2, 6v6 after 3 wins of 3v3.</p>
+      <b>Team sizes</b>: in each tier 2v2 opens after 3 wins of 1v1, 3v3 after 3 wins of 2v2, 6v6 after 3 wins of 3v3.<br>
+      <b>No money for any entry</b>: the Booker lets you give up one bug, another one then fights 1v1 for free against Easy of its tier for ${pc(.8)} of the base fee. The last bug can be sold or released (game over).</p>
      <p><b class="c-hdr">ARENAS</b><br>
       Each tier fights in its own place: T0 table, T1 meadow, T2 forest floor, T3 attic, T4 river bank, T5 quarry (look only; the older bug graphics have random backgrounds).</p>
      <p><b class="c-hdr">GROUND</b><br>

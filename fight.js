@@ -35,6 +35,7 @@ feeSum = foes => foes.reduce((s, b) => s + FEE[tierOf(statSum(b))] * (b.bounty ?
 function pickRival(btn, T) {
 const n = +fightMode;
 if (tutFight()) return startFight(btn, T);
+if (broke()) return openBroke();
 if (!n || armed[17] > 0) return startFight(btn, T);
 const k = [T, n, fightNum].join();
 rivals.k !== k && (rivals = { k, teams: RIVALS.map((_, i) => rivalTeam(T, n, i)) });
@@ -45,19 +46,17 @@ rivals.teams.forEach((foes, i) => {
 const name = RIVALS[i][0], col = RIVALS[i][5], box = document.createElement("div"), row = document.createElement("div");
 box.style = `width:100%;max-width:380px;border:1px solid ${col};padding:8px;box-sizing:border-box;cursor:pointer`, d.appendChild(box);
 rivals.seen ? cardRow(box, foes) : (row.style = "display:flex;justify-content:center;flex-wrap:wrap;gap:4px", foes.forEach(b => row.appendChild(4 === bugTheme ? bugCardH(b, 52, 52) : bugCardH(b))), box.appendChild(row));
-const b = add("bt bt-rival", `<b style="color:${col}">${name}</b> · Entry ${feeTxt(entryFee(T, n, foes.pay[0]))} · Win $${foePrize(feeSum(foes), foes.pay[1])}`, null, box);
+const b = add("bt bt-rival", `<b style="color:${col}">${name}</b> · Entry $${entryFee(T, n, foes.pay[0])} · Win $${foePrize(feeSum(foes), foes.pay[1])}`, null, box);
 b.style = "width:100%;margin-top:6px";
 // the whole rectangle is the tap area; a tap on the button bubbles up to it
 box.onclick = () => startFight(b, T, foes) || combatState && d.remove()
 });
 add("bt", "← Back", () => d.remove())
 }
-const feeTxt = v => v ? "$" + v : "Free";
 const foeN = () => BOSS[fightMode] ? 1 : +fightMode || max(1, fightTeam.length),
 // prize for beaten enemies with the FEE sum v, prize × k: Medal Case +1 % per achievement, rounded down
 foePrize = (v, k = payNow()[1]) => floor(v * k * (1 + medal * achN() / 100) + 1e-6),
-// 1v1 in T0 is free
-entryFee = (T, n = foeN(), k = payNow()[0]) => 1 === fightMode && !T ? 0 : round(FEE[T] * n * k);
+entryFee = (T, n = foeN(), k = payNow()[0]) => round(FEE[T] * n * k);
 const keepHp = () => ecsQuery("team", "combat").forEach(e => { const c = C.combat.get(e); C.team.get(e).team || c.dead || (C.bug.get(e).curHp = max(1, round(c.curHp))) });
 const lookOf = b => ({ ...Object.fromEntries(SK.map(k => [k, b[k]])), morph: JSON.parse(JSON.stringify(b.morph)), hue: b.hue, beh: behOf(b) }),
 fxEnd = () => bugsOwned.forEach(fxOff);
@@ -67,10 +66,10 @@ const plain = !bet && "mc" !== fightMode, open = plain && !BOSS[fightMode], peek
 foes ||= open && armed[17] > 0 ? Object.assign(fightTeam.map(b => makeBug({ ...lookOf(b), hue: rf(0, 45), abilities: b.abilities.slice() })), { mir: 1 }) : buildEnemies(T);
 foes.pay ||= payNow();
 // fee by the enemies that come (each at its own tier)
-const fee = bet || !entryFee(T) ? 0 : round(feeSum(foes) * foes.pay[0]);
+const fee = bet ? 0 : round(feeSum(foes) * foes.pay[0]);
 if (!dev && money < fee) return void blocked(btn, "Not enough money!");
 // Magnifier: enemy cards before the fee is paid
-if (peek) { armed[11]--; const d = cardRow(popup(`ENEMIES · ENTRY ${feeTxt(fee)}`), foes); return ["⚔ Fight", "← Back"].forEach((t, i) => { const b = document.createElement("button"); b.className = i ? "bt" : "warn bt", b.textContent = t, b.onclick = () => (d.remove(), i || startFight(btn, T, foes)), d.appendChild(b) }) }
+if (peek) { armed[11]--; const d = cardRow(popup(`ENEMIES · ENTRY $${fee}`), foes); return ["⚔ Fight", "← Back"].forEach((t, i) => { const b = document.createElement("button"); b.className = i ? "bt" : "warn bt", b.textContent = t, b.onclick = () => (d.remove(), i || startFight(btn, T, foes)), d.appendChild(b) }) }
 money -= fee, enemyTier = T, updateMoney(), keepHp();
 fightFx = bet ? { bet } : { pay: foes.pay, ...plain && { mir: foes.mir && armed[17]--, slip: useArmed(33) && 2 * itemCost(33) } };
 if (open && useArmed(19)) { const b = rnd(foes); b.bounty = 1, b.name = "📜 " + b.name }

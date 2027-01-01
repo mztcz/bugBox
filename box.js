@@ -91,7 +91,7 @@ const SOIL = ["#c9a77a", "#9a8a5c", "#7a5c3e", "#d9c7a4", "#d6bd90", "#8b8788"],
 digDust = (p, n, v, r = 1.1) => spawnDust(p, n, v, r, SOIL[enemyTier], 1, null, 1),
 digUp = p => (SFX.dig(), digDust(p, 24, 38, 1.3));
 function openBox() {
-simLastT = 0, updateMoney(), achOwn(0), showScreen("s-box")
+simLastT = 0, updateMoney(), achOwn(0), showScreen("s-box"), broke() && bugsOwned.length && toast("No money for an entry: open the Booker ⚔")
 }
 function startSimLoop() {
 simLastT = 0, tickDebt = 0, simFrame = requestAnimationFrame(simLoop)
