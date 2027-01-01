@@ -138,10 +138,17 @@ if (cb.grabDragLeft <= 0) { gcb.grabbedBy = -1; gcb.stunT = 0; cb.grabTarget = -
 }
 }
 if (!bossAI && cb.stunT <= 0 && digStep(e, b, p, cb, tm, dt)) return;
-const melee = () => ents.some(oe => {
+const melee = (g = 0) => ents.some(oe => {
 const ob = C.bug.get(oe), op = C.pos.get(oe);
-return liveE(oe) && C.team.get(oe).team !== tm.team && (biteGap(b, p, ob, op, atan2(op.y - p.y, op.x - p.x)) <= 0 || biteGap(ob, op, b, p, atan2(p.y - op.y, p.x - op.x)) <= 0)
+return liveE(oe) && C.team.get(oe).team !== tm.team && (biteGap(b, p, ob, op, atan2(op.y - p.y, op.x - p.x)) <= g || biteGap(ob, op, b, p, atan2(p.y - op.y, p.x - op.x)) <= g)
 });
+// fermented fruit: a bug that does not fight (no enemy within biting reach + 0.2 length, not stunned, fleeing, taunted or in the air) goes to the nearest one and turns round at it; food comes first for a wounded bug that sees it
+const [fd, fp] = C.toss.size && cb.stunT <= 0 && "fleeing" !== t.act && !(cb.tauntT > 0 || cb.flyT > 0 || cb.airT > 0) && cb.grabTarget < 0 && [...C.toss].filter(([, o]) => "fruit" === o.k).map(([o]) => { const q = C.pos.get(o); return [hypot(q.x - p.x, q.y - p.y), q] }).sort((x, y) => x[0] - y[0])[0] || [1 / 0];
+if (fd < TOSS.fruit.reach * bodyL && !melee(.2 * bodyL) && !(hurt(e) && seenFood(b, p))) {
+const a = atan2(fp.y - p.y, fp.x - p.x);
+wakeToFight(e), cb.aimLock = 0, cb.aimTarget = cb.curTarget = -1;
+return void(fd > bodyL / 2 + .23 * TOSS_L() ? (go(a), cb.mvSpd *= facing(p, a)) : p.dir = norm(p.dir + .6 * dtS))
+}
 if (!aiAct(t)) {
 const spotted = cb.tauntT > 0 || ("rushing" === t.act ? melee() : ents.some(oe => foe(oe) && seesBug(b, p, oe)));
 if (!spotted && ("rushing" === t.act || !callFor(e, p, tm.team, ents, cb))) return void behWalk(e, b, p, cb, t, tm.team, dt);
@@ -392,8 +399,9 @@ if (t.scanRemain <= 0) decide(e), t.scanRemain = 0, cb.memT = 0, cb.searchPhase 
 }
 })
 }
-// damage numbers live 0.9 s, ground marks and dust 2.8 s
+// damage numbers live 0.9 s, ground marks and dust 2.8 s, thrown things TOSS ms
 function sysFightFx(dt) {
 ecsQuery("pop").forEach(e => { const d = C.pop.get(e); (d.t -= dt / 900) > 0 || ecsKill(e) });
+C.toss.forEach((o, e) => (o.t -= dt) > 0 || ecsKill(e));
 ecsQuery("mark").forEach(e => (C.mark.get(e).t -= dt / 2800) > 0 || ecsKill(e))
 }

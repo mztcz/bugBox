@@ -32,7 +32,7 @@ const [d, m] = mid();
 return clearTimeout(holdT), drag && (clearTimeout(drag.cardT), $("hold-card").replaceChildren(), drag = null), suppressClick = !0, void(pinch = [d, boxZ, boxPt(m)])
 }
 const [cx, cy] = boxPt(e), t = draggableAt(cx, cy);
-suppressClick = !1, t || hold(HOLD_MS, () => canPlaceFood() && cx >= 0 && cy >= 0 && cx <= boxLW && cy <= boxLH && (ecsSpawn({ food: {}, pos: { x: cx, y: cy, dir: 0 } }), SFX.feed(), tutFed = 1, combatState && foodLeft--, suppressClick = !0));
+suppressClick = !1, t || tossSel || hold(HOLD_MS, () => canPlaceFood() && cx >= 0 && cy >= 0 && cx <= boxLW && cy <= boxLH && (!combatState || dropPay()) && (ecsSpawn({ food: {}, pos: { x: cx, y: cy, dir: 0 } }), SFX.feed(), tutFed = 1, combatState && foodLeft--, suppressClick = !0));
 // fight: a held bug only shows its card (fix), it is not moved and may walk away
 if (!t || combatState && "bug" !== t.kind) return;
 dragAt({ ...t, fix: combatState }, cx, cy)

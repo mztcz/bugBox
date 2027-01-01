@@ -78,14 +78,14 @@ decoys = new Map(plain ? [50, 60, 61].flatMap((i, n) => useArmed(i) ? [[makeBug(
 fightTeam.forEach(b => b.fx && !b.fx.on && (b.fx.on = 1, b.str += b.fx.d = b.fx.str ? min(20, b.str + 1) - b.str : 0, b.arm += b.fx.a = b.fx.pol ? min(20, b.arm + 1) - b.arm : 0));
 // one match = one fight, or all steps of one MC
 "mc" === fightMode && T && match || (match = { st: {}, foes: [], prize: 0, kills: 0, ms: 0 });
-bgPick(), bet || fightNum++, enemies = foes, fightDone = !1, foodLeft = 3, combatState = !0, simSpd = 1, tickDebt = 0, syncSpeedLabel();
+bgPick(), bet || fightNum++, enemies = foes, fightDone = !1, foodLeft = tossLeft = 3, combatState = !0, simSpd = 1, tickDebt = 0, syncSpeedLabel();
 youngReady(1);
 showScreen("s-box"), spawnBox(), glLoad()
 }
 function endFight() {
 resultTimer && (clearTimeout(resultTimer), resultTimer = null);
 keepHp(), buryDead(bugsInBoxView().filter(f => 0 === f.team && f.dead)), dev && combatState && growUp(), fxEnd(), fightFx = {};
-combatState = !1, tickDebt = 0, simSpd = speedBeforePause, ["team", "pop", "mark"].forEach(k => ecsQuery(k).forEach(ecsKill)), ov("ov-res", 0), syncHud(!0)
+combatState = !1, tickDebt = 0, simSpd = speedBeforePause, ["team", "pop", "mark", "toss"].forEach(k => ecsQuery(k).forEach(ecsKill)), ov("ov-res", 0), syncHud(!0)
 }
 const tallyFight = (lb, f) => (lb.fights = (lb.fights || 0) + 1, lb.killsTotal = (lb.killsTotal || 0) + (f.killsThis || 0)),
 buryDead = dead => dead.forEach(f => {
@@ -110,6 +110,7 @@ rt.textContent = won ? "VICTORY!" : "DEFEAT", rt.style.color = won ? "#44ff88" :
 if (fightFx.bet) return won && (money += match.prize = fightFx.bet), updateMoney(), saveGame(), show(), ov("ov-res", 1);
 const kills = allPlayer.reduce((s, f) => s + (f.killsThis || 0), 0);
 addKills(kills);
+const kinds = won && "boss" === fightMode ? kindsAdd(Object.keys(KIND_BOSS).filter(k => KIND_BOSS[k] === enemyTier)) : [];
 buryDead(dead0), awayStep(1), shopNew();
 if (won) {
 const k = enemyTier + "v" + fightMode, up = SIZES[SIZES.indexOf(fightMode) + 1];
@@ -134,7 +135,7 @@ for (let n = 1 + ri(3); n--;) ecsSpawn({ food: {}, pos: { x: rf(30, boxLW - 30),
 return void($("bt-next").style.display = "")
 }
 allPlayer.forEach(f => hallAdd(f.b, match.st[f.b.id]));
-[13, 15].includes(tutStep) && tutFought(alive0), show(), first ? gameEnd(offerObst) : won ? offerObst() : ov("ov-res", 1)
+[13, 15].includes(tutStep) && tutFought(alive0), show(), kindsShow(kinds, () => first ? gameEnd(offerObst) : won ? offerObst() : ov("ov-res", 1))
 }
 const statLine = s => `<div class="card-line card-st">${round(s.dealt)} / ${round(s.received)} / ${s.dodged}</div>`;
 // Result screen body from the live fight box (HP after feeding) + enemies of earlier MC steps
@@ -205,6 +206,6 @@ const c = C.combat.get(e);
 c.under = c.digT = 0, c.dropT = min(c.dropT, fightMs), c.legT = min(c.legT, fightMs);
 if (c.curHp <= 0) { c.dead = !0, c.curHp = 0, c.phoenixT = 0, c.fakeT = 0, clearActionState(c) }
 });
-fightDone = !0, resultTimer = setTimeout(showFightResult, 1000), slowT = 600
+fightDone = !0, setToss(null), resultTimer = setTimeout(showFightResult, 1000), slowT = 600
 }
 }

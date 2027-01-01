@@ -1,13 +1,38 @@
 // Bug graphics "Species" (bugTheme 4): genes morph.kind (species) and morph.col (0–5), look only. Here: genes, poses shared by the WebGL fight (fightgl.js) and the canvas, canvas drawing
 const KIND_KEYS = Object.keys(beetleArt.SHAPES), KIND_LABEL = Object.fromEntries(KIND_KEYS.map(k => [k, beetleArt.SHAPES[k].name])), BOSS_KIND = "rare", KIND_COMMON = KIND_KEYS.filter(k => k !== BOSS_KIND);
 const kindOn = cfg => 4 === bugTheme && cfg.kind;
-const randomKind = m => (m.kind = rnd(KIND_COMMON), m.col = ri(6), m);
+const randomKind = (m, ks = KIND_COMMON) => (m.kind = rnd(ks), m.col = ri(6), m);
+// collection: species the player can get (Shop, random species of a child). KIND_BOSS = tier of the BOSS win that opens it, the others are open from the start; kindsGot = opened ones, kept for all games (localStorage bugbox_kinds); Dev = all open, nothing is added
+const KIND_BOSS = Object.fromEntries([["giant", "n4", "n27", "n37"], ["n7", "n15", "n46"], ["n16", "n17", "n38"], ["n5", "n11", "n45"], ["n6", "n34", "n43"], ["n21", "n40", "n47"]].flatMap((ks, T) => ks.map(k => [k, T])));
+let kindsGot = [];
+try { kindsGot = JSON.parse(localStorage.getItem("bugbox_kinds")) || [] } catch (e) {}
+const kindOpen = k => dev || !(k in KIND_BOSS) || kindsGot.includes(k), kindsOpen = () => KIND_COMMON.filter(kindOpen);
+// opens species, returns the new ones
+function kindsAdd(ks) {
+const n = [...new Set(ks)].filter(k => !kindOpen(k));
+if (n.length) { kindsGot.push(...n); try { localStorage.setItem("bugbox_kinds", JSON.stringify(kindsGot)) } catch (e) {} }
+return n
+}
+// sample picture of a species in every bug graphics, scaled down to fit or up to zoom
+function drawSpecies(ctx, k, w, h, col = 0, zoom = 1) {
+const m = { kind: k, col, bodyLength: 22, bodyWidth: 6, legLen: 9, headGearSize: 0, mand: 10 }, [x0, y0, x1, y1] = kindBox(m), s = min(zoom, w / (x1 - x0), h / (y1 - y0));
+drawKind(ctx, m, w / 2 - s * (x0 + x1) / 2, h / 2 - s * (y0 + y1) / 2, 0, { scale: s, shadow: !1 })
+}
+// after a BOSS win: the new species, then next
+function kindsShow(ks, next) {
+if (!ks.length) return next();
+const d = popup("NEW SPECIES"), row = document.createElement("div"), ok = document.createElement("button");
+row.className = "mw-grid", row.style.justifyContent = "center", d.appendChild(row);
+ks.forEach(k => { const i = document.createElement("div"), cv = document.createElement("canvas"); i.className = "mw-item", cv.className = "mw-cv", drawSpecies(hidpi(cv, 86, 86), k, 86, 86, 0, 3), i.append(cv, KIND_LABEL[k]), row.appendChild(i) });
+d.insertAdjacentHTML("beforeend", '<div style="font-size:1rem;color:#aabbaa;text-align:center">Now in the Shop and among random species of children, in all your games.</div>');
+ok.className = "ok bt", ok.id = "bt-kinds", ok.textContent = "OK", ok.onclick = () => (d.remove(), next()), d.appendChild(ok)
+}
 // an old save without a species (or with the one of the bosses) gets it once by the bug id
 const kindById = (m, id = 0) => (m.kind = KIND_COMMON[id % KIND_COMMON.length], m.col = floor(id * 7.3) % 6);
-// parents of one species always pass it on, else 45 % parent A, 45 % parent B, 10 % another; the colour comes from the same parent
+// parents of one species always pass it on, else 45 % parent A, 45 % parent B, 10 % another open one; the colour comes from the same parent
 function inheritKind(m, a, b) {
 const p = ensureMorph(a), q = ensureMorph(b), r = random();
-if (p.kind !== q.kind && r >= .9) return m.kind = rnd(KIND_COMMON.filter(k => k !== p.kind && k !== q.kind)), void(m.col = ri(6));
+if (p.kind !== q.kind && r >= .9) return void randomKind(m, kindsOpen().filter(k => k !== p.kind && k !== q.kind));
 ({ kind: m.kind, col: m.col } = r < (p.kind === q.kind ? .5 : .45) ? p : q)
 }
 const [LEN_LO, LEN_HI] = beetleArt.CON_LEN, KIND_PX = (LEN_LO + (LEN_HI - LEN_LO) * 9 / 19) / beetleArt.LEN, kindK = m => KIND_PX * (m.size || 1); // px per picture unit; a boss is bigger by morph.size

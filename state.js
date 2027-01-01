@@ -111,6 +111,9 @@ bugsOwned.forEach(b => b.juv && (b.curHp = min(b.curHp, maxHpOf(b))));
 // the length always comes from CON (saves keep the length of an older scale)
 [...bugsOwned, ...bugsGone, ...youngAll().map(y => y.bug), ...Object.values(bosses), ...shopPool.flat()].forEach(b => ensureMorph(b).bodyLength = statMorph(b).bodyLength * (b.morph.size || 1));
 s.run.hallRun || hallLoad();
+// species the player owns and those of beaten bosses are open (saves before v76.78); locked ones leave the shelf
+kindsAdd([...[...bugsOwned, ...youngAll().map(y => y.bug)].map(b => b.morph.kind), ...Object.keys(KIND_BOSS).filter(k => KIND_BOSS[k] < tierMax || run.won)]);
+shopPool.flat().forEach(b => kindOpen(b.morph.kind) || randomKind(b.morph, kindsOpen()));
 const F = s.fight;
 F && (fxEnd(), enemyTier = F.T, F.d || achieve("abandon"), F.f.forEach(f => { const b = ownedById(f.b.id); b && !f.dead && (b.curHp = max(1, round(f.curHp))) }), buryDead(F.f.filter(f => f.dead)), dev && growUp())
 }

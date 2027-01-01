@@ -6,6 +6,8 @@ simSpd = 1,
 combatState = !1,
 fightNum = 0,
 foodLeft = 0,
+tossLeft = 0,
+tossSel = null,
 fightDone = !1,
 fightMs = 0,
 resultTimer = null,
@@ -48,11 +50,11 @@ el.innerHTML = sciBtn(null, "ALL", "turn every toggle below on or off", allSci()
 sciShown().map(([k, lbl, tip]) => sciBtn(k, lbl, tip, sciCur()[k])).join("")
 }
 let hudWas = null;
-const HUD_FIGHT_ONLY = ["bt-pause", "bt-bg"];
+const HUD_FIGHT_ONLY = ["bt-pause", "bt-bg", "bt-fruit", "bt-stick"];
 function syncHud(force) {
 const c = combatState;
 if (c === hudWas && !force) return;
-hudWas = c;
+hudWas = c, setToss(null);
 HUD_FIGHT_ONLY.forEach(id => $(id).style.display = c && (dev || "bt-bg" !== id) ? "" : "none");
 // top bar slots stay, in a fight only Leave works; Items hidden
 $("bt-inv").style.display = c ? "none" : "", ["bt-lab", "bt-boo", "bt-box-shop", "bt-leave"].forEach(id => $(id).disabled = !c === ("bt-leave" === id));
@@ -61,6 +63,23 @@ boxCv.style.borderColor = boxK() < 1 ? "transparent" : c ? "#fa4" : "#4cf";
 syncSciHud()
 }
 const MAX_FOOD = 30;
+// fight: every thrown food, fruit, stick and every box shake costs DROP_COST; !0 = paid
+const DROP_COST = 1;
+const dropPay = () => dev || money >= DROP_COST ? (money -= DROP_COST, updateMoney(), !0) : void toast("Not enough money!");
+// things thrown into a fight (component toss = { k, t ms left }), tossLeft = left for this fight, tossSel = chosen kind waiting for a tap into the box. TOSS_L = length of a bug with CON 10
+// fruit: bugs of both teams within reach × their length that do not fight go to it, gone in ms; stick: speed × slow for bugs whose centre is within half length len / half width wid (× TOSS_L)
+const TOSS_L = () => KIND_PX * beetleArt.LEN, TOSS = { fruit: { name: "Fermented fruit", ms: 1e4, reach: 6.3 }, stick: { name: "Stick", ms: 2e4, slow: .3, len: 1.58, wid: .27 } };
+function setToss(k) {
+tossSel = k;
+for (const q in TOSS) { const b = $("bt-" + q); b.classList.toggle("prim", q === k), b.disabled = !tossLeft || fightDone }
+}
+function tossAt(x, y) {
+const k = tossSel, m = TOSS_L() / 2;
+if (fightMs < 0) return toast("Wait until all bugs land");
+x >= 0 && y >= 0 && x <= boxLW && y <= boxLH && dropPay() && (tossLeft--, SFX.feed(), ecsSpawn({ toss: { k, t: TOSS[k].ms }, pos: { x: clamp(x, m, boxLW - m), y: clamp(y, m, boxLH - m), dir: "stick" === k ? random() * PI : 0 } }));
+setToss(null)
+}
+const onStick = (x, y) => [...C.toss].some(([e, o]) => { const p = C.pos.get(e), dx = x - p.x, dy = y - p.y, c = cos(p.dir), s = sin(p.dir), L = TOSS_L(); return "stick" === o.k && abs(dx * c + dy * s) < TOSS.stick.len * L && abs(dy * c - dx * s) < TOSS.stick.wid * L });
 function canPlaceFood() { return combatState ? foodLeft > 0 : ecsQuery("food").length < MAX_FOOD }
 // damage number of the hit bug b at p (moves with it): team = its team, no damage = dodged; small steps aside so numbers of quick hits do not cover each other
 const spawnPop = (p, b, team, txt, crit, h = .6 * bugLen(b), dx = nextEid * 5 % 15 - 7) => ecsSpawn({ pop: { p, h, dx, team, crit, txt, t: 1 } }),

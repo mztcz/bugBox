@@ -8,7 +8,8 @@ drawObst = (g, k, r, v) => g.drawImage(obstPic(k, v), -1.6 * r, -1.6 * r, 3.2 * 
 const COVER = [.6, .45], PUDDLE = [.45, 1], softOf = k => ({ hide: COVER, slow: PUDDLE })[obstArt(k)[0]];
 const solids = () => ecsQuery("obstacle", "pos").filter(e => !softOf(C.obstacle.get(e).kind));
 // strongest effect i (0 speed, 1 sight) of the soft obstacles under a bug of radius r at x, y (at least half of the bug in it)
-const softAt = (i, x, y, r) => ecsQuery("obstacle", "pos").reduce((k, e) => { const s = softOf(C.obstacle.get(e).kind); if (!s || s[i] >= k) return k; const [d, , , cr] = obstCap(e, x, y); return d < cr + r / 2 ? s[i] : k }, 1);
+// and of a thrown stick (speed only)
+const softAt = (i, x, y, r) => ecsQuery("obstacle", "pos").reduce((k, e) => { const s = softOf(C.obstacle.get(e).kind); if (!s || s[i] >= k) return k; const [d, , , cr] = obstCap(e, x, y); return d < cr + r / 2 ? s[i] : k }, !i && onStick(x, y) ? TOSS.stick.slow : 1);
 // Capsule hitbox per kind and variant, measured from the pixels of a small picture (without its shadow) on first use: [centre x, centre y, axis angle, half segment, radius], lengths as ratios of r
 const OBST_CAP = [], capOf = (k, v) => (OBST_CAP[k] ||= [])[v] ||= (() => {
 const N = 96, U = N / 3.2, px = objPicture(OBST_NAME[k], v, N).getContext("2d").getImageData(0, 0, N, N).data, xs = [], ys = [];

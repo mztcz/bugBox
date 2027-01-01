@@ -216,6 +216,7 @@ async function playGame(browser, strat, gi) {
     if (won === null) continue;
     if (!s.done) { log.draws = (log.draws || 0) + 1; await tap("#bt-leave", "leave"); continue }
     process.env.BOT_DEBUG && console.error(`${strat}#${gi} f${log.fights} ${o.m}${+o.m ? "EMH"[o.r] : ""} T${o.T} n${o.ids.length} adv ${o.adv.toFixed(2)} ${won ? "WIN" : "loss"} $${s.money} bugs ${s.bugs.length} tierMax ${s.tierMax} ${ptime(s).toFixed(1)} min, dead ends ${dead.length}`);
+    await page.locator("#bt-kinds").count() && await tap("#bt-kinds", "new species OK");
     await page.locator("button.bt", { hasText: /^None$/ }).count() && await tap("button.bt >> text=None", "offer None");
     s = await st();
     for (let T = 1; T <= s.tierMax; T++) log.opens[T] || (log.opens[T] = { min: ptime(s), fights: log.fights });

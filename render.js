@@ -47,6 +47,30 @@ const drawFood = (p, c1, c2, g = boxCx) => {
 g.fillStyle = c1, dot(g, p.x, p.y, 4);
 g.fillStyle = c2, dot(g, p.x - 1, p.y - 1, 1.5)
 };
+// thrown fruit and stick (384 px = 4 TOSS_L, 60 units = TOSS_L)
+const tossPic = k => memo("toss" + k, () => {
+const c = beetleArt.cv(384, 384), g = c.getContext("2d"), ell = (f, ...a) => (g.fillStyle = f, g.beginPath(), g.ellipse(...a, 0, TAU), g.fill()),
+rad = (x, y, r0, r1, ...s) => { const q = g.createRadialGradient(x, y, r0, x, y, r1); return s.forEach((v, i) => q.addColorStop(i / (s.length - 1), v)), q };
+g.scale(1.6, 1.6), g.translate(120, 120), g.lineCap = "round";
+if ("fruit" === k) {
+// puddle of juice, soft shadow, split plum with brown flesh, stone, stem, mould, foam
+ell(rad(0, 3, 12, 35, "rgba(150,70,30,.75)", "rgba(150,70,30,.45)", "rgba(150,70,30,0)"), 1, 4, 35, 31, 0);
+ell(rad(5, 8, 10, 31, "rgba(0,0,0,.6)", "rgba(0,0,0,0)"), 5, 8, 31, 27, 0);
+ell(rad(-8, -9, 2, 34, "#b0527e", "#6a2048", "#2a0a1e"), 0, 0, 26, 23, .3);
+ell("#3a1220", 7, 3, 14, 12, .5), ell(rad(4, 0, 1, 14, "#f0b860", "#c07830", "#74401c"), 7, 3, 12.5, 10.5, .5), ell("#4a2410", 8, 4, 5, 3.4, .7), ell("#7a4a26", 7, 3, 2.4, 1.2, .7);
+g.strokeStyle = "#3c5520", g.lineWidth = 3, g.beginPath(), g.moveTo(-15, -14), g.quadraticCurveTo(-21, -19, -20, -26), g.stroke();
+for (const [x, y, r] of [[-14, 6, 4], [-9, 11, 2.8], [-17, 0, 2.2]]) ell("rgba(196,206,180,.75)", x, y, r, r * .8, .4);
+for (const [x, y, r] of [[19, 12, 3.2], [23, 7, 2.2], [15, 17, 2.4], [-2, -3, 1.8], [22, 15, 1.6]]) ell("rgba(255,240,205,.8)", x, y, r, r, 0), ell("#fff", x - r * .3, y - r * .3, r * .3, r * .3, 0);
+ell(rad(-9, -12, 0, 8, "rgba(255,255,255,.85)", "rgba(255,255,255,0)"), -9, -12, 8, 5, -.5)
+} else for (const [x, y, col, w] of [[5, 8, "rgba(0,0,0,.45)", 17], [0, 0, "#3e2614", 17], [0, -1.5, "#7a5230", 11], [0, -4, "#a87a4c", 3]]) g.strokeStyle = col, g.lineWidth = w, g.beginPath(), g.moveTo(-92 + x, y), g.quadraticCurveTo(x, y + 9, 92 + x, y - 3), g.moveTo(26 + x, y + 3), g.lineTo(50 + x, y - 26), g.stroke();
+return c
+}),
+// the fruit shrinks in its last 3 s, the stick fades in its last 1 s
+drawToss = (e, G) => {
+const { k, t } = C.toss.get(e), p = C.pos.get(e), w = 4 * TOSS_L() * ("fruit" === k ? .5 + .5 * min(1, t / 3e3) : 1), al = "stick" === k ? min(1, t / 1e3) : 1;
+if (G) return G.picture(glPic("toss" + k, () => tossPic(k)), p.x, p.y, w, w, al, p.dir);
+boxCx.save(), boxCx.globalAlpha = al, boxCx.translate(p.x, p.y), boxCx.rotate(p.dir), boxCx.drawImage(tossPic(k), -w / 2, -w / 2, w, w), boxCx.restore()
+};
 // buried Digger: soft shadow and clods of soil (turned by a), a dashed ring around an own bug; bug radius 1
 const drawMound = (g, a, own) => {
 const s = g.createRadialGradient(0, 0, 0, 0, 0, 1.3);
@@ -101,6 +125,7 @@ if (!m.hue) return;
 boxCx.globalAlpha = .4 * min(1, m.t), boxCx.fillStyle = `hsl(${m.hue},40%,18%)`, boxCx.fillRect(p.x - 8, p.y - 4, 16, 8), boxCx.globalAlpha = 1
 });
 }
+ecsQuery("toss", "pos").forEach(e => drawToss(e, G));
 ecsQuery("food", "pos").forEach(e => { const p = C.pos.get(e); G ? G.picture(glDot("food", g => (g.scale(.2, .2), drawFood({ x: 0, y: 0 }, "#c86", "#eb9", g))), p.x, p.y, 10, 10) : drawFood(p, "#c86", "#eb9") });
 // tutorial blue food mark: 1 s on, then fades in 0.35 s
 const mk = tutMark && !inCombat && 1 - max(0, performance.now() - tutMark.at - 1e3) / 350;
@@ -216,7 +241,7 @@ si && drawLabel(`Box shrinks in ${si} s`, boxLW / 2, boxLH - 6, "#fd4", 9);
 const infoEl = $("box-info");
 if (inspected) { infoEl.innerHTML = inspectLine(inspected); return }
 if (!inCombat) return void(infoEl.textContent = `${bugsOwned.length} bug${1!==bugsOwned.length?"s":""} \u2014 select a bug to inspect`);
-infoEl.textContent = `Fight #${fightNum} \u2014 YOURS: ${a0} alive \u00b7 ${a1} alive :ENEMY \u2014 food ${foodLeft}`
+infoEl.textContent = `Fight #${fightNum} \u2014 YOURS: ${a0} alive \u00b7 ${a1} alive :ENEMY \u2014 food ${foodLeft} \u00b7 fruit / stick ${tossLeft}`
 }
 function teamAlive(ents) {
 ents = ents.filter(e => !C.combat.get(e).decoy);

@@ -75,6 +75,8 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <button id="bt-bg" class="bt" style="display:none;">🖼 BG</button>
 <button id="bt-des" class="bt">🎨 DESIGN</button>
 <button class="bt" id="bt-inf" onclick="openInfoTab('tut')">📖 INFO</button>
+<button id="bt-fruit" class="bt" style="display:none;"></button>
+<button id="bt-stick" class="bt" style="display:none;"></button>
 <button id="bt-speed" class="bt">Speed 1×</button>
 <button id="bt-pause" class="bt" style="display:none;" title="pause the fight, then step it one 16 ms tick at a time">❚❚ PAUSE</button>
 <input type="range" id="box-zoom" min="1" max="4" step=".05" value="1" style="width:80px;" title="zoom the box (also two fingers on the box)">
@@ -162,7 +164,7 @@ if(typeof window[n]==="undefined")bar().textContent+="NOT LOADED: "+n+"\n"})
 <p><b style="color:#ffdd44;">STATS</b><br>
 CON toughness · STR power · ARM armor · AGI speed · PER perception</p>
 <p><b style="color:#ffdd44;">FEEDING</b><br>
-Drop food in the box: each item restores 1/5 of max HP. A bug pays for it when it eats, larvae and fights are free (prices: MONEY below).</p>
+Drop food in the box: each item restores 1/5 of max HP. A bug pays for it when it eats, larvae eat for free (prices: MONEY below); in a fight you pay for each drop instead (FIGHT DROPS below).</p>
 <p><b style="color:#ffdd44;">BREEDING</b><br>
 Pick two bugs (Parent A + B) to hatch a new Gen+1 larva. Only full-HP bugs can mate. Each stat is random, from 1 below the lower parent to 1 above the higher parent, then 1 stat mutates.</p>
 <p><b style="color:#ffdd44;">FIGHT TIERS</b><br>

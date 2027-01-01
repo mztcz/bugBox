@@ -76,8 +76,8 @@ function openShop() {
 shopCart = [], shopTab = 0;
 shopPool.length || shopNew(), renderShop(), showScreen("s-shop")
 }
-// the shelf (saved): 6 bugs per tier from the lower part of the tier, new after every finished fight
-const shopRoll = T => Array.from({ length: 6 }, () => makeBug(genStats(T, tierSum(T, rf(.03, .45))))), shopNew = () => shopPool = FEE.map((_, T) => shopRoll(T));
+// the shelf (saved): 6 bugs per tier from the lower part of the tier, open species only, new after every finished fight
+const shopRoll = T => Array.from({ length: 6 }, () => { const b = makeBug(genStats(T, tierSum(T, rf(.03, .45)))); return randomKind(b.morph, kindsOpen()), b }), shopNew = () => shopPool = FEE.map((_, T) => shopRoll(T));
 // Reroll costs 1 Lucky Dice (item 18); free in Dev
 function shopReroll(bt) {
 if (!dev && !(inv[18] > 0)) return void blocked(bt, "Reroll needs a Lucky Dice (tab Items)");

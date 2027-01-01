@@ -26,13 +26,14 @@ const TAP_R = 29, TAP_MS = 1000;
 boxCv.onclick = e => {
 const [cx, cy] = boxPt(e);
 if (suppressClick) { suppressClick = !1; return }
+if (tossSel) return tossAt(cx, cy);
 const hit = tapHit(cx, cy);
 if (itemSel != null) return hit && bugsOwned.includes(hit) && !combatState ? itemOnBug(hit) : itemSel = null;
 if (hit) { inspected = hit === inspected ? null : hit, inspected && achieve("inspect"); return }
 if (combatState) {
 const now = performance.now();
 tapT = tapT.filter(o => now - o.t < TAP_MS && hypot(o.x - cx, o.y - cy) < TAP_R), tapT.push({ x: cx, y: cy, t: now });
-if (tapT.length >= 3) return tapT = [], void panicAll()
+if (tapT.length >= 3) return tapT = [], void(dropPay() && panicAll())
 }
 inspected = null
 }, window.addEventListener("resize", () => {
@@ -44,6 +45,11 @@ if (e.target.closest(".bt-lab")) return leaveFight(), openLab();
 if (e.target.closest(".bt-inv")) return openInv();
 e.target.closest(".bt-box") && (leaveFight(), openBox())
 }), document.addEventListener("click", closeKill), $("bt-combat").onclick = e => pickRival(e.currentTarget, "mc" === fightMode ? 0 : enemyTier), $("bt-next").onclick = e => startFight(e.currentTarget, enemyTier + 1);
+for (const k in TOSS) {
+const b = $("bt-" + k), cv = document.createElement("canvas"), g = hidpi(cv, 24, 24);
+g.drawImage(tossPic(k), ..."fruit" === k ? [123, 123, 138, 138] : [0, 0, 384, 384], 0, 0, 24, 24), cv.style.verticalAlign = "middle", b.append(cv, " $" + DROP_COST), b.title = TOSS[k].name;
+b.onclick = () => (setToss(tossSel === k ? null : k), tossSel && toast(TOSS[k].name + ": tap the box"))
+}
 $("bt-speed").onclick = () => {
 const seq = [.5, 1, 2, 4, 16],
 cur = simSpd === 0 ? speedBeforePause : simSpd,
