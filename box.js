@@ -69,7 +69,8 @@ spawnDmgPop = (p, b, team, amount, crit) => spawnPop(p, b, team, amount ? "-" + 
 const spawnDust = (p, n, v, r, col = "#a08a62", t = 1, hue, top) => ecsSpawn({ mark: { n, v, r, col, hue, t, top, s: random() * TAU }, pos: { x: p.x, y: p.y, dir: 0 } });
 // soil thrown out by a Digger, in the ground colour of the arena T0–T5
 const SOIL = ["#c9a77a", "#9a8a5c", "#7a5c3e", "#d9c7a4", "#d6bd90", "#8b8788"],
-digDust = (p, n, v, r = 1.1) => spawnDust(p, n, v, r, SOIL[enemyTier], 1, null, 1);
+digDust = (p, n, v, r = 1.1) => spawnDust(p, n, v, r, SOIL[enemyTier], 1, null, 1),
+digUp = p => (SFX.dig(), digDust(p, 24, 38, 1.3));
 function openBox() {
 simLastT = 0, updateMoney(), achOwn(0), showScreen("s-box"), broke() && bugsOwned.length && toast("No money for an entry: open the Booker ⚔")
 }
@@ -99,7 +100,7 @@ const shrinkIn = () => { const k = max(0, ceil((fightMs - SHRINK[0]) / SHRINK[2]
 function sysShrink(dt) {
 const f = shrinkAt(fightMs), d0 = f - shrinkAt(fightMs - dt);
 if (d0 <= 0) return;
-f - d0 === floor((f - d0) * SHRINK[1]) / SHRINK[1] && (toast("The box is shrinking"), shake());
+f - d0 === floor((f - d0) * SHRINK[1]) / SHRINK[1] && (toast("The box is shrinking"), SFX.piston(), shake());
 const y = boxH() >= boxW(), k = y ? "y" : "x", K = y ? "Y" : "X", c = d0 * SHRINK[1] / 5 * (y ? boxH() : boxW()), L = (y ? boxLH : boxLW) - c, push = (o, ...ks) => o && ks.forEach(q => o[q] > L - 4 && (o[q] = L - 4));
 y ? boxLH = L : boxLW = L, boxCut[+y] += c, boxW0 = boxLW, boxH0 = boxLH;
 // the piston pushes everything in front of it (bugs: clampToBox); an obstacle longer than the free space stays at the wall

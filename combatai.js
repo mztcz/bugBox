@@ -11,6 +11,7 @@ d <= ccb.callR && d < bd && (bd = d, best = ccb)
 return best
 }
 function panicAll() {
+SFX.knock();
 shake();
 ecsQuery("bug", "pos", "combat").forEach(e => {
 const cb = C.combat.get(e), t = C.walk.get(e), p = C.pos.get(e);
@@ -79,12 +80,12 @@ const q = C.pos.get(o), ob = C.bug.get(o), ocb = C.combat.get(o);
 cb.under = 0, cb.digAt = fightMs + 14e3, p.dir = atan2(q.y - p.y, q.x - p.x), cb.abTxt = "From below", cb.abT = 2e3;
 // comes up right at the target, so its jaws touch it
 for (let i = 0; i < 4; i++) { const g = max(0, biteGap(b, p, ob, q)); p.x += g * cos(p.dir), p.y += g * sin(p.dir) }
-digDust(p, 24, 38, 1.3);
-biteDodged(b, p, ob, q, tm.team, ocb, e) || (applyBite(cb, b, p, o, ob, q, 2, tm.team, e), biteNoticed(o)), biteDone(e, b, tm.team)
-} else if (!calm || (cb.under = max(0, cb.under - dt)) === 0) cb.under = 0, cb.digAt = fightMs + 7e3, digDust(p, 24, 38, 1.3);
+digUp(p);
+biteDodged(b, p, ob, q, tm.team, ocb, e) || (applyBite(cb, b, p, o, ob, q, 2, tm.team, e), biteNoticed(o)), biteDone(e, b)
+} else if (!calm || (cb.under = max(0, cb.under - dt)) === 0) cb.under = 0, cb.digAt = fightMs + 7e3, digUp(p);
 return 1
 }
-return d > 2.6 * L && (wakeToFight(e), cb.digT = 3e3)
+return d > 2.6 * L && (wakeToFight(e), SFX.dig(), cb.digT = 3e3)
 }
 function sysCombatAI(dt) {
 const dtS = dt / 1e3;
@@ -273,7 +274,7 @@ cb.dashT = ABILITIES.dash.dur; abilFire(e, "dash"); cb.dashHitPend = 1; cb.airT 
 if (cb.dashHitPend && minD <= attackReach) {
 cb.dashHitPend = 0; cb.dashT = 0; cb.airT = 0;
 biteDodged(b, p, tb, tp, tm.team, tcb, e) || (applyBite(cb, b, p, target, tb, tp, 1, tm.team, e), biteNoticed(target));
-biteDone(e, b, tm.team);
+biteDone(e, b);
 }
 let moveSpd = cb.dashT > 0 ? spd * 8 : minD > attackReach && seesBug(b, p, target) ? spd * RUSH * facing(p, toT) : spd;
 "ambusher" === bh && !bossAI && minD > attackReach && minD < 4 * bodyL && fightMs >= cb.lungeAt && (cb.lungeT = 1300, cb.lungeAt = fightMs + 9e3, cb.ambush = 1, cb.abTxt = "Ambush", cb.abT = 2e3);
@@ -325,7 +326,7 @@ abilReady(e, "clamp") && (tcb.clampT = ABILITIES.clamp.dur, abilFire(e, "clamp")
 cb.biteE === target || (cb.biteE = target, cb.biteN = 0), cb.biteN++;
 if (cb.biteN >= 3 && tcb.stunT <= 0 && abilReady(e, "backflip")) { cb.backflipT = ABILITIES.backflip.dur, cb.airT = cb.airMs = cb.backflipT / 2; abilFire(e, "backflip") }
 }
-biteDone(e, b, tm.team, cb.swiftPend ? .5 : 1), cb.swiftPend = 0;
+biteDone(e, b, cb.swiftPend ? .5 : 1), cb.swiftPend = 0;
 if (abilReady(e, "strongbite") && !cb.strongPend) { cb.strongPend = 1; abilFire(e, "strongbite") }
 if (abilReady(e, "swiftbite") && !cb.swiftPend) { cb.swiftPend = 1; abilFire(e, "swiftbite") }
 if (abilReady(e, "loud")) { cb.loudT = ABILITIES.loud.dur; abilFire(e, "loud") }

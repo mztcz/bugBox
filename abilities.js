@@ -47,7 +47,7 @@ const ABIL_BY_STAT = {};
 SK.forEach(k => ABIL_BY_STAT[k] = ABIL_IDS.filter(id => ABILITIES[id].stat === k));
 const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = ri(i + 1); [a[i], a[j]] = [a[j], a[i]] } return a };
 const bitePrepOf = (b, k = 1) => statLin(b, "agi", ...rules.prep) * k + rf(-125, 125),
-biteDone = (e, b, t, k = 1, cb = C.combat.get(e)) => (SFX.bite(t), C.walk.get(e).biteT = 500, cb.bitePrep = cb.bitePrepMax = bitePrepOf(b, k * cb.prepK), cb.prepK = 1);
+biteDone = (e, b, k = 1, cb = C.combat.get(e)) => (SFX[cb.crit ? "crit" : "bite"](), cb.crit = !1, C.walk.get(e).biteT = 500, cb.bitePrep = cb.bitePrepMax = bitePrepOf(b, k * cb.prepK), cb.prepK = 1);
 // bite reach from the body centre: half body + drawn jaws, 2 px at STR 1 to 6 px at STR 20 for every species (the snap itself adds 3 px)
 function engageDistOf(b) { const m = ensureMorph(b); return m.bodyLength / 2 + statLin(b, "str", 2, 6) * (m.size || 1) }
 // distance from the jaw tips of a bug that looks in direction a to the outline of the bug tb at q; 0 or less = the bite touches it
@@ -118,7 +118,7 @@ if (atkE != null && (tcb.flankA > 0 || fd >= PI / 3 && (rules.smart ? random() >
 // decoy: no damage, counts the bites of each attacker
 if (tcb.decoy) return tcb.bit[atkE] = (tcb.bit[atkE] || 0) + 1, void(C.walk.get(te).hitT = HIT_MS);
 hb && abilShow(tcb, "hardback");
-const crit = critRoll(ab), raw = statLin(ab, "str", ...rules.dmg) * rollVar() * flankMult * mult * behMul(ab, cb, p, atkE, atkTeam, te, tcb) * (crit ? rules.critK : 1), ha = atan2(tp.y - p.y, tp.x - p.x);
+const crit = cb.crit = critRoll(ab), raw = statLin(ab, "str", ...rules.dmg) * rollVar() * flankMult * mult * behMul(ab, cb, p, atkE, atkTeam, te, tcb) * (crit ? rules.critK : 1), ha = atan2(tp.y - p.y, tp.x - p.x);
 let dmg = crit ? raw : armorCut(tcb.digT > 0 ? { arm: tb.arm / 2 } : tb, raw);
 cb.ambush = 0, tcb.wounds++, cb.hotMs = tcb.hotMs = fightMs;
 allies(te, atkTeam ? 0 : 1).forEach(o => { const q = C.pos.get(o), ob = C.bug.get(o), d = hypot(q.x - tp.x, q.y - tp.y); "guardian" === behOf(ob) && d < 7 * bugLen(ob) && (wakeToFight(o), C.combat.get(o).avengeE = atkE, C.combat.get(o).avengeA = atan2(p.y - q.y, p.x - q.x)) });
@@ -149,7 +149,7 @@ cb.dead = !0, cb.curHp = 0, cb.fakeT = 0, SFX.die(), hasAbil(b, "alarm") && (cb.
 spawnDust(p, 18, 22, 1.1, void 0, 1.1, b.hue)
 }
 const COMBAT_DEFAULTS = {
-dead: !1, killsThis: 0,
+dead: !1, killsThis: 0, crit: !1,
 kbX: 0, kbY: 0, hitDx: 0, hitDy: 0,
 stunT: 0,
 flyT: 0, flyDx: 0, flyDy: 0, flySp: 0, flyE: -1, airT: 0, airMs: 1, spinRemain: 0, spinDir: 1,
