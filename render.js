@@ -59,7 +59,7 @@ g.globalAlpha = 1, own && (g.strokeStyle = "rgba(120,180,255,.7)", g.lineWidth =
 function drawDust(m, p, G) {
 const s = 2.8 * (1 - m.t), fr = v => v - floor(v);
 if (s >= 0 && s < .75) for (let i = 1; i <= m.n; i++) {
-const a = i * 2.4 + m.s, d = m.v * (.3 + fr(i * .755 + 7 * m.s)) * .27 * (1 - Math.exp(-3.7 * s)), u = s / (.35 + .4 * fr(i * .57 + 3 * m.s)), r = m.r * (.5 + fr(i * .618 + 5 * m.s)) * (1 + s), x = p.x + cos(a) * d, y = p.y + sin(a) * d;
+const a = m.dir == null ? i * 2.4 + m.s : m.dir + .9 * fr(i * .382 + m.s) - .45, d = m.v * (.3 + fr(i * .755 + 7 * m.s)) * .27 * (1 - Math.exp(-3.7 * s)), u = s / (.35 + .4 * fr(i * .57 + 3 * m.s)), r = m.r * (.5 + fr(i * .618 + 5 * m.s)) * (1 + s), x = p.x + cos(a) * d, y = p.y + sin(a) * d;
 if (u >= 1) continue;
 G ? G.picture(glDot("dust" + m.col, g => (g.fillStyle = m.col, dot(g, 0, 0, .95))), x, y, 2 * r, 2 * r, .55 * (1 - u)) : (boxCx.globalAlpha = (m.top ? .85 : .55) * (1 - u), boxCx.fillStyle = m.col, dot(boxCx, x, y, r))
 }

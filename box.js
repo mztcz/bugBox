@@ -65,8 +65,8 @@ function canPlaceFood() { return combatState ? foodLeft > 0 : ecsQuery("food").l
 // damage number of the hit bug b at p (moves with it): team = its team, no damage = dodged; small steps aside so numbers of quick hits do not cover each other
 const spawnPop = (p, b, team, txt, crit, h = .6 * bugLen(b), dx = nextEid * 5 % 15 - 7) => ecsSpawn({ pop: { p, h, dx, team, crit, txt, t: 1 } }),
 spawnDmgPop = (p, b, team, amount, crit) => spawnPop(p, b, team, amount ? "-" + (amount < .5 ? amount.toFixed(1) : round(amount)) + (crit ? "!" : "") : "0", crit);
-// n dust grains of radius r fly from p at v px/s (Species graphics); hue = ground mark of a dead bug (older graphics); t > 1 = later; top = above the bugs; s = seed of the grains
-const spawnDust = (p, n, v, r, col = "#a08a62", t = 1, hue, top) => ecsSpawn({ mark: { n, v, r, col, hue, t, top, s: random() * TAU }, pos: { x: p.x, y: p.y, dir: 0 } });
+// n dust grains of radius r fly from p at v px/s (Species graphics); hue = ground mark of a dead bug (older graphics); t > 1 = later; top = above the bugs; dir = only into a cone of 52° around this angle; s = seed of the grains
+const spawnDust = (p, n, v, r, col = "#a08a62", t = 1, hue, top, dir) => ecsSpawn({ mark: { n, v, r, col, hue, t, top, dir, s: random() * TAU }, pos: { x: p.x, y: p.y, dir: 0 } });
 // soil thrown out by a Digger, in the ground colour of the arena T0–T5
 const SOIL = ["#c9a77a", "#9a8a5c", "#7a5c3e", "#d9c7a4", "#d6bd90", "#8b8788"],
 digDust = (p, n, v, r = 1.1) => spawnDust(p, n, v, r, SOIL[enemyTier], 1, null, 1),

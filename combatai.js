@@ -30,7 +30,7 @@ const ACTION_KEYS = ["flyT", "airT", "dashT", "spinRemain", "dashHitPend",
 const clearActionState = cb => ACTION_KEYS.forEach(k => cb[k] = COMBAT_DEFAULTS[k]);
 // a started wind-up that does not go on (target gone) is held BITE_HOLD ms, then goes back at 3× the wind-up speed; holdT = ms since its last progress
 const BITE_HOLD = 4e3;
-const COUNTDOWNS = ["stunT", "loudT", "tauntT", "scutT", "clampT", "abT", "backflipT", "dashT", "airT", "lungeT"];
+const COUNTDOWNS = ["stunT", "loudT", "tauntT", "scutT", "clampT", "abT", "backflipT", "dashT", "airT", "lungeT", "blindT"];
 function tickTimers(cb, p, dt) {
 cb.bitePrep < cb.bitePrepMax && (cb.holdT += dt) > BITE_HOLD && (cb.bitePrep = min(cb.bitePrepMax, cb.bitePrep + 3 * dt));
 const ticks = dt / COMBAT_STEP_MS;
@@ -105,7 +105,9 @@ if (cb.decoy || fightMs < cb.legT) return void tickTimers(cb, p, dt);
 const fake = ocb => ocb.fakeT > 0 || ocb.bit?.[e] >= ocb.decoy, bossAI = tm.team && BOSS[fightMode], bh = behOf(b), calm = !bossAI && fightMs < SHRINK[0] && fightMs - cb.hotMs > 5e3,
 // personality: until the box shrinks, and 5 s after its last bite, some leave enemies farther than this alone
 care = calm && { ambusher: 4, creeper: 4.5, wanderer: 2.2 }[bh] * bodyL || 1 / 0,
-foe = oe => { const op = C.pos.get(oe); return C.team.get(oe).team !== tm.team && liveE(oe) && !fake(C.combat.get(oe)) && hypot(op.x - p.x, op.y - p.y) < care };
+blind = cb.blindT > 0,
+// a blind bug finds only an enemy it touches
+foe = oe => { const op = C.pos.get(oe); return C.team.get(oe).team !== tm.team && liveE(oe) && !fake(C.combat.get(oe)) && hypot(op.x - p.x, op.y - p.y) < care && !(blind && biteGap(b, p, C.bug.get(oe), op, atan2(op.y - p.y, op.x - p.x)) > 0) };
 if (cb.dead && !(cb.phoenixT > 0)) { cb.alarmT > 0 && (cb.alarmT -= dt), clearActionState(cb); return }
 tickTimers(cb, p, dt);
 cb.muted = ents.some(oe => { const ocb = C.combat.get(oe), op = C.pos.get(oe); return ocb.loudT > 0 && !ocb.dead && C.team.get(oe).team !== tm.team && hypot(op.x - p.x, op.y - p.y) < loudRadius(C.bug.get(oe)) });
@@ -198,7 +200,7 @@ if (!(target != null && dOf(target) <= engageDist)) target = cb.avengeE;
 if (target === cb.avengeE && dOf(cb.avengeE) <= engageDist) cb.avengeE = -1
 }
 }
-if (rules.smart || b.per >= rules.smartInt) {
+if (!blind && (rules.smart || b.per >= rules.smartInt)) {
 if ((cb.swT -= dt) <= 0) {
 cb.swT = 3000;
 let pick = -1, pickHp = 1 / 0, n = 0;
@@ -217,7 +219,7 @@ liveE(cb.pickE) ? target = cb.pickE : cb.pickE = -1
 }
 bossAI && (cb.lockE = target = cb.pickE >= 0 && inCone(cb.pickE) ? cb.pickE : lockOk ? cb.lockE : target);
 // Taunt: forced target, beats everything above; Focus ignores it, a muted or feigning taunter holds no one
-if (cb.tauntT > 0 && !focusOn) { const ocb = C.combat.get(cb.tauntE); !liveE(cb.tauntE) ? cb.tauntT = 0 : ocb.muted || fake(ocb) || (target = cb.tauntE) }
+if (cb.tauntT > 0 && !focusOn && !blind) { const ocb = C.combat.get(cb.tauntE); !liveE(cb.tauntE) ? cb.tauntT = 0 : ocb.muted || fake(ocb) || (target = cb.tauntE) }
 cb.flyE >= 0 && (liveE(cb.flyE) ? target = cb.flyE : cb.flyE = -1);
 // Opportunist waits for a wounded enemy: faces the nearest one, keeps within 5 body lengths
 if (hold && cb.avengeE < 0 && !(cb.tauntT > 0) && cb.pickE < 0) { const o = snap.get(target), a = atan2(o.y - p.y, o.x - p.x); return cb.curTarget = -1, void(minD2 > (5 * bodyL) ** 2 ? go(a) : turnToward(e, a, turn)) }
@@ -237,7 +239,7 @@ fc && (steerNoise(v, dtS), cb.fleeA = atan2(fc.y - p.y, fc.x - p.x) + (fc.j += v
 const fT = hurt(e) && seenFood(b, p);
 return go(fT ? cb.fleeA + clamp(norm(atan2(fT.y - p.y, fT.x - p.x) - cb.fleeA), -PI / 6, PI / 6) : cb.fleeA), void(cb.mvSpd *= RUSH)
 }
-if (hurt(e) && !melee() && seenFood(b, p)) return cb.aimLock = 0, cb.aimTarget = -1, void setAct(e, "rushing");
+if (!blind && hurt(e) && !melee() && seenFood(b, p)) return cb.aimLock = 0, cb.aimTarget = -1, void setAct(e, "rushing");
 if (target) {
 const tp = C.pos.get(target),
 tcb = C.combat.get(target),
@@ -315,7 +317,9 @@ const bite = (target, tb, tp, tcb, toT) => {
 if (!(fightMs - cb.shoveMs < 100 && random() < .15 && ++tcb.st.dodged) && !biteDodged(b, p, tb, tp, tm.team, tcb, e)) {
 let strongMult = 1;
 if (cb.strongPend) { strongMult = 2; cb.strongPend = 0 }
-applyBite(cb, b, p, target, tb, tp, strongMult, tm.team, e), biteNoticed(target);
+const blocked = applyBite(cb, b, p, target, tb, tp, strongMult, tm.team, e);
+biteNoticed(target);
+if (!blocked) {
 const braced = hasAbil(tb, "braced");
 if (abilReady(e, "kickback")) { const d = kickLen(b, tb) * (braced ? .5 : 1), kbDist = bugLen(tb) * d * (1 - KB_DAMP); tcb.kbX += cos(toT) * kbDist, tcb.kbY += sin(toT) * kbDist; if (!braced) { tcb.stunT = max(tcb.stunT, ABILITIES.kickback.dur); const sa = (min(PI, d * PI / 3) + (floor(random() * 5) - 2) * PI / 18) * rsign(); tcb.spinRemain = abs(sa); tcb.spinDir = sign(sa); tcb.regather = 1 } abilFire(e, "kickback") }
 if (abilReady(e, "knockout")) {
@@ -325,6 +329,7 @@ abilFire(e, "knockout");
 abilReady(e, "clamp") && (tcb.clampT = ABILITIES.clamp.dur, abilFire(e, "clamp"));
 cb.biteE === target || (cb.biteE = target, cb.biteN = 0), cb.biteN++;
 if (cb.biteN >= 3 && tcb.stunT <= 0 && abilReady(e, "backflip")) { cb.backflipT = ABILITIES.backflip.dur, cb.airT = cb.airMs = cb.backflipT / 2; abilFire(e, "backflip") }
+}
 }
 biteDone(e, b, cb.swiftPend ? .5 : 1), cb.swiftPend = 0;
 if (abilReady(e, "strongbite") && !cb.strongPend) { cb.strongPend = 1; abilFire(e, "strongbite") }

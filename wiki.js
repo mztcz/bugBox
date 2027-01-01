@@ -8,7 +8,9 @@ const a = ABILITIES[id],
 cd = a.cd > 0 ? ` &middot; cd ${(a.cd/1000).toFixed(0)}s` : " &middot; passive";
 return `<div class="panel"><b style="color:#c8f;">\u2b22 ${a.name}</b> <span style="color:#556;">\u2014 req ${k.toUpperCase()}&ge;5${cd}</span><br>
         <span style="color:#9ab;">${a.txt.replaceAll("{d}", a.dur / 1e3)}</span></div>`
-}).join("")).join("")
+}).join("")).join("") + `<div class="mw-title">Traits</div><p>A Trait comes with the species, not with a stat. It takes no ability slot, Loud cannot mute it and every bug of the species has it.</p>` + Object.values(TRAITS).map(a =>
+`<div class="panel"><b style="color:#fb6;">◆ ${a.name}</b> <span style="color:#556;">— ${a.kinds.map(k => KIND_LABEL[k]).join(", ")}${a.cd ? ` &middot; cd ${a.cd / 1e3}s` : ""}</span><br>
+        <span style="color:#9ab;">${a.txt.replaceAll("{d}", a.dur / 1e3)}</span></div>`).join("")
 }
 const STAT_FULL = { con: "Constitution", str: "Strength", arm: "Armor", agi: "Agility", per: "Perception" };
 // rebuilt at every opening: the numbers follow the chosen fight rules
@@ -77,7 +79,7 @@ const sections = 4 === bugTheme ? [
 ["Segment gradient", [1, 2, 3, 4, 5].map(v => [`Grad ${v}`, { segmentGradient: v, bodySegments: 3, bodyLength: 24 }])],
 ["Legs (AGI)", [5, 9, 14].map(v => [`Len ${v}`, { legLen: v }])]
 ];
-el.innerHTML = (4 === bugTheme ? '<p>27 species, each in 6 colours, look only. Parents of one species always pass it on, else a child gets the species and colour of one parent (45 % each) or another one (10 %). Hornbaron is only a boss. Length follows CON, width ARM, antennae PER, legs AGI, jaws STR. The shell cracks as the bug loses HP. The older drawings are in Settings, Bug graphics.</p>' : '<p>Length follows CON, width ARM, head and head gear size PER, legs AGI, mandibles STR. Segments, gradient, gear type, mandible type, leg type and hue are independent; gear, mandible and leg types are inherited.</p>') + sections.map(([t, items]) => row(t, items)).join("");
+el.innerHTML = (4 === bugTheme ? '<p>27 species, each in 6 colours. Only the species with a Trait (see Abilities) fight differently. Parents of one species always pass it on, else a child gets the species and colour of one parent (45 % each) or another one (10 %). Hornbaron is only a boss. Length follows CON, width ARM, antennae PER, legs AGI, jaws STR. The shell cracks as the bug loses HP. The older drawings are in Settings, Bug graphics.</p>' : '<p>Length follows CON, width ARM, head and head gear size PER, legs AGI, mandibles STR. Segments, gradient, gear type, mandible type, leg type and hue are independent; gear, mandible and leg types are inherited.</p>') + sections.map(([t, items]) => row(t, items)).join("");
 sections.forEach(([t, items]) => items.forEach(([lbl, mod], i) => {
 const cv = el.querySelector(`[data-r="${t}-${i}"]`), ctx = hidpi(cv, 86, 86);
 drawMorphCentered(ctx, { hue: 140, morph: { ...baseCfg, ...(4 === bugTheme && { kind: "n8", col: 0 }), ...mod } }, 86, 86)
