@@ -10,7 +10,7 @@
 //                       the weakest down to 24 into CHAOS at their lowest tier: prize chance instead of nothing; the player kills no bugs).
 // All: heal with food in the peaceful box before a fight (while an entry fee stays in the pocket), buy the strongest affordable Shop bug of the highest affordable tier
 //      while money stays above the planned entry fee (max 10 bugs, 1 place kept free for young), buy a Box Expansion when the box is full and the fee stays, 1v1-6v6: each of the 3 rivals
-//      is its own option (strength = stat sum x root of the T0 HP multiplier), only open team sizes, 1v1 T0 is free.
+//      is its own option (strength = stat sum), only open team sizes, 1v1 T0 is free.
 //      Pick None on obstacle offers. Pure mode, no tutorial.
 // Player time = all simulated game time (fights + peaceful box) / 16 (the player runs every screen at the top speed 16x) + 0.25 s per bot tap.
 // A game ends at the T5 BOSS win, game over, 8 h player time or 600 fights. Fight with no HP change for STALL_MS game time = triple tap on
@@ -49,7 +49,7 @@ window.__opts = strat => {
     const cs = b => b.con + b.str, fit = m === "boss" ? own.filter(bossFit).sort((a, b) => cs(b) - cs(a)) : own.filter(bossFit), team = fightTeam = fit.slice(0, teamMax()), n = foeN();
     if (!team.length || (typeof m === "number" && team.length < m)) continue;
     if (m === "boss" && own.length < team.length + 2) continue; // 2 bugs stay at home to breed
-    const boss = BOSS[m], R = RIVALS[+m ? r : 1], hp0 = T ? 1 : Math.sqrt(R[5]), eSum = boss ? bossSum(T) * boss[1] : n * hp0 * (+m ? tierSum(T, (R[3] + R[4]) / 2) : eS(T)), [kf, kw] = +m ? R.slice(1, 3) : payNow(), fee = entryFee(T, n, kf);
+    const boss = BOSS[m], R = RIVALS[+m ? r : 1], eSum = boss ? bossSum(T) * boss[1] : n * (+m ? tierSum(T, (R[3] + R[4]) / 2) : eS(T)), [kf, kw] = +m ? R.slice(1, 3) : payNow(), fee = entryFee(T, n, kf);
     const prize = foePrize("mc" === m ? FEE.reduce((s, f) => s + f, 0) : FEE[T] * n, kw), mine = team.reduce((s, b) => s + statSum(b) * __hpf(b), 0);
     out.push({ m, T, r, ids: team.map(b => b.id), fee, prize, adv: m === "boss" ? (statSum(team[0]) >= bossSum(T) - 2 && __hpf(team[0]) >= 1 ? 2 : 0) : mine / eSum, unlock: m === "boss" && T === tierMax });
   }

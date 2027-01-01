@@ -11,7 +11,7 @@ try { localStorage.setItem("bugbox_wb", JSON.stringify({ v: SAVE_VER, week: wbWe
 function buildEnemies(T) {
 const m = BOSS[fightMode], k = fightMode + T, w = weekOf(), c = "chaos" === fightMode;
 // tutorial first fight: all stats 1, half HP; CHAOS: player count ±33 %, each enemy tier T±1
-if (!m) return Array.from({ length: c ? max(1, round(fightTeam.length * rf(.67, 1.33))) : fightTeam.length }, () => tutFight() ? makeBug({ con: 1, str: 1, arm: 1, agi: 1, per: 1, hue: rf(0, 45), hpMul: .5, abilities: [] }) : makeFoe(c ? clamp(T + ri(3) - 1, 0, 5) : T, RIVALS[1][5]));
+if (!m) return Array.from({ length: c ? max(1, round(fightTeam.length * rf(.67, 1.33))) : fightTeam.length }, () => tutFight() ? makeBug({ con: 1, str: 1, arm: 1, agi: 1, per: 1, hue: rf(0, 45), hpMul: .5, abilities: [] }) : makeFoe(c ? clamp(T + ri(3) - 1, 0, 5) : T));
 wbWeek !== w && (Object.keys(bosses).forEach(x => "w" === x[0] && delete bosses[x]), wbWeek = w);
 const S = min(bossSum(T), SK.length * STAT_LIM[T]);
 if (!bosses[k] || statSum(bosses[k]) !== S || bosses[k].hpMul !== m[1]) {
@@ -21,12 +21,12 @@ const b = bosses[k] = makeBug({ ...genStats(T, S), hue: rf(0, 45), hpMul: m[1], 
 bosses[k].morph.kind = BOSS_KIND;
 return [bosses[k]]
 }
-// 1v1–6v6: three enemy teams to choose from: [name, entry ×, prize × (of FEE per enemy), stat sum within the tier from, to (share), HP × at T0, colour]; the same three stay until a fight starts (rivals.k), seen = shown by the Magnifier
-const RIVALS = [["EASY", 1, 1.6, .02, .26, .7, "#4f8"], ["EVEN", 1.2, 2.24, .3, .52, 1.5, "#fd4"], ["HARD", 1.5, 3.6, .6, .86, 1.3, "#f55"]];
+// 1v1–6v6: three enemy teams to choose from: [name, entry ×, prize × (of FEE per enemy), stat sum within the tier from, to (share), colour]; the same three stay until a fight starts (rivals.k), seen = shown by the Magnifier
+const RIVALS = [["EASY", 1, 1.6, .02, .26, "#4f8"], ["EVEN", 1.2, 2.24, .3, .52, "#fd4"], ["HARD", 1.5, 3.6, .6, .86, "#f55"]];
 let rivals = {};
-// enemy of tier T with stat sum S (none = random), hp0 = its HP × at T0
-const makeFoe = (T, hp0, S) => makeBug({ ...genStats(T, S), hue: rf(0, 45), hpMul: T ? 1 : hp0 }),
-rivalTeam = (T, n, i) => { const [, fee, win, a, z, hp0] = RIVALS[i]; return Object.assign(Array.from({ length: n }, () => makeFoe(T, hp0, tierSum(T, rf(a, z)))), { pay: [fee, win] }) },
+// enemy of tier T with stat sum S (none = random); its HP comes from CON alone, like every normal bug
+const makeFoe = (T, S) => makeBug({ ...genStats(T, S), hue: rf(0, 45) }),
+rivalTeam = (T, n, i) => { const [, fee, win, a, z] = RIVALS[i]; return Object.assign(Array.from({ length: n }, () => makeFoe(T, tierSum(T, rf(a, z)))), { pay: [fee, win] }) },
 // tutorial fights (Booker step to the result)
 tutFight = () => tutStep > 10 && tutStep < 15,
 // [entry, prize] × FEE of the chosen mode; rival teams bring their own
@@ -42,7 +42,7 @@ rivals.k !== k && (rivals = { k, teams: RIVALS.map((_, i) => rivalTeam(T, n, i))
 const d = popup("CHOOSE YOUR RIVAL"), add = (cls, txt, fn, to = d) => { const b = document.createElement("button"); b.className = cls, b.innerHTML = txt, b.onclick = fn; return to.appendChild(b) };
 d.style.background = "#000";
 rivals.teams.forEach((foes, i) => {
-const name = RIVALS[i][0], col = RIVALS[i][6], box = document.createElement("div"), row = document.createElement("div");
+const name = RIVALS[i][0], col = RIVALS[i][5], box = document.createElement("div"), row = document.createElement("div");
 box.style = `width:100%;max-width:380px;border:1px solid ${col};padding:8px;box-sizing:border-box;cursor:pointer`, d.appendChild(box);
 rivals.seen ? cardRow(box, foes) : (row.style = "display:flex;justify-content:center;flex-wrap:wrap;gap:4px", foes.forEach(b => row.appendChild(4 === bugTheme ? bugCardH(b, 52, 52) : bugCardH(b))), box.appendChild(row));
 const b = add("bt bt-rival", `<b style="color:${col}">${name}</b> · Entry ${feeTxt(entryFee(T, n, foes.pay[0]))} · Win $${foePrize(feeSum(foes), foes.pay[1])}`, null, box);

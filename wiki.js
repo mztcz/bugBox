@@ -37,7 +37,7 @@ $("info-rules").innerHTML =
       Every bug has one, enemies too; a child takes it from a parent (46 % each) or gets another (8 %).<br>
       ${Object.values(BEH).map(([n, t]) => `&bull; <b>${n}</b>: ${t}.`).join("<br>\n      ")}</p>
      <p><b class="c-hdr">RIVALS</b> (1v1 to 6v6)<br>
-      Three enemy teams to choose from: ${RIVALS.map(([n, , , a, z, h]) => `<b>${n}</b> stat sum in the ${pc(a)}&ndash;${pc(z)} part of the tier, HP &times;${h} at T0`).join("; ")}. T0 enemies in MAYHEM, CHAOS and MC have HP like Even. The Magnifier shows their stats. The three stay until you fight.</p>
+      Three enemy teams to choose from: ${RIVALS.map(([n, , , a, z]) => `<b>${n}</b> stat sum in the ${pc(a)}&ndash;${pc(z)} part of the tier`).join("; ")}. Their HP comes from CON like the HP of your bugs. The Magnifier shows their stats. The three stay until you fight.</p>
      <p><b class="c-hdr">MONEY</b><br>
       Base fee by tier T0&ndash;T5: <b class="c-money">${FEE.map(f => "$" + f).join(", ")}</b>. Entry and prize per enemy = base fee of its tier &times; ${RIVALS.map(([n, f, w]) => `<b>${n}</b> ${f} / ${w}`).join(", ")}, MAYHEM, CHAOS, each MC step and Mirror Shard ${RIVALS[1][1]} / ${RIVALS[1][2]}, BOSS 2 / ${BOSS.boss[2]}, RB 2 / ${BOSS.rb[2]}, WB 2 / ${BOSS.wb[2]}. 1v1 in T0 and tutorial fights are free.<br>
       <b>Shop</b>: bugs from the lower part of each tier. A price is the base fee &times; 1.7 for the lowest stat sum of a tier, up to 3.2 for the highest; a new offer after every finished fight. <b>Sell</b> (Shop) pays a quarter of that price.<br>
