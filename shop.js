@@ -124,7 +124,7 @@ e.stopPropagation(), toggleCart(item, div)
 }), updateShopFooter(), armOverWatch()
 }
 // asks, then the bug leaves the game for a quarter of its price; false = not sold
-const sellBug = b => confirm(`Sell ${b.name} for $${sellCost(b)}?`) && (money += sellCost(b), inspected === b && (inspected = null), bugsDrop(x => x === b, "sold"), SFX.buy(), updateMoney(), saveGame(), true);
+const sellBug = b => confirm(`Sell ${b.name} for $${sellCost(b)}?`) && (money += sellCost(b), inspected === b && (inspected = null), bugsDrop(x => x === b, "sold"), SFX.sell(), updateMoney(), saveGame(), true);
 function toggleCart(item, div) {
 if (shopCart.includes(item)) shopCart = shopCart.filter(x => x !== item), money += bugCost(item);
 else {

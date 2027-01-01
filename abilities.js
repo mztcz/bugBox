@@ -40,6 +40,11 @@ const ABILITIES = {};
 ["clamp", "Clamp", "str", 7e3, 2e3, `On a bite, holds on: the target turns at half speed for {d}s.`],
 ["taunt", "Taunt", "arm", 8e3, 3e3, `When it sees an enemy that stands still or does not head its way (more than 45 degrees off), every enemy within 3 body lengths that sees it must target it for {d}s. Beats the closest-enemy choice, Wary, revenge, the weakest-attacker switch and a boss lock; ignored by Focus. Muted by Loud: cannot use it, and its running Taunt holds no one while muted.`]
 ].forEach(([id, name, stat, cd, dur, txt]) => ABILITIES[id] = { name, stat, cd, dur, txt });
+// Traits: one fixed skill of some species (kinds), not an ability: no stat needed, no ability slot, not muted by Loud; passed on with the species
+const TRAITS = {
+spray: { name: "Spray", kinds: ["n6", "n5"], cd: 13e3, dur: 3e3, txt: `When bitten, sprays the biter: it is pushed 1 body length away, stands still for 0.5s and is blind for {d}s. A blind bug finds only an enemy it touches, cannot dodge and misses 45% of its bites.` },
+block: { name: "Block", kinds: ["n4", "n38"], cd: 0, dur: 0, txt: `Once per fight: the first bite that hits it does nothing.` }
+}, traitOf = b => Object.keys(TRAITS).find(id => TRAITS[id].kinds.includes(ensureMorph(b).kind));
 const ABIL_IDS = Object.keys(ABILITIES);
 const ABIL_MAX = 4, ABIL_INHERIT_ONE = .5, ABIL_INHERIT_BOTH = .75;
 const ABIL_ROLL_CHANCE = [.25, .2, .1, .05, 0];
@@ -47,7 +52,7 @@ const ABIL_BY_STAT = {};
 SK.forEach(k => ABIL_BY_STAT[k] = ABIL_IDS.filter(id => ABILITIES[id].stat === k));
 const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = ri(i + 1); [a[i], a[j]] = [a[j], a[i]] } return a };
 const bitePrepOf = (b, k = 1) => statLin(b, "agi", ...rules.prep) * k + rf(-125, 125),
-biteDone = (e, b, t, k = 1, cb = C.combat.get(e)) => (SFX.bite(t), C.walk.get(e).biteT = 500, cb.bitePrep = cb.bitePrepMax = bitePrepOf(b, k * cb.prepK), cb.prepK = 1);
+biteDone = (e, b, k = 1, cb = C.combat.get(e)) => (SFX[cb.snd](), cb.snd = "bite", C.walk.get(e).biteT = 500, cb.bitePrep = cb.bitePrepMax = bitePrepOf(b, k * cb.prepK), cb.prepK = 1);
 // bite reach from the body centre: half body + drawn jaws, 2 px at STR 1 to 6 px at STR 20 for every species (the snap itself adds 3 px)
 function engageDistOf(b) { const m = ensureMorph(b); return m.bodyLength / 2 + statLin(b, "str", 2, 6) * (m.size || 1) }
 // distance from the jaw tips of a bug that looks in direction a to the outline of the bug tb at q; 0 or less = the bite touches it
@@ -72,13 +77,14 @@ const huntTierOf = b => { const i = b.per, h = rules.hunt; return i <= h[0] ? 1 
 const rollVar = () => .8 + .4 * random(), armorCut = (b, d) => { const k = rules.armK, a = k && k[0] * b.arm; return max(d * (1 - rules.armMax), k ? d * (1 - a / (a + k[1] + k[2] * d)) : d - statLin(b, "arm", ...rules.arm)) };
 // crit (trilobit2): PER chance per bite; a crit ignores the victim's armor
 function critRoll(b) { return rules.crit && random() < statLin(b, "per", ...rules.crit) }
-const abilShow = (cb, id) => (cb.abTxt = ABILITIES[id].name, cb.abT = 2e3);
+const abilShow = (cb, id, set = ABILITIES) => (cb.abTxt = set[id].name, cb.abT = 2e3);
 // chance of tb to dodge a bite of atkB it sees, without Learn; kickLen = Kick Back shove of b on tb in body lengths of tb, before Braced
 const dodgeOf = (tb, atkB) => { const d = rules.dodgeAgi; return d ? clamp(d[0] + d[1] * (tb.agi - atkB.agi), 0, d[2]) : statLin({ s: tb.per * rules.dodgeW + tb.agi * (1 - rules.dodgeW) }, "s", ...rules.dodge) * (1 - statLin(atkB, "per", ...rules.dodgePer)) },
 kickLen = (b, tb) => max(.25, 1.5 + .14 * (b.str - (tb.con + rules.kickArm * tb.arm) / (1 + rules.kickArm)));
 function biteDodged(atkB, p, tb, tp, atkTeam, tcb, atkE) {
-if (rules.dodgeSee && !seesBug(tb, tp, atkE)) return !1;
-const base = dodgeOf(tb, atkB), r = random() - base;
+const miss = C.combat.get(atkE).blindT > 0 && random() < .45;
+if (!miss && (tcb.blindT > 0 || rules.dodgeSee && !seesBug(tb, tp, atkE))) return !1;
+const base = dodgeOf(tb, atkB), r = miss ? -1 : random() - base;
 if (r >= (hasAbil(tb, "learn") ? max(0, min(.25, .05 * (tcb.learn[atkE] || 0), rules.dodgeMax - base)) : 0)) return !1;
 return r >= 0 && abilShow(tcb, "learn"), spawnDmgPop(tp, tb, atkTeam ? 0 : 1, 0), !!++tcb.st.dodged
 }
@@ -111,16 +117,19 @@ const d = min(dmg, max(0, cb.curHp));
 cb.st.received += d, kcb.st.dealt += d, cb.curHp -= dmg
 }
 const isRaid = e => "rb" === fightMode && 1 === C.team.get(e)?.team;
+// true = blocked: no damage and no other effect of the bite
 function applyBite(cb, ab, p, te, tb, tp, mult, atkTeam, atkE) {
 const tcb = C.combat.get(te), fd = abs(norm(atan2(p.y - tp.y, p.x - tp.x) - tp.dir)),
 hb = fd >= PI / 3 && hasAbil(tb, "hardback"), flankMult = fd < PI / 3 || hb ? 1 : fd < TAU / 3 ? 1.5 : 2;
 if (atkE != null && (tcb.flankA > 0 || fd >= PI / 3 && (rules.smart ? random() >= statLin(tb, "per", ...rules.smart) : tb.per < rules.smartInt))) { tcb.avengeE = atkE, tcb.avengeA = atan2(p.y - tp.y, p.x - tp.x), tcb.flankA > 0 && flankEnd(tcb) }
 // decoy: no damage, counts the bites of each attacker
 if (tcb.decoy) return tcb.bit[atkE] = (tcb.bit[atkE] || 0) + 1, void(C.walk.get(te).hitT = HIT_MS);
+const trait = traitOf(tb);
+if ("block" === trait && !tcb.blocked) return tcb.blocked = 1, cb.ambush = 0, cb.hotMs = tcb.hotMs = fightMs, cb.snd = "block", abilShow(tcb, trait, TRAITS), !0;
 hb && abilShow(tcb, "hardback");
 const crit = critRoll(ab), raw = statLin(ab, "str", ...rules.dmg) * rollVar() * flankMult * mult * behMul(ab, cb, p, atkE, atkTeam, te, tcb) * (crit ? rules.critK : 1), ha = atan2(tp.y - p.y, tp.x - p.x);
 let dmg = crit ? raw : armorCut(tcb.digT > 0 ? { arm: tb.arm / 2 } : tb, raw);
-cb.ambush = 0, tcb.wounds++, cb.hotMs = tcb.hotMs = fightMs;
+crit && (cb.snd = "crit"), cb.ambush = 0, tcb.wounds++, cb.hotMs = tcb.hotMs = fightMs;
 allies(te, atkTeam ? 0 : 1).forEach(o => { const q = C.pos.get(o), ob = C.bug.get(o), d = hypot(q.x - tp.x, q.y - tp.y); "guardian" === behOf(ob) && d < 7 * bugLen(ob) && (wakeToFight(o), C.combat.get(o).avengeE = atkE, C.combat.get(o).avengeA = atan2(p.y - q.y, p.x - q.x)) });
 // Spikes: the biter loses 40 % of what the victim's armor took off, its own armor ignored
 const sp = hasAbil(tb, "spikes") && .4 * (raw - dmg);
@@ -140,6 +149,11 @@ if (isRaid(atkE)) { const s = bugLen(ab) * (1 - KB_DAMP); tcb.kbX += tcb.hitDx *
 spawnDmgPop(tp, tb, atkTeam ? 0 : 1, dmg, crit), spawnDust({ x: tp.x - tcb.hitDx * bugLen(tb) / 4, y: tp.y - tcb.hitDy * bugLen(tb) / 4 }, crit ? 12 : 6, 18, .5, "#c9b95a");
 hasAbil(tb, "cry") && (tcb.callT = ABILITIES.cry.dur, tcb.callR = callRadius(tb), tcb.callTeam = atkTeam ? 0 : 1, tcb.callCry = 1, tcb.callX = tp.x, tcb.callY = tp.y);
 dieCheck(tcb, tb, tp, cb);
+if ("spray" === trait && tcb.curHp > 0 && !(tcb.cd.spray > 0)) {
+const s = bugLen(tb) * (1 - KB_DAMP);
+tcb.cd.spray = TRAITS.spray.cd, cb.blindT = TRAITS.spray.dur, cb.stunT = max(cb.stunT, 500), cb.kbX -= tcb.hitDx * s, cb.kbY -= tcb.hitDy * s;
+abilShow(tcb, trait, TRAITS), SFX.spray(), spawnDust(tp, 26, 127, 6.2, "#d6de96", 1, null, 1, ha + PI)
+}
 sp > 0 && (hpHit(cb, sp, tcb), abilShow(tcb, "spikes"), spawnDmgPop(p, ab, atkTeam, sp), dieCheck(cb, ab, p, tcb))
 }
 // death after a hit (phoenix revives later in sysCombatAI); kcb = killer
@@ -150,6 +164,8 @@ spawnDust(p, 18, 22, 1.1, void 0, 1.1, b.hue)
 }
 const COMBAT_DEFAULTS = {
 dead: !1, killsThis: 0,
+// snd = sound of the next bite; blocked = Block used up; blindT = blinded by Spray (ms)
+snd: "bite", blocked: 0, blindT: 0,
 kbX: 0, kbY: 0, hitDx: 0, hitDy: 0,
 stunT: 0,
 flyT: 0, flyDx: 0, flyDy: 0, flySp: 0, flyE: -1, airT: 0, airMs: 1, spinRemain: 0, spinDir: 1,
@@ -219,7 +235,9 @@ rollAbilities(child, out, used);
 return child.abilities = out, out
 }
 function hasAbil(b, id) { return b && b.abilities && b.abilities.includes(id) }
+const traitTag = b => { const t = traitOf(b); return t ? `<span style="color:#fb6">◆${TRAITS[t].name}</span> ` : "" };
 function abilTags(b) {
-if (!b || !b.abilities || !b.abilities.length) return "";
-return " | " + b.abilities.map(id => `<span style="color:#c8f;font-size:.9rem;">⬢${ABILITIES[id].name}</span>`).join(" ")
+if (!b || !b.abilities) return "";
+const t = traitTag(b);
+return (t || b.abilities.length ? " | " : "") + t + b.abilities.map(id => `<span style="color:#c8f;font-size:.9rem;">⬢${ABILITIES[id].name}</span>`).join(" ")
 }

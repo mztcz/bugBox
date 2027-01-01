@@ -1,4 +1,4 @@
-// Bug graphics "Species" (bugTheme 4): genes morph.kind (species) and morph.col (0–5), look only. Here: genes, poses shared by the WebGL fight (fightgl.js) and the canvas, canvas drawing
+// Bug graphics "Species" (bugTheme 4): genes morph.kind (species) and morph.col (0–5); look only, except the species with a Trait (TRAITS in abilities.js). Here: genes, poses shared by the WebGL fight (fightgl.js) and the canvas, canvas drawing
 const KIND_KEYS = Object.keys(beetleArt.SHAPES), KIND_LABEL = Object.fromEntries(KIND_KEYS.map(k => [k, beetleArt.SHAPES[k].name])), BOSS_KIND = "rare", KIND_COMMON = KIND_KEYS.filter(k => k !== BOSS_KIND);
 const kindOn = cfg => 4 === bugTheme && cfg.kind;
 const randomKind = (m, ks = KIND_COMMON) => (m.kind = rnd(ks), m.col = ri(6), m);

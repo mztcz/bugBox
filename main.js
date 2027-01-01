@@ -110,6 +110,8 @@ $("gset-sfx").onchange = e => (sound.sfx = e.target.value / 100, SFX.feed());
 $("gset-mv").onchange = e => sound.mv = +e.target.value;
 // the bars get another height: the box canvas is measured again
 $("gset-txt").onchange = e => (setTextSize(e.target.value), dispatchEvent(new Event("resize")));
+// tap sound of a button or a bug card that made no other sound
+document.addEventListener("click", e => { const n = sound.n; e.target.closest("button, .card") && setTimeout(() => n === sound.n && SFX.tap()) }, !0);
 // audio starts on the first tap (browser rule), pauses while the page is hidden; music scheduler every 100 ms
 ["pointerdown", "pointerup"].forEach(t => addEventListener(t, () => document.hidden || "running" === sound.ctx?.state || actx().resume(), !0));
 document.addEventListener("visibilitychange", () => sound.ctx && sound.ctx[document.hidden ? "suspend" : "resume"]());

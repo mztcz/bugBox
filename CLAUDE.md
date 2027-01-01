@@ -83,6 +83,7 @@ Load order = `index.html`. `main.js` is last, the only file that runs DOM code a
 - **modes** (`fightMode`): `1 2 3 6` (NvN), `mayhem`, `chaos`, `mc` (mortal combat), `boss`, `rb` raid boss, `wb` world boss.
 - **tier** (`enemyTier` 0–5) = tens of the stat sum (`tierOf`): T0 5–9, T1 10–19 … T5 50–60.
 - **unlocks** (`tierOpen` = T ≤ `tierMax`): a `boss` win at tier T opens T+1.
+- **Trait** = fixed skill of a species (`TRAITS`), not an ability.
 - **game won** = first T5 `boss` win of a game.
 - **Pure / Dev** (`dev`, saved) = normal game / no locks and limits.
 - **stats** 1–20; formulas run linearly from stat 1 to stat 20 (`statLin`), thresholds (5+, PER hunt tiers, achievements) use the same stat. Stat sum max 60.

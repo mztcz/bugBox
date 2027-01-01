@@ -57,8 +57,6 @@ fights: 0,
 };
 return b.abilities ||= rollAbilities(b, [], new Set), b.curHp ??= maxHpOf(b), b.role = roleOf(b), syncMorph(b), b
 }
-// share of max HP of a bug with stat sum below 10 (without running fight items)
-const smallK = b => min(1, (statSum(b) - (b.fx?.on ? b.fx.d + b.fx.a : 0)) / 10) ** 2;
 // a young bug (juv) has half max HP
-function maxHpOf(b) { return round(statLin(b, "con", ...rules.hp) * smallK(b) * (hasAbil(b, "resilient") ? 1.2 : 1) * (b.hpMul || 1) * (b.juv ? .5 : 1)) }
+function maxHpOf(b) { return round(statLin(b, "con", ...rules.hp) * (hasAbil(b, "resilient") ? 1.2 : 1) * (b.hpMul || 1) * (b.juv ? .5 : 1)) }
 function hpFrac(b) { return clamp(b.curHp / maxHpOf(b), 0, 1) }

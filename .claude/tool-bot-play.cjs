@@ -10,8 +10,8 @@
 //                       the weakest down to 24 into CHAOS at their lowest tier: prize chance instead of nothing; the player kills no bugs).
 // All: heal with food in the peaceful box before a fight (while an entry fee stays in the pocket), buy the strongest affordable Shop bug of the highest affordable tier
 //      while money stays above the planned entry fee (max 10 bugs, 1 place kept free for young), buy a Box Expansion when the box is full and the fee stays, 1v1-6v6: each of the 3 rivals
-//      is its own option (strength = stat sum x root of the T0 HP multiplier), only open team sizes, no money for an entry = give up the weakest bug for the strongest one's free fight,
-//      the last bug is sold or released. Pick None on obstacle offers. Pure mode, no tutorial.
+//      is its own option (strength = stat sum x root of the T0 HP multiplier), only open team sizes, 1v1 T0 is free.
+//      Pick None on obstacle offers. Pure mode, no tutorial.
 // Player time = all simulated game time (fights + peaceful box) / 16 (the player runs every screen at the top speed 16x) + 0.25 s per bot tap.
 // A game ends at the T5 BOSS win, game over, 8 h player time or 600 fights. Fight with no HP change for STALL_MS game time = triple tap on
 // the glass (the game's panic); then the bugs get PANIC_WAIT_MS to stop fleeing, walk, see an enemy and bite before the next panic
@@ -168,27 +168,9 @@ async function playGame(browser, strat, gi) {
       const n0 = s.bugs.length; await shop(cheapFee); s = await st();
       if (s.bugs.length > n0) continue;
       o = opts.filter(o => o.fee <= s.money).sort((a, b) => b.adv - a.adv)[0]; log.forced = (log.forced || 0) + 1;
-      if (!o && await ev("broke()")) {
-        await go("s-boo"); await run(100);
-        const kids = (await st()).young, n = await ev("bugsHome().length");
-        if (n > 1) {
-          const ids = await ev("bugsHome().sort((a, b) => statSum(b) * __hpf(b) - statSum(a) * __hpf(a)).map(b => b.id)");
-          log.pledges = (log.pledges || 0) + 1;
-          await tap(`#pk-ph-${ids[n - 1]}`, "give up"); await tap(`#pk-ph-${ids[0]}`, "free fighter");
-          o = { m: "free fight", T: 0, ids: [ids[0]], adv: 0 };
-        } else if (kids) {
-          await tap("button.bt >> text=Open the BugBox", "hatch"); await ev(`__ff(40e3, () => 0)`);
-          const yp = await ev(`__spots(ecsQuery("young", "pos").filter(e => "larva" === C.young.get(e).st))`);
-          for (let m = 0; m < 4; m++) { for (const [x, y] of yp) await page.mouse.move(x, y), await page.mouse.down(), await run(300), await page.mouse.up(), log.taps++; await ev(`__ff(40e3, () => 0)`) }
-          log.hatchSaves = (log.hatchSaves || 0) + 1; if (log.hatchSaves > 60) { stop = "stuck: young never hatch"; dead.push(stop) } continue;
-        } else {
-          log.sold = 1; page.once("dialog", d => d.accept()); await tap("button.bt >> text=/^Sell /", "sell the last bug"); await run(200); continue;
-        }
-      }
       if (!o) { dead.push("no affordable fight"); await shop(0); if ((await st()).bugs.length === s.bugs.length) { stop = "stuck: no affordable fight"; break } continue }
     } else o.cull || s.money - o.fee > 0 && await shop(o.fee);
     // Booker: tier, mode, team, FIGHT
-    if (o.m !== "free fight") {
     await go("s-boo");
     const mi = [1, 2, 3, 6, "boss", "mayhem", "chaos", "mc", "rb", "wb"].indexOf(o.m);
     (await ev("enemyTier")) === o.T || await tap(`#tier-row button >> nth=${o.T}`, "tier");
@@ -198,7 +180,6 @@ async function playGame(browser, strat, gi) {
     for (const id of o.ids) sel.includes(id) || await ev(`!!ownedById(${id})`) && await tap(`#boo-grid .card[data-bid="${id}"]`, "select");
     if (!await tap("#bt-combat:enabled", "FIGHT")) { await go("s-box"); continue }
     await ev(`!!document.querySelector(".bt-rival")`) && await tap(`.bt-rival >> nth=${o.r}`, "rival");
-    }
     s = await st(); if (!s.combat) { dead.push("FIGHT did not start"); continue }
     let won;
     for (;;) {
@@ -261,7 +242,6 @@ async function playGame(browser, strat, gi) {
   row("glass taps (x3)", g => g.reduce((s, l) => s + (l.panics || 0), 0));
   MONEY_AT.forEach((m, i) => row(`$ at ${m} min`, g => { const r = g.filter(l => l.money.length > i); return r.length ? `$${f0(med(r.map(l => l.money[i])))} (${r.length})` : "–" }));
   for (const k of ["at10", "at20"]) row(`bugs+young/places/$ ${k}`, g => { const r = g.filter(l => l[k]); return [0, 1, 2, 3].map(i => f0(med(r.map(l => l[k][i])))).join(" / ") + ` (${r.length})` });
-  row("free fights (bug given up)", g => g.reduce((s, l) => s + (l.pledges || 0), 0));
   row("dead ends", g => g.reduce((s, l) => s + l.dead.length, 0));
   row("JS errors", g => g.reduce((s, l) => s + l.errs.length, 0));
   const all = (k) => [...new Set(logs.flatMap(l => l[k].map(x => `${l.strat}: ${x}`)))];

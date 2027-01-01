@@ -94,7 +94,7 @@ return ctx.setTransform(dpr, 0, 0, dpr, 0, 0), ctx
 // Saved game (one game): key bugbox_save, format SAVE_VER; gameOn = intro left (saving allowed). In a fight the save keeps fight HP and dead, loading applies them like Leave
 const SAVE_KEY = "bugbox_save", SAVE_VER = 4, saveOk = s => s?.v === SAVE_VER && Array.isArray(s.bugs);
 let gameOn = 0;
-const gameSnap = () => ({ v: SAVE_VER, dev, money: money + shopCart.reduce((s, b) => s + bugCost(b), 0), shop: shopPool, winsBy, bid, fightNum, tierMax, statCap, obstKinds, achSt, run, bugs: bugsOwned, gone: bugsGone, world: savedWorld || worldSnap(), bosses: Object.fromEntries(Object.entries(bosses).filter(([k]) => "w" !== k[0])), sci: [scienceOn, sciSt], set: [[sound.sfx, sound.mus, sound.mv], bgOn, [bugTheme], gait, palette, rulesKey(), inhKey], items: [inv, armed, boxCap, trophy, medal],
+const gameSnap = () => ({ v: SAVE_VER, hpFull: 1, dev, money: money + shopCart.reduce((s, b) => s + bugCost(b), 0), shop: shopPool, winsBy, bid, fightNum, tierMax, statCap, obstKinds, achSt, run, bugs: bugsOwned, gone: bugsGone, world: savedWorld || worldSnap(), bosses: Object.fromEntries(Object.entries(bosses).filter(([k]) => "w" !== k[0])), sci: [scienceOn, sciSt], set: [[sound.sfx, sound.mus, sound.mv], bgOn, [bugTheme], gait, palette, rulesKey(), inhKey], items: [inv, armed, boxCap, trophy, medal],
 fight: combatState && { T: enemyTier, d: fightDone, f: bugsInBoxView().filter(f => 0 === f.team && !C.combat.get(f.eid).buried).map(f => ({ b: { id: f.b.id }, curHp: f.curHp, killsThis: f.killsThis, dead: f.dead })) } });
 function saveGame() { try { gameOn && (wbKeep(), localStorage.setItem(SAVE_KEY, JSON.stringify(gameSnap()))) } catch (e) {} }
 function dropSave(bad) { try { gameOn = 0, bad && localStorage.setItem(SAVE_KEY + "_bad", bad), localStorage.removeItem(SAVE_KEY) } catch (e) {} }
@@ -104,8 +104,11 @@ function loadGame(s) {
 Object.assign(run, s.run), Object.assign(bosses, s.bosses), Object.values(bosses).forEach(b => b.id = bid++), scienceOn = s.sci[0], s.sci[1].forEach((o, i) => Object.keys(sciSt[i]).forEach(k => k in o && (sciSt[i][k] = o[k])));
 // bug graphics = [theme]; a plain number is from a save before v76.47: it gets the Species graphics
 s.set && ([sound.sfx, bgOn, , gait, palette] = s.set, bugTheme = s.set[2]?.[0] ?? 4, rules = RULES[s.set[5]] || rules, inhKey = INHERIT[s.set[6]] ? s.set[6] : "game", sound.sfx.length ? [sound.sfx, sound.mus, sound.mv] = sound.sfx : sound.sfx = sound.sfx ? .8 : 0), s.items && ([inv, armed, boxCap, trophy, medal = 0] = s.items);
-// saves before v76.69: Box Expansion level 0–3 = 25–100 places (no items = level 0), all team sizes of the open tiers stay open, bugs below stat sum 10 keep their HP share
-s.shop || (boxCap = 25 * ((s.items?.[2] || 0) + 1), SIZES.forEach(n => { for (let T = 0; T <= tierMax; T++) winsBy[T + "v" + n] = 3 }), [...bugsOwned, ...youngAll().map(y => y.bug), ...Object.values(bosses)].forEach(b => b.curHp = max(1, round(b.curHp * smallK(b)))));
+// saves before v76.69: Box Expansion level 0–3 = 25–100 places (no items = level 0), all team sizes of the open tiers stay open
+s.shop || (boxCap = 25 * ((s.items?.[2] || 0) + 1), SIZES.forEach(n => { for (let T = 0; T <= tierMax; T++) winsBy[T + "v" + n] = 3 }));
+// saves v76.69–v76.79: bugs with a stat sum below 10 had only (sum / 10)² of their HP
+const hpUp = (o, b = o) => b && (o.curHp /= min(1, statSum(b) / 10) ** 2);
+s.shop && !s.hpFull && ([...bugsOwned, ...youngAll().map(y => y.bug), ...Object.values(bosses), ...shopPool.flat()].forEach(b => (hpUp(b), b.curHp = min(maxHpOf(b), round(b.curHp)))), s.fight?.f?.forEach(f => hpUp(f, ownedById(f.b.id))));
 // saves before v76.11: young bugs had full max HP
 bugsOwned.forEach(b => b.juv && (b.curHp = min(b.curHp, maxHpOf(b))));
 // the length always comes from CON (saves keep the length of an older scale)
