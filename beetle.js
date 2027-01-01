@@ -24,7 +24,7 @@ if (!ks.length) return next();
 const d = popup("NEW SPECIES"), row = document.createElement("div"), ok = document.createElement("button");
 row.className = "mw-grid", row.style.justifyContent = "center", d.appendChild(row);
 ks.forEach(k => { const i = document.createElement("div"), cv = document.createElement("canvas"); i.className = "mw-item", cv.className = "mw-cv", drawSpecies(hidpi(cv, 86, 86), k, 86, 86, 0, 3), i.append(cv, KIND_LABEL[k]), row.appendChild(i) });
-d.insertAdjacentHTML("beforeend", '<div style="font-size:1rem;color:#aabbaa;text-align:center">Now in the Shop and among random species of children, in all your games.</div>');
+d.insertAdjacentHTML("beforeend", '<div style="font-size:1rem;color:#aabbaa;text-align:center">Now in the Shop and among cross-species children, in all your games.</div>');
 ok.className = "ok bt", ok.id = "bt-kinds", ok.textContent = "OK", ok.onclick = () => (d.remove(), next()), d.appendChild(ok)
 }
 // an old save without a species (or with the one of the bosses) gets it once by the bug id

@@ -67,10 +67,10 @@ const [d, a, o] = allies(e, team).map(o => { const q = C.pos.get(o); return [hyp
 d > 1.75 * L && !(behOf(C.bug.get(o)) === k && o > e) && (v.wanderAngle = a)
 }
 }
-// Digger: 1 = it digs, rests underground or has just struck (no other AI)
+// Digger: 1 = it digs, rests underground or has just struck (no other AI); a fleeing bug does not start, the end of its flight would make it walk underground
 function digStep(e, b, p, cb, tm, dt) {
 const calm = fightMs < SHRINK[0];
-if (!cb.digT && !cb.under && (!calm || "digger" !== behOf(b) || fightMs < max(3e3, cb.digAt) || softAt(0, p.x, p.y, bugRadius(b)) < 1)) return;
+if (!cb.digT && !cb.under && (!calm || "fleeing" === C.walk.get(e).act || "digger" !== behOf(b) || fightMs < max(3e3, cb.digAt) || softAt(0, p.x, p.y, bugRadius(b)) < 1)) return;
 const L = bugLen(b), [d = 1 / 0, o] = allies(e, tm.team ? 0 : 1).filter(o => !(C.combat.get(o).airT > 0)).map(o => { const q = C.pos.get(o); return [hypot(q.x - p.x, q.y - p.y) - bugRadius(b) - bugRadius(C.bug.get(o)), o] }).sort((x, y) => x[0] - y[0])[0] || [];
 if (cb.digT) return random() < .024 * dt && digDust(p, 1, 32), (cb.digT = max(0, cb.digT - dt)) || (clearActionState(cb), cb.under = 16e3, digDust(p, 10, 12)), 1;
 if (cb.under) {
